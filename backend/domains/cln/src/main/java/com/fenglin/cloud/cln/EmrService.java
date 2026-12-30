@@ -1,7 +1,18 @@
 package com.fenglin.cloud.cln;
 
+import java.sql.Timestamp;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.cln.ClnDtos.Diagnosis;
 import com.fenglin.cloud.cln.ClnDtos.EmrAmendRequest;
 import com.fenglin.cloud.cln.ClnDtos.EmrCreateRequest;
@@ -13,16 +24,6 @@ import com.fenglin.cloud.cln.ClnDtos.EmrVersionView;
 import com.fenglin.cloud.cln.ClnRows.VisitRow;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 门诊电子病历（CLN-V03）：按模板书写、草稿版本化、签名不可篡改、签名后仅可修订。
@@ -325,7 +326,7 @@ public class EmrService {
         try {
             return objectMapper.readValue(json, new TypeReference<List<Diagnosis>>() {
             });
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             return List.of();
         }
     }
@@ -333,7 +334,7 @@ public class EmrService {
     private String toJson(Object value) {
         try {
             return objectMapper.writeValueAsString(value);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw new IllegalStateException("JSON 序列化失败", ex);
         }
     }

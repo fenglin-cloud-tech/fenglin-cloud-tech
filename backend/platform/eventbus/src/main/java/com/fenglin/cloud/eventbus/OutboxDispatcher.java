@@ -5,5 +5,5 @@ package com.fenglin.cloud.eventbus;
  */
 public interface OutboxDispatcher {
 
-    void dispatch(OutboxMessage message) throws Exception;
+    void dispatch(OutboxMessage message);
 }

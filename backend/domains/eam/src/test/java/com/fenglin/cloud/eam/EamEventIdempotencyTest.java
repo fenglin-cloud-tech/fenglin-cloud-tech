@@ -1,5 +1,8 @@
 package com.fenglin.cloud.eam;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -9,8 +12,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.Map;
 
 import static com.fenglin.cloud.eam.EamTestSupport.as;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -43,7 +44,7 @@ class EamEventIdempotencyTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"period\":\"2026-12\"}"))
                 .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         JsonNode run = MAPPER.readTree(body).path("data");
         String runId = run.path("id").asText();
         String eventId = run.path("eventId").asText();

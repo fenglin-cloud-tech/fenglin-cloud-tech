@@ -1,8 +1,5 @@
 package com.fenglin.cloud.hcm;
 
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
-
 import java.math.BigDecimal;
 import java.sql.Date;
 import java.sql.ResultSet;
@@ -14,6 +11,9 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
 
 /**
  * 培训与学习数据访问：所有查询显式带 tenant_id，与 PostgreSQL RLS 形成双保险。

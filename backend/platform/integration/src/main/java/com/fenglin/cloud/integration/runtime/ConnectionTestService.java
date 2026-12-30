@@ -1,7 +1,17 @@
 package com.fenglin.cloud.integration.runtime;
 
-import com.fenglin.cloud.common.api.ApiResponse;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+
 import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.integration.adapter.AdapterException;
 import com.fenglin.cloud.integration.adapter.AdapterModels.FetchPage;
@@ -19,15 +29,6 @@ import com.fenglin.cloud.integration.instance.InstanceDtos.ConnectionTestResult;
 import com.fenglin.cloud.integration.instance.InstanceDtos.RateLimit;
 import com.fenglin.cloud.integration.instance.InstanceRepository;
 import com.fenglin.cloud.integration.instance.InstanceService;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Service;
-
-import java.time.Clock;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 连通性与权限探测（AC-02-01）：只读探测、不落业务数据，返回逐项检查结果。

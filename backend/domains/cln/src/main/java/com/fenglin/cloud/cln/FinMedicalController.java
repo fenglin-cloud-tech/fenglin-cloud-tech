@@ -1,5 +1,18 @@
 package com.fenglin.cloud.cln;
 
+import java.util.Map;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.cln.FinDtos.ChargeCancelRequest;
 import com.fenglin.cloud.cln.FinDtos.ChargeCreateRequest;
 import com.fenglin.cloud.cln.FinDtos.ChargePage;
@@ -44,17 +57,6 @@ import com.fenglin.cloud.cln.FinDtos.SettlementView;
 import com.fenglin.cloud.cln.FinDtos.SettlementVoidRequest;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.Map;
 
 /**
  * 医疗收费与医保结算接口（/api/fin/medical）。
@@ -62,6 +64,7 @@ import java.util.Map;
  * <p>MVP 阶段与 CLN 同库部署（FIN 医疗扩展），路径与契约一致；
  * 收费/退费/结算均为幂等写接口，必须携带 Idempotency-Key。</p>
  */
+@Tag(name = "连锁医疗 · FinMedical")
 @RestController
 @RequestMapping("/api/fin/medical")
 public class FinMedicalController {
@@ -342,7 +345,7 @@ public class FinMedicalController {
             @PathVariable String settlementId) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.settlement.confirm", key,
-                java.util.Map.of("settlementId", settlementId), SettlementView.class,
+                Map.of("settlementId", settlementId), SettlementView.class,
                 () -> insuranceService.confirm(settlementId)));
     }
 
@@ -375,7 +378,7 @@ public class FinMedicalController {
             @PathVariable String claimId) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("fin.claim.submit", key,
-                java.util.Map.of("claimId", claimId), ClaimView.class,
+                Map.of("claimId", claimId), ClaimView.class,
                 () -> insuranceService.submitClaim(claimId)));
     }
 

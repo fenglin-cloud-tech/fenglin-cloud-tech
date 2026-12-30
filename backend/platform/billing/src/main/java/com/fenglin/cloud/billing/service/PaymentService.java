@@ -1,12 +1,5 @@
 package com.fenglin.cloud.billing.service;
 
-import com.fenglin.cloud.billing.api.BillingDtos;
-import com.fenglin.cloud.billing.repository.BillingDocumentRepository;
-import com.fenglin.cloud.billing.repository.BillingDocumentRepository.BillRow;
-import com.fenglin.cloud.billing.repository.BillingDocumentRepository.PaymentRow;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -15,6 +8,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.fenglin.cloud.billing.api.BillingDtos;
+import com.fenglin.cloud.billing.repository.AdjustmentRepository;
+import com.fenglin.cloud.billing.repository.BillingDocumentRepository;
+import com.fenglin.cloud.billing.repository.BillingDocumentRepository.BillRow;
+import com.fenglin.cloud.billing.repository.BillingDocumentRepository.PaymentRow;
 
 /**
  * 线下收款登记：真实的状态与金额联动；在线支付渠道本期留桩，method 枚举预留。
@@ -27,12 +29,12 @@ public class PaymentService {
     private static final Set<String> PAYABLE_STATUSES = Set.of("ISSUED", "PARTIALLY_PAID", "OVERDUE");
 
     private final BillingDocumentRepository documents;
-    private final com.fenglin.cloud.billing.repository.AdjustmentRepository adjustments;
+    private final AdjustmentRepository adjustments;
     private final BillingEventPublisher events;
     private final Clock clock;
 
     public PaymentService(BillingDocumentRepository documents,
-                          com.fenglin.cloud.billing.repository.AdjustmentRepository adjustments,
+                          AdjustmentRepository adjustments,
                           BillingEventPublisher events, Clock clock) {
         this.documents = documents;
         this.adjustments = adjustments;

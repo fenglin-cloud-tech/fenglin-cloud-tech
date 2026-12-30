@@ -2,7 +2,7 @@ package com.fenglin.cloud.iam;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.common.audit.AuditClient;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -11,6 +11,9 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+
+import com.fenglin.cloud.common.audit.AuditClient;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -107,7 +110,7 @@ class AccountActivationLifecycleTest {
         int versionBefore = jdbc.queryForObject(
                 "SELECT token_version FROM app_user WHERE id = ?", Integer.class, userId);
         long epochBefore = tokenEpoch();
-        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+        mockMvc.perform(MockMvcRequestBuilders
                         .get("/api/internal/iam/token-status")
                         .param("userId", userId)
                         .param("tokenVersion", Integer.toString(versionBefore)))
@@ -131,7 +134,7 @@ class AccountActivationLifecycleTest {
         assertEquals(versionAfter, versionBefore + 1);
         assertTrue(tokenEpoch() > epochBefore, "停用后吊销纪元必须增大（网关主动失效依据）");
 
-        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+        mockMvc.perform(MockMvcRequestBuilders
                         .get("/api/internal/iam/token-status")
                         .param("userId", userId)
                         .param("tokenVersion", Integer.toString(versionBefore)))
@@ -144,12 +147,12 @@ class AccountActivationLifecycleTest {
                         .content("{\"username\":\"lifecycle\",\"password\":\"" + NEW_PASSWORD
                                 + "\",\"clientId\":\"fl-work\"}"))
                 .andExpect(status().isUnauthorized());
-        org.junit.jupiter.api.Assertions.assertNotNull(token);
+        Assertions.assertNotNull(token);
     }
 
     private long tokenEpoch() throws Exception {
         String body = mockMvc.perform(
-                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        MockMvcRequestBuilders
                                 .get("/api/internal/iam/token-status/epoch"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();

@@ -1,27 +1,31 @@
 package com.fenglin.cloud.mom;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.eventbus.EventEnvelope;
-import com.fenglin.cloud.eventbus.IdempotentEventHandler;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RestController;
-
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.eventbus.EventEnvelope;
+import com.fenglin.cloud.eventbus.IdempotentEventHandler;
+
 /**
  * 物料主数据同步（MDM）：SCM 为物料 SoR，MOM 按 {@code materialCode} upsert 本地物料，
  * 保存 {@code scm_material_id} 作为跨域引用；重复投递由 eventId 与编码唯一索引双重去重。
  */
+@Tag(name = "制造执行 · MomEvent")
 @RestController
 public class MomEventController {
 
@@ -46,7 +50,7 @@ public class MomEventController {
         EventEnvelope envelope;
         try {
             envelope = objectMapper.readValue(body, EventEnvelope.class);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw ApiException.badRequest("事件信封解析失败");
         }
         String tenantId = TenantContext.requireTenantId();

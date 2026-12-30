@@ -1,12 +1,13 @@
 package com.fenglin.cloud.gateway.ratelimit;
 
+import java.util.concurrent.atomic.AtomicInteger;
+
 import org.junit.jupiter.api.Test;
+import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
 import reactor.core.publisher.Mono;
-
-import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -84,7 +85,7 @@ class TenantRateLimitFilterTest {
                 .build());
     }
 
-    private static org.springframework.cloud.gateway.filter.GatewayFilterChain chain(AtomicInteger passed) {
+    private static GatewayFilterChain chain(AtomicInteger passed) {
         return exchange -> {
             passed.incrementAndGet();
             return Mono.empty();

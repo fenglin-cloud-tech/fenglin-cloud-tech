@@ -1,11 +1,12 @@
 package com.fenglin.cloud.hcm;
 
-import com.fenglin.cloud.common.api.ApiException;
-
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.Map;
 import java.util.Set;
+
+import com.fenglin.cloud.common.api.ApiException;
 
 /**
  * 培训与学习状态机与通用校验：课程发布/归档、计划审批、班次排课、报名审批、
@@ -132,7 +133,7 @@ final class TrainingSupport {
         return value == null ? null : value.toString();
     }
 
-    static String iso(java.time.Instant value) {
+    static String iso(Instant value) {
         return value == null ? null : value.toString();
     }
 }

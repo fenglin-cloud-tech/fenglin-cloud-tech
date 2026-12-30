@@ -22,7 +22,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * 重复请求被状态机拦截，不重复产生事件。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:oac_archive_knowledge_event;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:oac_archive_knowledge_event;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url="
 })
 @AutoConfigureMockMvc

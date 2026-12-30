@@ -1,5 +1,10 @@
 package com.fenglin.cloud.cln;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Instant;
+import java.util.Map;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -7,9 +12,6 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-
-import java.math.BigDecimal;
-import java.util.Map;
 
 import static com.fenglin.cloud.cln.ClnTestSupport.CAMPUS;
 import static com.fenglin.cloud.cln.ClnTestSupport.CASHIER;
@@ -100,8 +102,8 @@ class ClnFinancialReadQueryTest {
                                 .content(json(Map.of("amount", 3, "reason", "时间筛选退费")))
                                 .header("Idempotency-Key", idem()), CASHIER, "CLN_CASHIER"))
                 .andExpect(status().isOk()).andReturn(), "refundId");
-        String past = java.time.Instant.now().minusSeconds(3600).toString();
-        String future = java.time.Instant.now().plusSeconds(86400).toString();
+        String past = Instant.now().minusSeconds(3600).toString();
+        String future = Instant.now().plusSeconds(86400).toString();
         mockMvc.perform(asAll(get("/api/fin/medical/refunds").queryParam("from", past)
                         .queryParam("chargeId", chargeId), CASHIER, "CLN_CASHIER"))
                 .andExpect(status().isOk())
@@ -167,7 +169,7 @@ class ClnFinancialReadQueryTest {
             assertEquals(0, segment.path("fundAmount").decimalValue()
                     .compareTo(segment.path("policyAmount").decimalValue()
                             .multiply(segment.path("reimburseRatio").decimalValue())
-                            .setScale(4, java.math.RoundingMode.HALF_UP)));
+                            .setScale(4, RoundingMode.HALF_UP)));
         }
         assertEquals(0, segmentTotal.compareTo(estimate.path("totalAmount").decimalValue()));
         // 契约路径与模块既有 /insurance 前缀别名一致

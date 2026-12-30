@@ -1,5 +1,7 @@
 package com.fenglin.cloud.eam;
 
+import java.nio.charset.StandardCharsets;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -77,7 +79,7 @@ class EamFacilityTenantIsolationTest {
         var request = as(builder, tenantId, "u_" + tenantId, "TENANT_ADMIN",
                 EamTestSupport.ALL_PERMISSIONS);
         String response = mockMvc.perform(request).andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         return MAPPER.readTree(response).path("data");
     }
 }

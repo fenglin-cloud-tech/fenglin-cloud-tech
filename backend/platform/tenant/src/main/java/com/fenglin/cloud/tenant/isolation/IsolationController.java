@@ -1,10 +1,6 @@
 package com.fenglin.cloud.tenant.isolation;
 
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.tenant.isolation.IsolationDtos.IsolationChangeRequest;
-import com.fenglin.cloud.tenant.isolation.IsolationDtos.IsolationProfileView;
-import com.fenglin.cloud.tenant.isolation.IsolationDtos.MigrationView;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,9 +10,16 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.tenant.isolation.IsolationDtos.IsolationChangeRequest;
+import com.fenglin.cloud.tenant.isolation.IsolationDtos.IsolationProfileView;
+import com.fenglin.cloud.tenant.isolation.IsolationDtos.MigrationView;
+
 /**
  * 租户隔离档案与等级变更（契约 Isolation 标签）。
  */
+@Tag(name = "租户 · Isolation")
 @RestController
 public class IsolationController {
 

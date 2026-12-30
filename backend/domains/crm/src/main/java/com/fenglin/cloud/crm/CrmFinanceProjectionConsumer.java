@@ -1,16 +1,5 @@
 package com.fenglin.cloud.crm;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.eventbus.EventEnvelope;
-import com.fenglin.cloud.eventbus.IdempotentEventHandler;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -20,6 +9,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.eventbus.EventEnvelope;
+import com.fenglin.cloud.eventbus.IdempotentEventHandler;
 
 /**
  * 客户 360 财务投影消费者（C1）：把 FIN 应收发票/收款事件投影到本域只读快照。
@@ -58,7 +60,7 @@ public class CrmFinanceProjectionConsumer {
         EventEnvelope envelope;
         try {
             envelope = objectMapper.readValue(body, EventEnvelope.class);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw ApiException.badRequest("事件信封解析失败");
         }
         String tenantId = TenantContext.requireTenantId();

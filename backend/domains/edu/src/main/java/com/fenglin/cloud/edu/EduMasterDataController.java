@@ -1,5 +1,12 @@
 package com.fenglin.cloud.edu;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.edu.EduMasterDtos.Campus;
@@ -8,11 +15,6 @@ import com.fenglin.cloud.edu.EduMasterDtos.Course;
 import com.fenglin.cloud.edu.EduMasterDtos.Grade;
 import com.fenglin.cloud.edu.EduMasterDtos.Page;
 import com.fenglin.cloud.edu.EduMasterDtos.Semester;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 教育主数据只读接口：校区、学期、年级、课程、班级的列表与详情。
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
  * <p>校区/学期/年级面向招生、学籍、教务三类岗位（任一权限即可读）；
  * 课程与班级仅教务读写权限可读。写操作沿用 /api/edu/academic 既有接口。</p>
  */
+@Tag(name = "教育 · EduMasterData")
 @RestController
 @RequestMapping("/api/edu/master")
 public class EduMasterDataController {

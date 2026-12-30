@@ -1,5 +1,25 @@
 package com.fenglin.cloud.fin;
 
+import java.math.BigDecimal;
+import java.sql.Date;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -31,25 +51,6 @@ import com.fenglin.cloud.fin.FinTreasuryDtos.PaymentInstruction;
 import com.fenglin.cloud.fin.FinTreasuryDtos.PaymentInstructionCreate;
 import com.fenglin.cloud.fin.FinTreasuryDtos.PaymentInstructionPage;
 import com.fenglin.cloud.fin.FinTreasuryDtos.TreasuryPosition;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.YearMonth;
-import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.regex.Pattern;
 
 /**
  * 资金与银企：银行账户、周/月资金计划、收付款指令、银企直联适配器执行、资金归集、
@@ -808,7 +809,7 @@ public class FinTreasuryService {
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'IN_HOUSE', ?, ?, ?, ?)
                     """, id, tenantId, billNo, billType, direction,
                     requireText(request.drawer(), "出票人"), amount, currency(request.currency()),
-                    java.sql.Date.valueOf(issue), java.sql.Date.valueOf(due), accountId,
+                    Date.valueOf(issue), Date.valueOf(due), accountId,
                     FinSupport.clip(text(request.remark()), 500), now, now);
         } catch (DuplicateKeyException ex) {
             throw ApiException.conflict("票据号已存在：" + billNo);
@@ -929,7 +930,7 @@ public class FinTreasuryService {
                         category, expected_date, amount, account_id, description, created_at)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """, item.id(), tenantId, planId, item.lineNo(), item.direction(),
-                    item.category(), java.sql.Date.valueOf(item.expectedDate()), item.amount(),
+                    item.category(), Date.valueOf(item.expectedDate()), item.amount(),
                     item.accountId(), item.description(), now);
         }
     }

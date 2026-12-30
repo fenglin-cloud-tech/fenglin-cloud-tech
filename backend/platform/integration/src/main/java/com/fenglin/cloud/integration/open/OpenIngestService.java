@@ -1,6 +1,29 @@
 package com.fenglin.cloud.integration.open;
 
+import java.nio.charset.StandardCharsets;
+import java.security.InvalidKeyException;
+import java.security.NoSuchAlgorithmException;
+import java.sql.Timestamp;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
 import com.fasterxml.jackson.databind.JsonNode;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.integration.IntegrationProperties;
@@ -10,7 +33,6 @@ import com.fenglin.cloud.integration.instance.AuthType;
 import com.fenglin.cloud.integration.instance.CredentialCipher;
 import com.fenglin.cloud.integration.instance.InstanceRepository;
 import com.fenglin.cloud.integration.mapping.MappingEngine;
-import com.fenglin.cloud.integration.mapping.MappingModels.MappingDocument;
 import com.fenglin.cloud.integration.mapping.MappingModels.MappingError;
 import com.fenglin.cloud.integration.mapping.MappingModels.MappingResult;
 import com.fenglin.cloud.integration.mapping.MappingRepository;
@@ -19,22 +41,6 @@ import com.fenglin.cloud.integration.support.Json;
 import com.fenglin.cloud.integration.sync.LoopSuppressor;
 import com.fenglin.cloud.integration.sync.SyncRecordRepository;
 import com.fenglin.cloud.integration.webhook.WebhookService;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-
-import java.nio.charset.StandardCharsets;
-import java.sql.Timestamp;
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.HexFormat;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * 开放入站端点（设计 02 §11.2）：HMAC-SHA256 签名 + ±5 分钟时间窗 + nonce 去重，
@@ -233,8 +239,8 @@ public class OpenIngestService {
             return Instant.parse(value);
         } catch (RuntimeException ex) {
             try {
-                return java.time.LocalDateTime.parse(value.replace(' ', 'T'))
-                        .atZone(java.time.ZoneId.of("Asia/Shanghai")).toInstant();
+                return LocalDateTime.parse(value.replace(' ', 'T'))
+                        .atZone(ZoneId.of("Asia/Shanghai")).toInstant();
             } catch (RuntimeException ignored) {
                 return Instant.now();
             }
@@ -243,12 +249,12 @@ public class OpenIngestService {
 
     private static String hmacHex(String secret, String canonical) {
         try {
-            javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
-            mac.init(new javax.crypto.spec.SecretKeySpec(
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(
                     secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
             return HexFormat.of().formatHex(
                     mac.doFinal(canonical.getBytes(StandardCharsets.UTF_8)));
-        } catch (Exception ex) {
+        } catch (InvalidKeyException | NoSuchAlgorithmException ex) {
             throw new IllegalStateException("HMAC 计算失败", ex);
         }
     }

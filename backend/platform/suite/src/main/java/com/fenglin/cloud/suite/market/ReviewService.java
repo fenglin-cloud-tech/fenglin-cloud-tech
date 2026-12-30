@@ -1,21 +1,24 @@
 package com.fenglin.cloud.suite.market;
 
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.SuiteFactoryErrors;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
 import com.fenglin.cloud.suite.bundle.SuiteArtifactRepository;
 import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.ReviewRequest;
 import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.ReviewTaskView;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 
 /**
  * 三阶段评审状态机（设计 01 §6.2）：
@@ -177,14 +180,14 @@ public class ReviewService {
     private static String json(Object value) {
         try {
             return MAPPER.writeValueAsString(value);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             return "{}";
         }
     }
 
     /** 终态集合（避免 switch 中的重复常量集合）。 */
     private static final class SetHolder {
-        private static final java.util.Set<String> TERMINAL = java.util.Set.of("PUBLISHED",
+        private static final Set<String> TERMINAL = Set.of("PUBLISHED",
                 "DEPRECATED", "REVOKED");
 
         private SetHolder() {

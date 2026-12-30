@@ -1,10 +1,10 @@
 package com.fenglin.cloud.integration.instance;
 
-import com.fenglin.cloud.integration.support.IntegrationErrors;
-
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+
+import com.fenglin.cloud.integration.support.IntegrationErrors;
 
 /**
  * 认证凭据校验（设计 02 §4.1，contracts Credential 字段白名单）。

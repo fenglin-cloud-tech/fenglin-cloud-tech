@@ -1,9 +1,13 @@
 package com.fenglin.cloud.mom;
 
+import java.math.BigDecimal;
+import java.net.http.HttpClient;
+import java.time.Duration;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fenglin.cloud.mom.MomDtos.InventorySyncResult;
-import com.fenglin.cloud.mom.MomRepository.MaterialRow;
-import com.fenglin.cloud.mom.MomRepository.PlantRow;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -12,12 +16,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
-import java.math.BigDecimal;
-import java.net.http.HttpClient;
-import java.time.Duration;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
+import com.fenglin.cloud.mom.MomDtos.InventorySyncResult;
+import com.fenglin.cloud.mom.MomRepository.MaterialRow;
+import com.fenglin.cloud.mom.MomRepository.PlantRow;
 
 /**
  * SCM 库存快照客户端：调用供应链只读内部接口 {@code /internal/scm/stock-snapshot}，
@@ -36,7 +38,7 @@ public class ScmSnapshotClient {
     public ScmSnapshotClient(JdbcTemplate jdbc, MomMasterDataService masterData,
                              @Value("${fl.mom.scm-base-url:}") String baseUrl,
                              @Value("${fl.mom.timeout-ms:1500}") long timeoutMillis,
-                             com.fenglin.cloud.common.serviceauth.ServiceTokenService
+                             ServiceTokenService
                                      serviceTokenService) {
         this.jdbc = jdbc;
         this.masterData = masterData;

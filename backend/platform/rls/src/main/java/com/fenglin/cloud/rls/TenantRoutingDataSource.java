@@ -1,11 +1,5 @@
 package com.fenglin.cloud.rls;
 
-import com.fenglin.cloud.common.tenant.TenantContext;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.jdbc.datasource.AbstractDataSource;
-
-import javax.sql.DataSource;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -17,6 +11,13 @@ import java.sql.Statement;
 import java.time.Duration;
 import java.util.Objects;
 import java.util.regex.Pattern;
+import javax.sql.DataSource;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.jdbc.datasource.AbstractDataSource;
+
+import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
  * 多租户数据源路由（设计 04 §5.2、§8.1）：
@@ -117,8 +118,9 @@ public class TenantRoutingDataSource extends AbstractDataSource {
             if (connection != null) {
                 try {
                     connection.close();
-                } catch (SQLException ignored) {
-                    // 保留原始异常
+                } catch (SQLException closeEx) {
+                    // 连接关闭失败不覆盖原始异常
+                    log.debug("关闭连接失败，保留原始异常", closeEx);
                 }
             }
             permit.close();
@@ -279,8 +281,9 @@ public class TenantRoutingDataSource extends AbstractDataSource {
                 log.warn("复位连接会话上下文失败，连接将不再复用：{}", ex.getMessage());
                 try {
                     delegate.close();
-                } catch (SQLException ignored) {
-                    // 已尽力
+                } catch (SQLException closeEx) {
+                    // 已尽力：关闭失败不再上抛，连接已标记不复用
+                    log.debug("复位失败后关闭连接失败", closeEx);
                 }
             } finally {
                 sessionContextApplied = false;

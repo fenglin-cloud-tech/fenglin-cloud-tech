@@ -1,11 +1,12 @@
 package com.fenglin.cloud.integration.catalog;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fenglin.cloud.integration.IntegrationApiTestSupport;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
+
+import com.fenglin.cloud.integration.IntegrationApiTestSupport;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;

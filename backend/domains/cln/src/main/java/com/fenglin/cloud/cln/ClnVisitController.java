@@ -1,5 +1,17 @@
 package com.fenglin.cloud.cln;
 
+import java.util.Map;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.cln.ClnDtos.CheckInResult;
 import com.fenglin.cloud.cln.ClnDtos.QueueSkipRequest;
 import com.fenglin.cloud.cln.ClnDtos.QueueTicketView;
@@ -14,18 +26,11 @@ import com.fenglin.cloud.cln.ClnDtos.VisitTransferRequest;
 import com.fenglin.cloud.cln.ClnDtos.VisitView;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 签到、分诊、叫号与接诊接口（/api/cln）。
  */
+@Tag(name = "连锁医疗 · ClnVisit")
 @RestController
 @RequestMapping("/api/cln")
 public class ClnVisitController {
@@ -45,7 +50,7 @@ public class ClnVisitController {
             @PathVariable String registrationId) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("visit.checkin", key,
-                java.util.Map.of("registrationId", registrationId), CheckInResult.class,
+                Map.of("registrationId", registrationId), CheckInResult.class,
                 () -> visitService.checkIn(registrationId)));
     }
 
@@ -63,7 +68,7 @@ public class ClnVisitController {
             @PathVariable String ticketId) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("queue.call", key,
-                java.util.Map.of("ticketId", ticketId), QueueTicketView.class,
+                Map.of("ticketId", ticketId), QueueTicketView.class,
                 () -> visitService.call(ticketId)));
     }
 
@@ -84,7 +89,7 @@ public class ClnVisitController {
             @PathVariable String ticketId) {
         String key = ClnSupport.idempotencyKey(idempotencyKey);
         return ApiResponse.ok(idempotency.execute("queue.complete", key,
-                java.util.Map.of("ticketId", ticketId), QueueTicketView.class,
+                Map.of("ticketId", ticketId), QueueTicketView.class,
                 () -> visitService.complete(ticketId)));
     }
 

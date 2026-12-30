@@ -1,0 +1,131 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC
+    "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+    "https://checkstyle.org/dtds/configuration_1_3.dtd">
+<!--
+  丰麟云枢 Java 编码规范检查（对应《丰麟云创 SaaS 全生命周期标准化开发执行手册》第 3 章）
+
+  强制项：4 空格缩进 / 120 列 / import 顺序与禁通配符 / 类型 Javadoc / 异常处理 /
+         命名规范 / 包名规范 / TODO 标注 / 禁止 System.out 与 printStackTrace。
+
+  存量豁免：config/checkstyle/suppressions.xml（按文件冻结历史债务，新增文件不受豁免）。
+  使用：mvn -B checkstyle:check（或 mvn verify 自动触发）
+-->
+<module name="Checker">
+    <property name="charset" value="UTF-8"/>
+    <property name="severity" value="error"/>
+    <property name="fileExtensions" value="java"/>
+
+    <module name="SuppressionFilter">
+        <property name="file" value="${config_dir}/suppressions.xml"/>
+        <property name="optional" value="false"/>
+    </module>
+
+    <!-- 文件级：行宽 120，禁止 Tab 与行尾空格 -->
+    <module name="LineLength">
+        <property name="max" value="120"/>
+        <property name="fileExtensions" value="java"/>
+        <!-- 允许超长的是注释中的长 URL：仅当整行只是一个链接时豁免 -->
+        <property name="ignorePattern" value="^\s*(\*|//)?\s*https?://\S+$"/>
+    </module>
+    <module name="FileTabCharacter">
+        <property name="eachLine" value="true"/>
+    </module>
+    <module name="RegexpSingleline">
+        <property name="format" value="[ \t]+$"/>
+        <property name="message" value="存在行尾空白，请删除。"/>
+        <property name="fileExtensions" value="java"/>
+    </module>
+    <!-- 日志门面：禁止 System.out / System.err / 直接打印堆栈 -->
+    <module name="RegexpSingleline">
+        <property name="format" value="System\.(out|err)\.print"/>
+        <property name="message" value="禁止使用 System.out/System.err，请使用 SLF4J Logger。"/>
+        <property name="fileExtensions" value="java"/>
+    </module>
+    <module name="RegexpSingleline">
+        <property name="format" value="\.printStackTrace\(\)"/>
+        <property name="message" value="禁止 printStackTrace()，请使用 log.error(..., ex) 保留堆栈。"/>
+        <property name="fileExtensions" value="java"/>
+    </module>
+    <!-- TODO 必须标注负责人：// TODO(负责人): 描述 -->
+    <module name="RegexpSingleline">
+        <property name="format" value="//\s*TODO:"/>
+        <property name="message" value="TODO 必须标注负责人与单号，格式：// TODO(负责人/单号): 描述。"/>
+        <property name="fileExtensions" value="java"/>
+    </module>
+
+    <module name="TreeWalker">
+        <!-- 命名规范 -->
+        <module name="PackageName">
+            <property name="format" value="^com\.fenglin\.cloud(\.[a-z][a-z0-9]*)+$"/>
+            <property name="severity" value="error"/>
+        </module>
+        <module name="TypeName">
+            <property name="format" value="^[A-Z][a-zA-Z0-9]*$"/>
+        </module>
+        <module name="MethodName">
+            <property name="format" value="^[a-z][a-zA-Z0-9]*$"/>
+        </module>
+        <module name="MemberName">
+            <property name="format" value="^[a-z][a-zA-Z0-9]*$"/>
+        </module>
+        <module name="ParameterName">
+            <property name="format" value="^[a-z][a-zA-Z0-9]*$"/>
+        </module>
+        <module name="LocalVariableName">
+            <property name="format" value="^[a-z][a-zA-Z0-9]*$"/>
+        </module>
+        <!-- 常量全大写；log/LOG/logger 为业界通用日志常量，登记为规范例外 -->
+        <module name="ConstantName">
+            <property name="format" value="^([A-Z][A-Z0-9]*(_[A-Z0-9]+)*|log|LOG|logger)$"/>
+        </module>
+
+        <!-- import 规范：java/javax → 第三方 → com.fenglin → static，组间空行、组内字典序 -->
+        <module name="CustomImportOrder">
+            <property name="customImportOrderRules"
+                      value="STANDARD_JAVA_PACKAGE,THIRD_PARTY_PACKAGE,SPECIAL_IMPORTS,STATIC"/>
+            <property name="standardPackageRegExp" value="^(java|javax)\."/>
+            <property name="specialImportsRegExp" value="^com\.fenglin\."/>
+            <property name="sortImportsInGroupAlphabetically" value="true"/>
+            <property name="separateLineBetweenGroups" value="true"/>
+            <property name="severity" value="error"/>
+        </module>
+        <module name="AvoidStarImport"/>
+        <module name="RedundantImport"/>
+        <module name="UnusedImports">
+            <property name="processJavadoc" value="true"/>
+        </module>
+
+        <!-- 结构规范 -->
+        <module name="NeedBraces">
+            <property name="allowSingleLineStatement" value="false"/>
+        </module>
+        <module name="OneStatementPerLine"/>
+
+        <!-- 异常处理：禁止 catch Exception/Throwable，禁止空 catch -->
+        <module name="IllegalCatch">
+            <property name="illegalClassNames" value="Error,Exception,Throwable"/>
+        </module>
+        <module name="IllegalThrows">
+            <property name="illegalClassNames" value="Error,Exception,Throwable"/>
+            <property name="ignoreOverriddenMethods" value="true"/>
+        </module>
+        <module name="EmptyCatchBlock"/>
+
+        <!-- Javadoc：公共类型必须有注释；公共方法存量冻结（suppressions 基线）+ 增量强制 -->
+        <module name="MissingJavadocType">
+            <property name="scope" value="public"/>
+        </module>
+        <module name="MissingJavadocMethod">
+            <property name="scope" value="public"/>
+            <property name="minLineCount" value="2"/>
+            <property name="allowedAnnotations" value="Override"/>
+        </module>
+        <module name="JavadocStyle">
+            <property name="scope" value="public"/>
+            <property name="checkFirstSentence" value="false"/>
+            <property name="checkHtml" value="true"/>
+            <property name="checkEmptyJavadoc" value="true"/>
+        </module>
+    </module>
+</module>

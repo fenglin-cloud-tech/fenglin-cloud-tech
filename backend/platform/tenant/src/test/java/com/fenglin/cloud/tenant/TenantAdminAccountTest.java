@@ -1,6 +1,8 @@
 package com.fenglin.cloud.tenant;
 
-import com.fenglin.cloud.tenant.billing.BillingClient;
+import java.util.List;
+import java.util.Map;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,8 +14,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-import java.util.List;
-import java.util.Map;
+import com.fenglin.cloud.tenant.billing.BillingClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -28,7 +29,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 开通自动创建管理员账号：IAM 内部契约取一次性激活令牌 → 落激活链接 → 管理端读取/重签。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:tenant_admin_account;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:tenant_admin_account;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url=",
         "fl.suite.catalog-dir=src/test/resources/industry-suites",
         "fl.suite.install.mode=SYNC",

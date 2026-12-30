@@ -1,13 +1,17 @@
 package com.fenglin.cloud.eam;
 
+import java.nio.charset.StandardCharsets;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import static com.fenglin.cloud.eam.EamTestSupport.as;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -58,7 +62,7 @@ class EamDisposalTest {
                         .content("{\"disposeType\":\"SCRAP\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value(
-                        org.hamcrest.Matchers.containsString("已处置")));
+                        Matchers.containsString("已处置")));
 
         mockMvc.perform(as(put("/api/eam/assets/ast_demo_008"), "tnt_demo", "u_eam",
                         "TENANT_ADMIN", EamTestSupport.ALL_PERMISSIONS)
@@ -80,12 +84,12 @@ class EamDisposalTest {
         assertEquals("报废处置", dispose.path("eventTypeLabel").asText());
     }
 
-    private JsonNode read(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
+    private JsonNode read(MockHttpServletRequestBuilder
                                   builder) throws Exception {
         String response = mockMvc.perform(as(builder, "tnt_demo", "u_eam", "TENANT_ADMIN",
                         EamTestSupport.ALL_PERMISSIONS))
                 .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         return MAPPER.readTree(response).path("data");
     }
 }

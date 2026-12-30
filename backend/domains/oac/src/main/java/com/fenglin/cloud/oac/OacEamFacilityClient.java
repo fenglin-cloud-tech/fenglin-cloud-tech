@@ -1,15 +1,19 @@
 package com.fenglin.cloud.oac;
 
+import java.net.http.HttpClient;
+import java.time.Duration;
+import java.util.Map;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
-import java.net.http.HttpClient;
-import java.time.Duration;
+import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
 
 /**
  * EAM-02 设施联动适配：访客与门禁只引用 EAM 侧 id，不复制设施台账。
@@ -24,7 +28,7 @@ public class OacEamFacilityClient {
 
     public OacEamFacilityClient(@Value("${fl.oac.eam-base-url:}") String baseUrl,
                                 @Value("${fl.oac.eam-timeout-ms:1200}") long timeoutMillis,
-                                com.fenglin.cloud.common.serviceauth.ServiceTokenService
+                                ServiceTokenService
                                         serviceTokenService) {
         if (baseUrl == null || baseUrl.isBlank()) {
             this.restClient = null;
@@ -59,31 +63,31 @@ public class OacEamFacilityClient {
         return restClient != null;
     }
 
-    public com.fasterxml.jackson.databind.JsonNode createWorkOrder(String tenantId,
-                                                                  java.util.Map<String, Object>
+    public JsonNode createWorkOrder(String tenantId,
+                                                                  Map<String, Object>
                                                                           body) {
         return post(tenantId, "/api/internal/eam/work-orders", body, "EAM 工单创建");
     }
 
-    public com.fasterxml.jackson.databind.JsonNode closeWorkOrder(String tenantId,
+    public JsonNode closeWorkOrder(String tenantId,
                                                                  String workOrderId) {
         return post(tenantId, "/api/internal/eam/work-orders/" + workOrderId + "/close",
-                java.util.Map.of(), "EAM 工单关闭");
+                Map.of(), "EAM 工单关闭");
     }
 
-    public com.fasterxml.jackson.databind.JsonNode issueAsset(String tenantId, String assetId,
-                                                             java.util.Map<String, Object> body) {
+    public JsonNode issueAsset(String tenantId, String assetId,
+                                                             Map<String, Object> body) {
         return post(tenantId, "/api/internal/eam/assets/" + assetId + "/issue", body,
                 "EAM 资产领用");
     }
 
-    private com.fasterxml.jackson.databind.JsonNode post(String tenantId, String path,
-                                                        java.util.Map<String, Object> body,
+    private JsonNode post(String tenantId, String path,
+                                                        Map<String, Object> body,
                                                         String label) {
         if (restClient == null) {
             throw OacSupport.conflict(label + "失败：未配置 EAM 地址");
         }
-        com.fasterxml.jackson.databind.JsonNode response;
+        JsonNode response;
         try {
             response = restClient.post()
                     .uri(path)
@@ -91,11 +95,11 @@ public class OacEamFacilityClient {
                     .header("X-FL-User-Name", "fl-biz-oac")
                     .header("X-FL-Client", "fl-biz-oac")
                     .header("X-FL-Tenant", tenantId)
-                    .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                    .contentType(MediaType.APPLICATION_JSON)
                     .body(body)
                     .retrieve()
-                    .body(com.fasterxml.jackson.databind.JsonNode.class);
-        } catch (Exception ex) {
+                    .body(JsonNode.class);
+        } catch (RuntimeException ex) {
             throw OacSupport.conflict(label + "调用失败：" + ex.getMessage());
         }
         if (response == null || !"OK".equals(response.path("code").asText(""))) {
@@ -122,7 +126,7 @@ public class OacEamFacilityClient {
                     .header("X-FL-Tenant", tenantId)
                     .retrieve()
                     .body(JsonNode.class);
-        } catch (Exception ex) {
+        } catch (RuntimeException ex) {
             log.warn("[oac-eam] 校验{}引用失败，按引用模式继续，tenant={}, id={}, error={}", label,
                     tenantId, id, ex.toString());
             return "REFERENCE";

@@ -1,12 +1,13 @@
 package com.fenglin.cloud.iam;
 
-import com.fenglin.cloud.common.api.ApiException;
+import java.util.Optional;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
-import java.util.Optional;
+import com.fenglin.cloud.common.api.ApiException;
 
 /**
  * 席位配额硬校验：创建/激活账号前检查 tenant_entitlement.seat.quota。

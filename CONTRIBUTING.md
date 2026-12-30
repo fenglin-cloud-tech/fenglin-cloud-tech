@@ -68,6 +68,29 @@ scripts/dev/stop-local.sh
 - 新增接口必须同步 `ecosystem/contracts/openapi/*.yaml`；新增事件必须同步 `ecosystem/contracts/events/` 与生产/消费两侧。
 - 数据库变更必须新增 Flyway 版本化迁移（H2 与 PostgreSQL 各自目录规则见 `docs/architecture/07-数据库迁移版本规范.md`），不得修改已发布版本。
 
+### 4.1 代码门禁（第 3 章）
+
+| 门禁 | 命令 | 说明 |
+| --- | --- | --- |
+| Checkstyle | `mvn -B checkstyle:check` | 4 空格/120 列、import 分组、命名、类型 Javadoc、禁 `catch (Exception)`、禁 `System.out`；已绑定 `validate` 阶段，`mvn verify` 自动执行 |
+| ArchUnit | `mvn -B test -pl backend/platform/architecture-test` | 分层依赖（platform 不得依赖 domains、域间不得互依赖）、包名、控制器注解、日志门面；须先构建其它模块 |
+| 覆盖率 | `mvn -B verify -Pcoverage` | JaCoCo 采集 + 阈值校验，阈值见根 POM `coverage` profile |
+| SQL / 鉴权基线 | `python3 scripts/ci/check-baselines.py` | `SELECT *` 与未显式鉴权端点只允许下降 |
+| 密钥扫描 | `./scripts/compliance/check-hardcoded-secrets.sh --strict` | 已知默认口令/AccessKey/私钥模式 |
+| 测试失败分类 | `python3 scripts/ci/check-test-failures.py` | 仅允许已登记的日期敏感用例失败 |
+
+存量豁免统一登记在 `config/checkstyle/suppressions.xml` 与 `config/compliance/*.txt`，
+**只减不增**：新增违规不会被豁免，必须改代码。
+
+### 4.2 提交前钩子安装（一次性）
+
+```bash
+git config core.hooksPath githooks
+```
+
+钩子执行 `scripts/ci/pre-commit.sh`：暂存文件的行长/缩进/import/异常/日志/TODO 检查、
+密钥扫描、合规基线与包名校验。紧急情况下可 `git commit --no-verify` 跳过，CI 仍会拦截。
+
 ## 5. 接口与数据标准
 
 - HTTP 接口路径、错误码、事件名属于对外契约，变更前需与平台架构师、前端开发工程师对齐，并在 `docs/design/` 留痕。
@@ -83,7 +106,7 @@ scripts/dev/stop-local.sh
 ## 7. 提交前检查清单
 
 - [ ] 目录与包名符合第 1、2 节规则
-- [ ] `mvn -B test`、`npm run build` 通过
+- [ ] `mvn -B verify -Pcoverage`、`npm run build` 通过（Checkstyle/ArchUnit/覆盖率门禁）
 - [ ] 契约（OpenAPI / 事件 schema）已同步
 - [ ] 无密钥、无调试残留、无大文件
 - [ ] 文档中的代码路径引用已更新（本仓库路径变更频繁，见 `docs/refactor/`）

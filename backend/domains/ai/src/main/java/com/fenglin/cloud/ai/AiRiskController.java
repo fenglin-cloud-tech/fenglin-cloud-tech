@@ -1,5 +1,16 @@
 package com.fenglin.cloud.ai;
 
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.ai.AiDtos.AnomalyDetectRequest;
 import com.fenglin.cloud.ai.AiDtos.AnomalyDetection;
 import com.fenglin.cloud.ai.AiDtos.AnomalyPoint;
@@ -9,21 +20,13 @@ import com.fenglin.cloud.ai.AiDtos.ChurnScore;
 import com.fenglin.cloud.ai.AiDtos.RiskAlert;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * 风险预警接口，契约见 ecosystem/contracts/openapi/ai.yaml。
  * 权限点：ai:risk:read（客户流失分层、经营异常、预警确认）。
  * 风险评分与异常检测只读业务序列并回写本域结果，不修改来源域数据。
  */
+@Tag(name = "智能助手 · AiRisk")
 @RestController
 @RequestMapping("/api/ai/risk")
 public class AiRiskController {

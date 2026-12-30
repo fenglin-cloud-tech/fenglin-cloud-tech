@@ -1,17 +1,20 @@
 package com.fenglin.cloud.authz;
 
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.tenant.TenantContext;
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
  * 权限决策服务（P0 依据令牌中的权限快照做判定；P1 接入策略中心与数据权限）。
  */
+@Tag(name = "授权 · Authz")
 @RestController
 public class AuthzController {
 

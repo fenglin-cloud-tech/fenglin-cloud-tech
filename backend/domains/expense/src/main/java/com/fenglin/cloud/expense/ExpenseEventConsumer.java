@@ -1,6 +1,20 @@
 package com.fenglin.cloud.expense;
 
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -8,17 +22,6 @@ import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
 import com.fenglin.cloud.eventbus.EventEnvelope;
 import com.fenglin.cloud.eventbus.IdempotentEventHandler;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 费用域事件消费：接收工作台审批结果事件，更新报销单状态并发布报销审批事件。
@@ -52,7 +55,7 @@ public class ExpenseEventConsumer {
                                 ObjectMapper objectMapper,
                                 EmployeeProjectionService projectionService,
                                 ExpenseIntegrationClient integration,
-                                @org.springframework.beans.factory.annotation.Value(
+                                @Value(
                                         "${fl.expense.budget-account-code:6602}")
                                 String budgetAccountCode) {
         this.jdbc = jdbc;
@@ -70,7 +73,7 @@ public class ExpenseEventConsumer {
         EventEnvelope envelope;
         try {
             envelope = objectMapper.readValue(body, EventEnvelope.class);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw ApiException.badRequest("事件信封解析失败");
         }
         String tenantId = TenantContext.requireTenantId();
@@ -201,7 +204,7 @@ public class ExpenseEventConsumer {
                 "fl-biz-hcm", "EXPENSE_EMPLOYEE_PROJECTION_SYNC", "expense_employee_projection",
                 employeeId, "SUCCESS",
                 "消费 HCM 员工事件 " + eventType + "：部门=" + departmentId + "，状态=" + status,
-                eventId, null, java.time.Instant.now()));
+                eventId, null, Instant.now()));
     }
 
     private static String firstNonBlank(Object first, Object second) {

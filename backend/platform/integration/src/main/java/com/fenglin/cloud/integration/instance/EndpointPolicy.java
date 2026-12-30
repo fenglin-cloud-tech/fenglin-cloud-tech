@@ -1,15 +1,16 @@
 package com.fenglin.cloud.integration.instance;
 
-import com.fenglin.cloud.integration.IntegrationProperties;
-import com.fenglin.cloud.integration.support.IntegrationErrors;
-import org.springframework.stereotype.Component;
-
 import java.net.InetAddress;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.UnknownHostException;
 import java.util.Arrays;
 import java.util.List;
+
+import org.springframework.stereotype.Component;
+
+import com.fenglin.cloud.integration.IntegrationProperties;
+import com.fenglin.cloud.integration.support.IntegrationErrors;
 
 /**
  * 实例 endpoint 与 Webhook 地址的出站安全策略（设计 02 §4.2「出站管控」）。

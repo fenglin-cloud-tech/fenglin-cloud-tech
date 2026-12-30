@@ -1,5 +1,17 @@
 package com.fenglin.cloud.crm;
 
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -13,17 +25,6 @@ import com.fenglin.cloud.crm.CrmRetailDtos.StockRequest;
 import com.fenglin.cloud.crm.CrmRetailRepository.ReconLineRow;
 import com.fenglin.cloud.crm.CrmRetailRepository.ReconRow;
 import com.fenglin.cloud.crm.CrmRetailRepository.StockRow;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
 
 /**
  * 门店可售库存与渠道库存对账。

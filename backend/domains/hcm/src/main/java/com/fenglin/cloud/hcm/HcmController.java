@@ -1,5 +1,18 @@
 package com.fenglin.cloud.hcm;
 
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.hcm.HcmDtos.Contract;
@@ -23,21 +36,11 @@ import com.fenglin.cloud.hcm.HcmDtos.Timeline;
 import com.fenglin.cloud.hcm.HcmDtos.TransferRequest;
 import com.fenglin.cloud.hcm.HcmDtos.UpdateDepartmentRequest;
 import com.fenglin.cloud.hcm.HcmDtos.UpdatePositionRequest;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * 丰麟云人力·组织人事对外接口，契约见 ecosystem/contracts/openapi/hcm.yaml。
  */
+@Tag(name = "人力资本 · Hcm")
 @RestController
 @RequestMapping("/api/hcm")
 public class HcmController {

@@ -1,12 +1,12 @@
 package com.fenglin.cloud.ai.inference;
 
-import org.springframework.stereotype.Component;
-
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
+
+import org.springframework.stereotype.Component;
 
 /**
  * 移动平均基线：以最近 windowSize 期均值外推；残差样本标准差用于置信区间。

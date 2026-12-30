@@ -8,10 +8,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
 export JAVA_HOME=/home/trae/tools/jdk-21.0.13.1+2
 export PATH="$JAVA_HOME/bin:/home/trae/tools/pgsql/bin:/tmp/pgbin:$PATH"
-export PGPASSWORD='FlPerf#2026pg'
+export PGPASSWORD="${FL_DB_PASSWORD:?请先注入 FL_DB_PASSWORD（压测库口令），禁止硬编码}"
 PGDIR=/tmp/pgdata49
 PGPORT=55432
-export FL_DB_HOST=127.0.0.1 FL_DB_PORT=$PGPORT FL_DB_USER=fenglin FL_DB_PASSWORD='FlPerf#2026pg'
+export FL_DB_HOST=127.0.0.1 FL_DB_PORT=$PGPORT FL_DB_USER=fenglin FL_DB_PASSWORD="$PGPASSWORD"
 # 8087/8088 在云桌面被 browser-ctrl 占用，与 P48 基线一致改用 18087/18088
 export FL_HCM_PORT=18087 FL_FIN_PORT=18088
 export FL_HCM_HEALTH_URL="http://127.0.0.1:$FL_HCM_PORT"
@@ -35,8 +35,9 @@ pg_ctl -D "$PGDIR" -l /tmp/p49-pg.log -w -t 120 \
   -o "-p $PGPORT -k /tmp -c max_connections=600" start || {
   tail -20 /tmp/p49-pg.log; exit 1; }
 
-psql -h 127.0.0.1 -p "$PGPORT" -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
-CREATE ROLE fenglin LOGIN SUPERUSER PASSWORD 'FlPerf#2026pg';
+psql -h 127.0.0.1 -p "$PGPORT" -U postgres -d postgres -v ON_ERROR_STOP=1 \
+  -v pw="$FL_DB_PASSWORD" <<'SQL'
+CREATE ROLE fenglin LOGIN SUPERUSER PASSWORD :'pw';
 SQL
 for db in fl_ai fl_audit fl_bi fl_crm fl_eam fl_expense fl_fin fl_grc fl_hcm fl_iam \
           fl_mom fl_oac fl_pay fl_pm fl_scm fl_tenant fl_workbench; do

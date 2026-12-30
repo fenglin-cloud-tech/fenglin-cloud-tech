@@ -1,15 +1,17 @@
 package com.fenglin.cloud.fin;
 
-import com.fenglin.cloud.common.api.ApiException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Component;
-
+import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
+
+import com.fenglin.cloud.common.api.ApiException;
 
 /**
  * 会计期间日历：期间查询与凭证归属期间解析。
@@ -169,8 +171,8 @@ class FinCalendar {
     }
 
     private PeriodRow map(ResultSet rs, int index) throws SQLException {
-        java.sql.Date start = rs.getDate("start_date");
-        java.sql.Date end = rs.getDate("end_date");
+        Date start = rs.getDate("start_date");
+        Date end = rs.getDate("end_date");
         return new PeriodRow(rs.getString("id"), rs.getString("tenant_id"),
                 rs.getInt("year_no"), rs.getInt("month_no"), rs.getString("period_no"),
                 start == null ? null : start.toLocalDate(), end == null ? null : end.toLocalDate(),

@@ -1,9 +1,22 @@
 package com.fenglin.cloud.mom;
 
+import java.math.BigDecimal;
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.mom.MomCostDtos.CostCollection;
 import com.fenglin.cloud.mom.MomCostDtos.CostCollectRequest;
+import com.fenglin.cloud.mom.MomCostDtos.CostCollection;
 import com.fenglin.cloud.mom.MomCostDtos.CostRestoration;
 import com.fenglin.cloud.mom.MomCostDtos.CostRollupRequest;
 import com.fenglin.cloud.mom.MomCostDtos.CostRun;
@@ -24,32 +37,6 @@ import com.fenglin.cloud.mom.MomDtos.CalendarDay;
 import com.fenglin.cloud.mom.MomDtos.CalendarDayRequest;
 import com.fenglin.cloud.mom.MomDtos.CapacityLoad;
 import com.fenglin.cloud.mom.MomDtos.CapacityLoadRequest;
-import com.fenglin.cloud.mom.MomDtos.Ecn;
-import com.fenglin.cloud.mom.MomDtos.EcnRequest;
-import com.fenglin.cloud.mom.MomDtos.Inventory;
-import com.fenglin.cloud.mom.MomDtos.InventorySyncResult;
-import com.fenglin.cloud.mom.MomDtos.Material;
-import com.fenglin.cloud.mom.MomDtos.MaterialRequest;
-import com.fenglin.cloud.mom.MomDtos.MomActionRequest;
-import com.fenglin.cloud.mom.MomDtos.Mps;
-import com.fenglin.cloud.mom.MomDtos.MpsLineInput;
-import com.fenglin.cloud.mom.MomDtos.MpsRequest;
-import com.fenglin.cloud.mom.MomDtos.MrpRun;
-import com.fenglin.cloud.mom.MomDtos.MrpRunDetail;
-import com.fenglin.cloud.mom.MomDtos.MrpRunRequest;
-import com.fenglin.cloud.mom.MomDtos.Plant;
-import com.fenglin.cloud.mom.MomDtos.PlantRequest;
-import com.fenglin.cloud.mom.MomDtos.ProductionOrder;
-import com.fenglin.cloud.mom.MomDtos.ProductionOrderRequest;
-import com.fenglin.cloud.mom.MomDtos.Routing;
-import com.fenglin.cloud.mom.MomDtos.RoutingRequest;
-import com.fenglin.cloud.mom.MomDtos.Schedule;
-import com.fenglin.cloud.mom.MomDtos.ScheduleRequest;
-import com.fenglin.cloud.mom.MomDtos.ScheduleResult;
-import com.fenglin.cloud.mom.MomDtos.WorkCenter;
-import com.fenglin.cloud.mom.MomDtos.WorkCenterRequest;
-import com.fenglin.cloud.mom.MomDtos.Workshop;
-import com.fenglin.cloud.mom.MomDtos.WorkshopRequest;
 import com.fenglin.cloud.mom.MomDtos.CheckPlan;
 import com.fenglin.cloud.mom.MomDtos.CheckPlanRequest;
 import com.fenglin.cloud.mom.MomDtos.CheckTask;
@@ -57,6 +44,8 @@ import com.fenglin.cloud.mom.MomDtos.CheckTaskRequest;
 import com.fenglin.cloud.mom.MomDtos.CheckTaskResultRequest;
 import com.fenglin.cloud.mom.MomDtos.Dispatch;
 import com.fenglin.cloud.mom.MomDtos.DispatchRequest;
+import com.fenglin.cloud.mom.MomDtos.Ecn;
+import com.fenglin.cloud.mom.MomDtos.EcnRequest;
 import com.fenglin.cloud.mom.MomDtos.EightDReport;
 import com.fenglin.cloud.mom.MomDtos.EightDRequest;
 import com.fenglin.cloud.mom.MomDtos.Equipment;
@@ -67,18 +56,38 @@ import com.fenglin.cloud.mom.MomDtos.EquipmentRequest;
 import com.fenglin.cloud.mom.MomDtos.ExecutionDashboard;
 import com.fenglin.cloud.mom.MomDtos.Inspection;
 import com.fenglin.cloud.mom.MomDtos.InspectionRequest;
+import com.fenglin.cloud.mom.MomDtos.Inventory;
+import com.fenglin.cloud.mom.MomDtos.InventorySyncResult;
 import com.fenglin.cloud.mom.MomDtos.IotReading;
 import com.fenglin.cloud.mom.MomDtos.IotReadingRequest;
 import com.fenglin.cloud.mom.MomDtos.MaintenanceCompleteRequest;
 import com.fenglin.cloud.mom.MomDtos.MaintenanceOrder;
 import com.fenglin.cloud.mom.MomDtos.MaintenanceOrderRequest;
+import com.fenglin.cloud.mom.MomDtos.Material;
+import com.fenglin.cloud.mom.MomDtos.MaterialRequest;
+import com.fenglin.cloud.mom.MomDtos.MomActionRequest;
+import com.fenglin.cloud.mom.MomDtos.Mps;
+import com.fenglin.cloud.mom.MomDtos.MpsLineInput;
+import com.fenglin.cloud.mom.MomDtos.MpsRequest;
+import com.fenglin.cloud.mom.MomDtos.MrpRun;
+import com.fenglin.cloud.mom.MomDtos.MrpRunDetail;
+import com.fenglin.cloud.mom.MomDtos.MrpRunRequest;
 import com.fenglin.cloud.mom.MomDtos.Ncr;
 import com.fenglin.cloud.mom.MomDtos.NcrActionRequest;
 import com.fenglin.cloud.mom.MomDtos.NcrRequest;
+import com.fenglin.cloud.mom.MomDtos.Plant;
+import com.fenglin.cloud.mom.MomDtos.PlantRequest;
+import com.fenglin.cloud.mom.MomDtos.ProductionOrder;
+import com.fenglin.cloud.mom.MomDtos.ProductionOrderRequest;
 import com.fenglin.cloud.mom.MomDtos.ProductionReport;
 import com.fenglin.cloud.mom.MomDtos.ProductionReportRequest;
+import com.fenglin.cloud.mom.MomDtos.Routing;
+import com.fenglin.cloud.mom.MomDtos.RoutingRequest;
 import com.fenglin.cloud.mom.MomDtos.SamplingPlan;
 import com.fenglin.cloud.mom.MomDtos.SamplingPlanRequest;
+import com.fenglin.cloud.mom.MomDtos.Schedule;
+import com.fenglin.cloud.mom.MomDtos.ScheduleRequest;
+import com.fenglin.cloud.mom.MomDtos.ScheduleResult;
 import com.fenglin.cloud.mom.MomDtos.SparePartIssue;
 import com.fenglin.cloud.mom.MomDtos.SparePartIssueRequest;
 import com.fenglin.cloud.mom.MomDtos.SpcSample;
@@ -87,19 +96,12 @@ import com.fenglin.cloud.mom.MomDtos.Team;
 import com.fenglin.cloud.mom.MomDtos.TeamRequest;
 import com.fenglin.cloud.mom.MomDtos.TraceabilityRecord;
 import com.fenglin.cloud.mom.MomDtos.Wip;
+import com.fenglin.cloud.mom.MomDtos.WorkCenter;
+import com.fenglin.cloud.mom.MomDtos.WorkCenterRequest;
+import com.fenglin.cloud.mom.MomDtos.Workshop;
+import com.fenglin.cloud.mom.MomDtos.WorkshopRequest;
 import com.fenglin.cloud.mom.MomDtos.Workstation;
 import com.fenglin.cloud.mom.MomDtos.WorkstationRequest;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.math.BigDecimal;
-import java.util.List;
 
 /**
  * 丰麟云制造对外接口，契约见 ecosystem/contracts/openapi/mom.yaml。
@@ -109,6 +111,7 @@ import java.util.List;
  * mom:quality:read/write/inspect（检验、NCR、8D、追溯与 SPC）、
  * mom:equipment:read/write/maintain（设备台账、点检保养、维修、备件、停机与 OEE）。
  */
+@Tag(name = "制造执行 · Mom")
 @RestController
 @RequestMapping("/api/mom")
 public class MomController {

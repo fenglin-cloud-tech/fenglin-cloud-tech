@@ -1,7 +1,19 @@
 package com.fenglin.cloud.integration;
 
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,16 +25,6 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
-
-import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -196,7 +198,7 @@ public abstract class IntegrationApiTestSupport {
     public static final class StubServer implements AutoCloseable {
 
         private final HttpServer server;
-        private final List<Captured> captured = java.util.Collections.synchronizedList(
+        private final List<Captured> captured = Collections.synchronizedList(
                 new ArrayList<>());
         private volatile int status;
         private volatile String body;
@@ -265,7 +267,7 @@ public abstract class IntegrationApiTestSupport {
         }
     }
 
-    public record Captured(String method, String path, com.sun.net.httpserver.Headers headers,
+    public record Captured(String method, String path, Headers headers,
                            String body) {
     }
 }

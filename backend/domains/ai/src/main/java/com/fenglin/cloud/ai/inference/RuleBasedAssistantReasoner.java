@@ -1,9 +1,9 @@
 package com.fenglin.cloud.ai.inference;
 
-import org.springframework.stereotype.Component;
-
 import java.math.BigDecimal;
 import java.util.Map;
+
+import org.springframework.stereotype.Component;
 
 /**
  * 规则基线问答编排：关键词识别意图 + 固定模板填充已检索事实。

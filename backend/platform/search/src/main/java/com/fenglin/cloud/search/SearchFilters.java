@@ -1,9 +1,5 @@
 package com.fenglin.cloud.search;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.common.api.ApiException;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -12,6 +8,13 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.http.HttpStatus;
+
+import com.fenglin.cloud.common.api.ApiException;
 
 /**
  * 搜索过滤表达式：只允许对象注册表白名单内的字段，未知字段直接 400（FL150101），
@@ -34,18 +37,18 @@ public record SearchFilters(List<String> status, String ownerId, List<String> ta
         JsonNode node;
         try {
             node = mapper.readTree(json);
-        } catch (Exception ex) {
-            throw new ApiException("FL150101", "filters 不是合法 JSON", org.springframework.http.HttpStatus.BAD_REQUEST);
+        } catch (JsonProcessingException ex) {
+            throw new ApiException("FL150101", "filters 不是合法 JSON", HttpStatus.BAD_REQUEST);
         }
         if (!node.isObject()) {
-            throw new ApiException("FL150101", "filters 必须为 JSON 对象", org.springframework.http.HttpStatus.BAD_REQUEST);
+            throw new ApiException("FL150101", "filters 必须为 JSON 对象", HttpStatus.BAD_REQUEST);
         }
         Iterator<String> names = node.fieldNames();
         while (names.hasNext()) {
             String name = names.next();
             if (!ALLOWED.contains(name)) {
                 throw new ApiException("FL150101", "不支持的过滤字段：" + name,
-                        org.springframework.http.HttpStatus.BAD_REQUEST);
+                        HttpStatus.BAD_REQUEST);
             }
         }
         return new SearchFilters(
@@ -80,7 +83,7 @@ public record SearchFilters(List<String> status, String ownerId, List<String> ta
             }
         } else {
             throw new ApiException("FL150101", "过滤字段取值必须为字符串数组",
-                    org.springframework.http.HttpStatus.BAD_REQUEST);
+                    HttpStatus.BAD_REQUEST);
         }
         return List.copyOf(values);
     }
@@ -91,7 +94,7 @@ public record SearchFilters(List<String> status, String ownerId, List<String> ta
         }
         if (!node.isTextual()) {
             throw new ApiException("FL150101", "过滤字段取值必须为字符串",
-                    org.springframework.http.HttpStatus.BAD_REQUEST);
+                    HttpStatus.BAD_REQUEST);
         }
         String value = node.asText().trim();
         return value.isEmpty() ? null : value;
@@ -104,7 +107,7 @@ public record SearchFilters(List<String> status, String ownerId, List<String> ta
         try {
             return node.isNumber() ? node.decimalValue() : new BigDecimal(node.asText());
         } catch (RuntimeException ex) {
-            throw new ApiException("FL150101", "金额过滤值非法", org.springframework.http.HttpStatus.BAD_REQUEST);
+            throw new ApiException("FL150101", "金额过滤值非法", HttpStatus.BAD_REQUEST);
         }
     }
 
@@ -123,7 +126,7 @@ public record SearchFilters(List<String> status, String ownerId, List<String> ta
             return Instant.parse(value);
         } catch (RuntimeException ex) {
             throw new ApiException("FL150101", "日期过滤值非法：" + value,
-                    org.springframework.http.HttpStatus.BAD_REQUEST);
+                    HttpStatus.BAD_REQUEST);
         }
     }
 }

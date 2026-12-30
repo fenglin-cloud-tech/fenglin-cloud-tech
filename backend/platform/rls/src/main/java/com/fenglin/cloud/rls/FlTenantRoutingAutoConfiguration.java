@@ -1,6 +1,10 @@
 package com.fenglin.cloud.rls;
 
-import org.slf4j.Logger;import org.slf4j.LoggerFactory;
+import java.time.Duration;
+import javax.sql.DataSource;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -9,9 +13,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
-
-import javax.sql.DataSource;
-import java.time.Duration;
 
 /**
  * 数据面路由自动装配：{@code fl.tenancy.routing.enabled=true} 且存在

@@ -1,13 +1,5 @@
 package com.fenglin.cloud.audit;
 
-import com.fenglin.cloud.common.audit.AuditEvent;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.Timestamp;
@@ -16,6 +8,17 @@ import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+import com.fenglin.cloud.common.audit.AuditEvent;
 
 /**
  * 审计事件写入：在只追加表基础上追加哈希链。
@@ -36,9 +39,9 @@ public class AuditIngestService {
         this(jdbc, AuditDigest.SHA256);
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
+    @Autowired
     public AuditIngestService(JdbcTemplate jdbc,
-                              @org.springframework.beans.factory.annotation.Value(
+                              @Value(
                                       "${fl.audit.hash-algorithm:SHA-256}") String hashAlgorithm) {
         this.jdbc = jdbc;
         this.hashAlgorithm = AuditDigest.normalize(hashAlgorithm);
@@ -142,7 +145,7 @@ public class AuditIngestService {
             String product = jdbc.execute((Connection connection) -> {
                 try {
                     return connection.getMetaData().getDatabaseProductName();
-                } catch (Exception ex) {
+                } catch (RuntimeException ex) {
                     throw new IllegalStateException("读取数据库类型失败", ex);
                 }
             });

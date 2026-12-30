@@ -1,5 +1,6 @@
 package com.fenglin.cloud.hcm;
 
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -45,7 +46,7 @@ class AttTenantIsolationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.employees.length()").value(2))
                 .andExpect(jsonPath("$.data.employees[*].employeeId",
-                        org.hamcrest.Matchers.hasItems("emp_second_001", "emp_second_002")));
+                        Matchers.hasItems("emp_second_001", "emp_second_002")));
 
         mockMvc.perform(as(get("/api/hcm/attendance/records?employeeId=emp_demo_001"), "tnt_second",
                         "u_lisi", "TENANT_ADMIN", "att:read"))

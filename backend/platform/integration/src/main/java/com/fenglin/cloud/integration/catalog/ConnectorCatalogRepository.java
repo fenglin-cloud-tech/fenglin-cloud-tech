@@ -1,18 +1,19 @@
 package com.fenglin.cloud.integration.catalog;
 
-import com.fenglin.cloud.integration.catalog.CatalogModels.ConnectorDefinition;
-import com.fenglin.cloud.integration.catalog.CatalogModels.ConnectorObject;
-import com.fenglin.cloud.integration.catalog.CatalogModels.ObjectField;
-import com.fenglin.cloud.integration.support.Json;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
-
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+import com.fenglin.cloud.integration.catalog.CatalogModels.ConnectorDefinition;
+import com.fenglin.cloud.integration.catalog.CatalogModels.ConnectorObject;
+import com.fenglin.cloud.integration.catalog.CatalogModels.ObjectField;
+import com.fenglin.cloud.integration.support.Json;
 
 /**
  * 连接器目录读取。目录由迁移 V2 种子写入，运行时只读（平台治理见设计 02 §9.1）。

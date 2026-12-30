@@ -1,12 +1,13 @@
 package com.fenglin.cloud.crm;
 
-import org.springframework.jdbc.core.RowMapper;
-
 import java.math.BigDecimal;
 import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.time.LocalDate;
+
+import org.springframework.jdbc.core.RowMapper;
 
 /**
  * 渠道与经销行模型与结果集映射：字段与 V6__service_channel.sql 一一对应。
@@ -20,15 +21,15 @@ final class CrmChannelRepository {
     record DealerRow(String id, String dealerNo, String name, String shortName, String level,
                      String region, String contactName, String phone, String email, String taxNo,
                      String address, String qualificationNo, BigDecimal creditLimit,
-                     String status, String approvedBy, java.sql.Timestamp approvedAt,
+                     String status, String approvedBy, Timestamp approvedAt,
                      String rejectReason, String ownerId, String ownerName, String remark,
-                     java.sql.Timestamp createdAt, java.sql.Timestamp updatedAt) {
+                     Timestamp createdAt, Timestamp updatedAt) {
     }
 
     record PolicyRow(String id, String policyNo, String name, String dealerLevel,
                      String productCategory, BigDecimal discountRate, BigDecimal minAmount,
                      LocalDate startDate, LocalDate endDate, String status, String remark,
-                     java.sql.Timestamp createdAt, java.sql.Timestamp updatedAt) {
+                     Timestamp createdAt, Timestamp updatedAt) {
     }
 
     record PolicyPriceRow(String id, String policyId, String productCode, String productName,
@@ -39,29 +40,29 @@ final class CrmChannelRepository {
     record RebateRuleRow(String id, String ruleNo, String name, String dealerLevel, String basis,
                          BigDecimal rebateRate, BigDecimal minAmount, String periodType,
                          LocalDate startDate, LocalDate endDate, String status, String remark,
-                         java.sql.Timestamp createdAt, java.sql.Timestamp updatedAt) {
+                         Timestamp createdAt, Timestamp updatedAt) {
     }
 
     record SettlementRow(String id, String settlementNo, String dealerId, String dealerName,
                          String ruleId, String ruleName, String period, LocalDate periodStart,
                          LocalDate periodEnd, BigDecimal orderAmount, BigDecimal rebateRate,
                          BigDecimal rebateAmount, String currency, String status,
-                         java.sql.Timestamp settledAt, String settledBy, String remark,
-                         java.sql.Timestamp createdAt, java.sql.Timestamp updatedAt) {
+                         Timestamp settledAt, String settledBy, String remark,
+                         Timestamp createdAt, Timestamp updatedAt) {
     }
 
     record ChannelOrderRow(String id, String channelOrderNo, String dealerId, String dealerName,
                            LocalDate orderDate, String currency, BigDecimal totalAmount,
                            String status, String crmOrderId, String productSummary, String ownerId,
-                           String ownerName, String remark, java.sql.Timestamp createdAt,
-                           java.sql.Timestamp updatedAt) {
+                           String ownerName, String remark, Timestamp createdAt,
+                           Timestamp updatedAt) {
     }
 
     record InventoryRow(String id, String reportNo, String dealerId, String dealerName,
                         LocalDate reportDate, String productCode, String productName,
                         BigDecimal quantityOnHand, BigDecimal quantityInTransit,
                         BigDecimal quantitySold, String warehouseName, String remark,
-                        java.sql.Timestamp createdAt) {
+                        Timestamp createdAt) {
     }
 
     static final RowMapper<DealerRow> DEALER_MAPPER = (rs, i) -> new DealerRow(

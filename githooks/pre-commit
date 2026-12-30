@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Git 钩子入口：安装方式 git config core.hooksPath githooks
+# 实际规则实现见 scripts/ci/pre-commit.sh，便于单独执行与维护。
+set -uo pipefail
+exec "$(git rev-parse --show-toplevel)/scripts/ci/pre-commit.sh"

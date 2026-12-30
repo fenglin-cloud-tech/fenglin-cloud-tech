@@ -19,7 +19,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 员工自助可查询本人档案与报名，但不能创建课程、计划与审批。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:training_permission;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:training_permission;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url=",
         "fl.hcm.iam-base-url="
 })

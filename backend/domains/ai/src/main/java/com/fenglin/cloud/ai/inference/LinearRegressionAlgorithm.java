@@ -1,11 +1,11 @@
 package com.fenglin.cloud.ai.inference;
 
-import org.springframework.stereotype.Component;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
+
+import org.springframework.stereotype.Component;
 
 /**
  * 一元线性回归基线：最小二乘拟合期间趋势并外推。

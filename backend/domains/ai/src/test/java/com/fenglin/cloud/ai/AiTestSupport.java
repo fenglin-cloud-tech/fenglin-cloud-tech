@@ -1,10 +1,10 @@
 package com.fenglin.cloud.ai;
 
+import java.nio.charset.StandardCharsets;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-
-import java.nio.charset.StandardCharsets;
 
 /**
  * 智能应用域测试用身份头与 JSON 构造器：字段与 ai.yaml 契约保持一致。

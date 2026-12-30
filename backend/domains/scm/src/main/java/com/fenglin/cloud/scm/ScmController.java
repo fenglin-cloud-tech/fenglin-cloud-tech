@@ -1,5 +1,17 @@
 package com.fenglin.cloud.scm;
 
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.scm.ScmDtos.CountRequest;
@@ -21,17 +33,16 @@ import com.fenglin.cloud.scm.ScmDtos.Quote;
 import com.fenglin.cloud.scm.ScmDtos.QuoteRequest;
 import com.fenglin.cloud.scm.ScmDtos.ReceiptPage;
 import com.fenglin.cloud.scm.ScmDtos.ReceiptRequest;
-import com.fenglin.cloud.scm.ScmDtos.Reservation;
-import com.fenglin.cloud.scm.ScmDtos.ReserveRequest;
 import com.fenglin.cloud.scm.ScmDtos.Requisition;
 import com.fenglin.cloud.scm.ScmDtos.RequisitionPage;
 import com.fenglin.cloud.scm.ScmDtos.RequisitionRequest;
+import com.fenglin.cloud.scm.ScmDtos.Reservation;
+import com.fenglin.cloud.scm.ScmDtos.ReserveRequest;
 import com.fenglin.cloud.scm.ScmDtos.Rfq;
 import com.fenglin.cloud.scm.ScmDtos.RfqDetail;
 import com.fenglin.cloud.scm.ScmDtos.RfqPage;
 import com.fenglin.cloud.scm.ScmDtos.RfqRequest;
 import com.fenglin.cloud.scm.ScmDtos.ScmActionRequest;
-import com.fenglin.cloud.scm.ScmDtos.Stock;
 import com.fenglin.cloud.scm.ScmDtos.StockAlert;
 import com.fenglin.cloud.scm.ScmDtos.StockMovement;
 import com.fenglin.cloud.scm.ScmDtos.StockPage;
@@ -47,22 +58,13 @@ import com.fenglin.cloud.scm.ScmDtos.SupplierRequest;
 import com.fenglin.cloud.scm.ScmDtos.TransferRequest;
 import com.fenglin.cloud.scm.ScmDtos.Warehouse;
 import com.fenglin.cloud.scm.ScmDtos.WarehouseRequest;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * 丰麟云供应链对外接口，契约见 ecosystem/contracts/openapi/scm.yaml。
  * 权限点：scm:supplier:read/write/approve、scm:purchase:read/write/approve、
  * scm:inventory:read/write/adjust。
  */
+@Tag(name = "供应链 · Scm")
 @RestController
 @RequestMapping("/api/scm")
 public class ScmController {

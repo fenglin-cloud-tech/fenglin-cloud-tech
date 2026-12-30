@@ -5,5 +5,5 @@ package com.fenglin.cloud.eventbus;
  */
 public interface EventTransport {
 
-    void send(OutboxMessage message) throws Exception;
+    void send(OutboxMessage message);
 }

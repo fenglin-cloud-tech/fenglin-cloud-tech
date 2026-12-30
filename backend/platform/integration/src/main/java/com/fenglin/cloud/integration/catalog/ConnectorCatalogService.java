@@ -1,14 +1,15 @@
 package com.fenglin.cloud.integration.catalog;
 
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.integration.catalog.CatalogDtos.CatalogDetail;
 import com.fenglin.cloud.integration.catalog.CatalogDtos.CatalogItem;
 import com.fenglin.cloud.integration.support.Pages;
 import com.fenglin.cloud.integration.support.Pages.PageInfo;
 import com.fenglin.cloud.integration.support.Pages.Paged;
-import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 /**
  * 目录查询：15 个首发连接器（设计 02 §3.3），支持域/协议/方向过滤。

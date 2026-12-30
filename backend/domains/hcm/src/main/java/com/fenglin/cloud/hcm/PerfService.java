@@ -1,5 +1,21 @@
 package com.fenglin.cloud.hcm;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -19,20 +35,6 @@ import com.fenglin.cloud.hcm.PerfDtos.KeyResultRequest;
 import com.fenglin.cloud.hcm.PerfDtos.Result;
 import com.fenglin.cloud.hcm.PerfDtos.Review;
 import com.fenglin.cloud.hcm.PerfDtos.ReviewRequest;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * 绩效与目标服务：周期状态机（DRAFT/ACTIVE/CALIBRATION/CLOSED）、目标与关键结果、
@@ -468,7 +470,7 @@ public class PerfService {
                 .sorted((left, right) -> "MANAGER".equals(left.reviewType()) ? -1
                         : "MANAGER".equals(right.reviewType()) ? 1 : 0)
                 .map(PerfRepository.ReviewRow::score)
-                .filter(java.util.Objects::nonNull)
+                .filter(Objects::nonNull)
                 .findFirst().orElse(null);
         String calibratedGrade = HcmSupport.trimToNull(request.grade()) == null
                 ? grade(calibratedScore) : request.grade().trim();
@@ -510,7 +512,7 @@ public class PerfService {
                 managerReviews.put(row.employeeId(), row);
             }
         }
-        Set<String> employeeIds = new java.util.LinkedHashSet<>();
+        Set<String> employeeIds = new LinkedHashSet<>();
         repository.findGoals(tenantId, cycle.id(), null)
                 .forEach(row -> employeeIds.add(row.employeeId()));
         employeeIds.addAll(selfReviews.keySet());

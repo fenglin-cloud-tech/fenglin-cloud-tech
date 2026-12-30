@@ -1,11 +1,11 @@
 package com.fenglin.cloud.ai.inference;
 
-import org.springframework.stereotype.Component;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
+
+import org.springframework.stereotype.Component;
 
 /**
  * Z 分数离群点检测基线：以每期前 window 期为参照窗口，计算均值与样本标准差，

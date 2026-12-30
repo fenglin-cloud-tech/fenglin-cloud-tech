@@ -1,5 +1,9 @@
 package com.fenglin.cloud.expense;
 
+import java.util.Optional;
+
+import org.hamcrest.Matchers;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,8 +13,7 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.Optional;
+import org.springframework.test.web.servlet.ResultActions;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -109,9 +112,9 @@ class ExpenseHcmSubmissionTest {
                 "SELECT cost_center FROM expense_report WHERE id = ?", String.class, reportId);
         String approver = jdbc.queryForObject(
                 "SELECT approver_id FROM expense_report WHERE id = ?", String.class, reportId);
-        org.junit.jupiter.api.Assertions.assertEquals("研发中心", department);
-        org.junit.jupiter.api.Assertions.assertEquals("CC-RD-001", costCenter);
-        org.junit.jupiter.api.Assertions.assertEquals("u_tadmin", approver);
+        Assertions.assertEquals("研发中心", department);
+        Assertions.assertEquals("CC-RD-001", costCenter);
+        Assertions.assertEquals("u_tadmin", approver);
     }
 
     @Test
@@ -136,7 +139,7 @@ class ExpenseHcmSubmissionTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.canSubmit").value(false))
                 .andExpect(jsonPath("$.data.blockedReason").value(
-                        org.hamcrest.Matchers.containsString("离职")));
+                        Matchers.containsString("离职")));
         submit().andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("FL100409"));
     }
@@ -161,7 +164,7 @@ class ExpenseHcmSubmissionTest {
                 SELECT approver_id FROM expense_report WHERE tenant_id = 'tnt_demo'
                 ORDER BY submitted_at DESC LIMIT 1
                 """, String.class);
-        org.junit.jupiter.api.Assertions.assertEquals("u_lilei", approver);
+        Assertions.assertEquals("u_lilei", approver);
     }
 
     @Test
@@ -194,7 +197,7 @@ class ExpenseHcmSubmissionTest {
                 .andExpect(jsonPath("$.data.approverId").value("u_tadmin"));
     }
 
-    private org.springframework.test.web.servlet.ResultActions submit() throws Exception {
+    private ResultActions submit() throws Exception {
         return mockMvc.perform(post("/api/expense/reports")
                 .header("X-FL-User", "u_zhangsan")
                 .header("X-FL-User-Name", "张三")

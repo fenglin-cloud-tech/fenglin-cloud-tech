@@ -1,14 +1,23 @@
 package com.fenglin.cloud.iam;
 
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.security.RequirePermission;
+import java.util.List;
+import java.util.Map;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+
+/**
+ * iam 对外接口控制器，路径与参数遵循 ecosystem/contracts/openapi 契约。
+ */
+@Tag(name = "身份与权限 · Auth")
 @RestController
 public class AuthController {
 
@@ -30,23 +39,23 @@ public class AuthController {
      * 一次性激活 + 首次设置口令：令牌从请求体传入，不依赖登录态，故网关白名单放行。
      */
     @PostMapping("/api/auth/activate")
-    public ApiResponse<java.util.Map<String, Object>> activate(
+    public ApiResponse<Map<String, Object>> activate(
             @RequestBody IamDtos.ActivateRequest request) {
         accountService.activate(request == null ? null : request.activationToken(),
                 request == null ? null : request.newPassword());
-        return ApiResponse.ok(java.util.Map.of("status", "ACTIVE", "activated", true));
+        return ApiResponse.ok(Map.of("status", "ACTIVE", "activated", true));
     }
 
     /**
      * 首次改密 / 主动改密：使用登录返回的受限改密令牌。
      */
     @PostMapping("/api/auth/password/change")
-    public ApiResponse<java.util.Map<String, Object>> changePassword(
+    public ApiResponse<Map<String, Object>> changePassword(
             @RequestBody IamDtos.ChangePasswordRequest request, HttpServletRequest http) {
         authService.changePassword(request == null ? null : request.passwordChangeToken(),
                 request == null ? null : request.oldPassword(),
                 request == null ? null : request.newPassword(), ip(http));
-        return ApiResponse.ok(java.util.Map.of("status", "OK",
+        return ApiResponse.ok(Map.of("status", "OK",
                 "message", "口令已更新，请重新登录"));
     }
 
@@ -63,14 +72,14 @@ public class AuthController {
 
     @GetMapping("/api/users")
     @RequirePermission({"tenant.user.read"})
-    public ApiResponse<java.util.List<IamDtos.UserListItem>> users() {
+    public ApiResponse<List<IamDtos.UserListItem>> users() {
         return ApiResponse.ok(authService.usersOfCurrentTenant());
     }
 
     @GetMapping("/api/internal/iam/token-status")
     public ApiResponse<IamDtos.TokenStatusResponse> tokenStatus(
-            @org.springframework.web.bind.annotation.RequestParam String userId,
-            @org.springframework.web.bind.annotation.RequestParam(required = false) Integer tokenVersion) {
+            @RequestParam String userId,
+            @RequestParam(required = false) Integer tokenVersion) {
         return ApiResponse.ok(authService.tokenStatus(userId, tokenVersion));
     }
 

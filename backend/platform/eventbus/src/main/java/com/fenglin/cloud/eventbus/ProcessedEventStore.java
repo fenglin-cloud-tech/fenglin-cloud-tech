@@ -1,9 +1,9 @@
 package com.fenglin.cloud.eventbus;
 
-import org.springframework.jdbc.core.JdbcTemplate;
-
 import java.sql.Timestamp;
 import java.time.Instant;
+
+import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * 消费幂等存储：按 (consumer, event_id) 去重，重复投递直接跳过。

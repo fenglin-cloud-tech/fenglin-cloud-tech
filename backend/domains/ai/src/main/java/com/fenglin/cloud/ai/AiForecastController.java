@@ -1,13 +1,8 @@
 package com.fenglin.cloud.ai;
 
-import com.fenglin.cloud.ai.AiDtos.ForecastAccuracy;
-import com.fenglin.cloud.ai.AiDtos.ForecastRunDetail;
-import com.fenglin.cloud.ai.AiDtos.ForecastRunPage;
-import com.fenglin.cloud.ai.AiDtos.ForecastRunRequest;
-import com.fenglin.cloud.ai.AiDtos.ModelProfile;
-import com.fenglin.cloud.ai.AiDtos.ModelProfileRequest;
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.security.RequirePermission;
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,12 +12,20 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
+import com.fenglin.cloud.ai.AiDtos.ForecastAccuracy;
+import com.fenglin.cloud.ai.AiDtos.ForecastRunDetail;
+import com.fenglin.cloud.ai.AiDtos.ForecastRunPage;
+import com.fenglin.cloud.ai.AiDtos.ForecastRunRequest;
+import com.fenglin.cloud.ai.AiDtos.ModelProfile;
+import com.fenglin.cloud.ai.AiDtos.ModelProfileRequest;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
 
 /**
  * 智能预测接口，契约见 ecosystem/contracts/openapi/ai.yaml。
  * 权限点：ai:forecast:read（查看模型/批次/准确率）、ai:forecast:run（执行与重算、调整模型参数）。
  */
+@Tag(name = "智能助手 · AiForecast")
 @RestController
 @RequestMapping("/api/ai/forecast")
 public class AiForecastController {

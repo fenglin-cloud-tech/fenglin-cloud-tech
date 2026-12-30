@@ -1,5 +1,21 @@
 package com.fenglin.cloud.suite.bundle;
 
+import java.nio.file.Path;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.RejectedExecutionException;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+import org.springframework.stereotype.Service;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.SuiteFactoryErrors;
 import com.fenglin.cloud.common.audit.AuditClient;
@@ -8,20 +24,6 @@ import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.suite.SuiteFactoryProperties;
 import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.ExportRequest;
 import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.ExportView;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
-import org.springframework.stereotype.Service;
-
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
-import java.util.concurrent.RejectedExecutionException;
 
 /**
  * 制品导出（设计 01 §4.4）：标准导出复用原签名；私有导出合并租户覆盖后由平台重签名。
@@ -130,7 +132,7 @@ public class BundleExportService {
             byte[] output;
             if (row.sign() && unchanged) {
                 // 标准导出：制品原样，复用原签名。
-                output = storage.read(java.nio.file.Path.of(version.artifactPath()));
+                output = storage.read(Path.of(version.artifactPath()));
             } else {
                 Map<String, Object> overrides = row.tenantId() == null ? null
                         : overrideClient.overrides(row.tenantId(), row.suiteCode(), row.version());
@@ -150,7 +152,7 @@ public class BundleExportService {
                         signer, crypto);
             }
             String sha256 = Jcs.sha256Hex(output);
-            java.nio.file.Path path = storage.writeExport(exportId, output);
+            Path path = storage.writeExport(exportId, output);
             Instant expiresAt = Instant.now().plusSeconds(properties.getExportTtlSeconds());
             jdbc.update("""
                     UPDATE suite_export_task SET status = 'SUCCEEDED', artifact_path = ?,
@@ -181,7 +183,7 @@ public class BundleExportService {
         auditClient.record(AuditEvent.of("SUITE_EXPORT_DOWNLOAD", "suite_bundle",
                 row.suiteCode() + "@" + row.version(),
                 "SUCCESS", "导出包下载：exportId=" + exportId));
-        return storage.read(java.nio.file.Path.of(row.artifactPath()));
+        return storage.read(Path.of(row.artifactPath()));
     }
 
     public Optional<ExportRow> find(String exportId) {

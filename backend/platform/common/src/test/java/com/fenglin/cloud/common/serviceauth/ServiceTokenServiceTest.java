@@ -1,13 +1,11 @@
 package com.fenglin.cloud.common.serviceauth;
 
-import org.junit.jupiter.api.Test;
 
-import java.time.Instant;
+import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 服务令牌：签名、有效期、调用方白名单与防重放。

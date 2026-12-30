@@ -1,8 +1,11 @@
 package com.fenglin.cloud.tenant;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.common.api.ApiException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -11,8 +14,7 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
+import com.fenglin.cloud.common.api.ApiException;
 
 /**
  * IAM 内部账号 HTTP 适配：POST /api/internal/iam/accounts 建号并取激活令牌；
@@ -109,7 +111,8 @@ public class HttpTenantAdminAccountClient implements TenantAdminAccountClient {
     private String code(String body) {
         try {
             return objectMapper.readTree(body == null ? "{}" : body).path("code").asText();
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
+            // 错误体非标准 JSON 时按空错误码处理，交由上层统一返回 FL120701
             return "";
         }
     }

@@ -1,15 +1,19 @@
 package com.fenglin.cloud.crm;
 
-import com.fenglin.cloud.common.api.ApiException;
-import org.springframework.jdbc.core.JdbcTemplate;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+
+import com.fenglin.cloud.common.api.ApiException;
 
 /**
  * 零售域通用口径：状态集合、展示标签、编号生成与金额/数量精度校验。
@@ -87,7 +91,7 @@ final class CrmRetailSupport {
             return weights.stream().map(weight -> CrmSupport.ZERO_AMOUNT).toList();
         }
         BigDecimal remaining = target;
-        java.util.ArrayList<BigDecimal> result = new java.util.ArrayList<>(weights.size());
+        ArrayList<BigDecimal> result = new ArrayList<>(weights.size());
         for (int i = 0; i < weights.size(); i++) {
             BigDecimal share;
             if (i == weights.size() - 1) {
@@ -108,11 +112,11 @@ final class CrmRetailSupport {
 
     static String nextNo(JdbcTemplate jdbc, String tenantId, String table, String column,
                          String prefix) {
-        return nextNo(jdbc, tenantId, table, column, prefix, java.util.List.of());
+        return nextNo(jdbc, tenantId, table, column, prefix, List.of());
     }
 
     static String nextNo(JdbcTemplate jdbc, String tenantId, String table, String column,
-                         String prefix, java.util.Collection<String> reserved) {
+                         String prefix, Collection<String> reserved) {
         Integer total = jdbc.queryForObject("SELECT COUNT(*) FROM " + table
                 + " WHERE tenant_id = ?", Integer.class, tenantId);
         int sequence = (total == null ? 0 : total) + 1;
@@ -290,7 +294,7 @@ final class CrmRetailSupport {
     }
 
     static String shortCode(String prefix) {
-        return prefix + java.util.UUID.randomUUID().toString().replace("-", "")
+        return prefix + UUID.randomUUID().toString().replace("-", "")
                 .substring(0, 10).toUpperCase();
     }
 }

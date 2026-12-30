@@ -18,7 +18,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * 「档案与知识」端到端冒烟：档案归档→借阅→归还，知识文章→版本→发布→检索。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:oac_archive_knowledge_smoke;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:oac_archive_knowledge_smoke;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url="
 })
 @AutoConfigureMockMvc

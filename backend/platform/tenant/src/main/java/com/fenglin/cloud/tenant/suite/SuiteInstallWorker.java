@@ -1,12 +1,12 @@
 package com.fenglin.cloud.tenant.suite;
 
+import java.util.concurrent.Executor;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-
-import java.util.concurrent.Executor;
 
 /**
  * 套件编排任务提交入口。{@code fl.suite.install.mode=SYNC} 仅用于测试与单机排障，
@@ -62,11 +62,11 @@ public class SuiteInstallWorker {
             executor.execute(() -> {
                 try {
                     task.run();
-                } catch (Exception ex) {
+                } catch (RuntimeException ex) {
                     log.error("套件{}任务执行异常：installId={}", operation, installId, ex);
                 }
             });
-        } catch (Exception ex) {
+        } catch (RuntimeException ex) {
             log.error("套件{}任务提交失败：installId={}，原因={}", operation, installId,
                     ex.getMessage());
         }

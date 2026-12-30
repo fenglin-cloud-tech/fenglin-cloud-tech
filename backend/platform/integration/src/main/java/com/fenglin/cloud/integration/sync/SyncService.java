@@ -1,5 +1,25 @@
 package com.fenglin.cloud.integration.sync;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.task.TaskRejectedException;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+import org.springframework.scheduling.support.CronExpression;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -20,7 +40,6 @@ import com.fenglin.cloud.integration.deadletter.DeadLetterService;
 import com.fenglin.cloud.integration.instance.InstanceRepository;
 import com.fenglin.cloud.integration.instance.InstanceService;
 import com.fenglin.cloud.integration.mapping.MappingEngine;
-import com.fenglin.cloud.integration.mapping.MappingModels.MappingDocument;
 import com.fenglin.cloud.integration.mapping.MappingModels.MappingError;
 import com.fenglin.cloud.integration.mapping.MappingModels.MappingResult;
 import com.fenglin.cloud.integration.mapping.MappingRepository;
@@ -38,24 +57,6 @@ import com.fenglin.cloud.integration.sync.SyncDtos.RunRequest;
 import com.fenglin.cloud.integration.sync.SyncDtos.RunView;
 import com.fenglin.cloud.integration.sync.SyncDtos.Schedule;
 import com.fenglin.cloud.integration.webhook.WebhookService;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.core.task.TaskRejectedException;
-import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
-import org.springframework.scheduling.support.CronExpression;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * 双向同步执行器（设计 02 §6）：
@@ -198,7 +199,7 @@ public class SyncService {
                 now, now);
         try {
             jobRepository.insert(row);
-        } catch (org.springframework.dao.DuplicateKeyException ex) {
+        } catch (DuplicateKeyException ex) {
             throw IntegrationErrors.invalidInstance("同一实例/对象/方向的任务已存在");
         }
         audit("connector.sync.job.create", jobId, "objectCode=" + request.objectCode()
@@ -313,7 +314,7 @@ public class SyncService {
         } catch (ApiException ex) {
             errorCode = ex.getCode();
             errorMessage = ex.getMessage();
-        } catch (Exception ex) {
+        } catch (RuntimeException ex) {
             log.error("同步执行异常 jobId={} runId={}", job.jobId(), run.runId(), ex);
             errorCode = "FL140104";
             errorMessage = ex.getClass().getSimpleName() + ": " + ex.getMessage();

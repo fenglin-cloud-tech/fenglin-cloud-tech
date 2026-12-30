@@ -1,14 +1,16 @@
 package com.fenglin.cloud.suite.bundle;
 
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.suite.SuiteFactoryProperties;
-import org.springframework.stereotype.Component;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.UUID;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.suite.SuiteFactoryProperties;
 
 /**
  * 制品存储适配器。生产走对象存储（分片上传 + 预签名 URL）；
@@ -48,7 +50,7 @@ public class SuiteStorage {
             return Files.readAllBytes(path);
         } catch (IOException ex) {
             throw new ApiException("FL130101", "制品文件读取失败：" + ex.getMessage(),
-                    org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR);
+                    HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 
@@ -70,7 +72,7 @@ public class SuiteStorage {
             return path;
         } catch (IOException ex) {
             throw new ApiException("FL130101", "制品文件写入失败：" + ex.getMessage(),
-                    org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR);
+                    HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 

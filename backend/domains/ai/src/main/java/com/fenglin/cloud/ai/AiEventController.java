@@ -1,16 +1,19 @@
 package com.fenglin.cloud.ai;
 
-import com.fenglin.cloud.ai.AiDtos.EventIngestResult;
-import com.fenglin.cloud.common.api.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.fenglin.cloud.ai.AiDtos.EventIngestResult;
+import com.fenglin.cloud.common.api.ApiResponse;
+
 /**
  * 内部事件入口：供事件总线 HTTP 适配器投递领域事件，不通过用户端网关暴露。
  * 租户上下文由事件信封携带的 X-FL-Tenant 头恢复，消费端按事件 ID 幂等。
  */
+@Tag(name = "智能助手 · AiEvent")
 @RestController
 public class AiEventController {
 

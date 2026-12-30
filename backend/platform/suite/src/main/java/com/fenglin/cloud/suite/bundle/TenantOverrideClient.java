@@ -1,15 +1,17 @@
 package com.fenglin.cloud.suite.bundle;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.suite.SuiteFactoryProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
+import com.fenglin.cloud.suite.SuiteFactoryProperties;
 
 /**
  * 读取租户自定义覆盖（私有导出合并用）。
@@ -56,7 +58,7 @@ public class TenantOverrideClient {
                 return result;
             }
             return new LinkedHashMap<>();
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             log.warn("读取租户覆盖失败：tenant={}，suite={}@{}，原因={}", tenantId, suiteCode,
                     version, ex.getMessage());
             return new LinkedHashMap<>();

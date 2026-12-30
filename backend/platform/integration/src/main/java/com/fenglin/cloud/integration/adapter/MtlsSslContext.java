@@ -1,8 +1,8 @@
 package com.fenglin.cloud.integration.adapter;
 
-import javax.net.ssl.KeyManagerFactory;
-import javax.net.ssl.SSLContext;
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
 import java.security.KeyStore;
 import java.security.PrivateKey;
@@ -12,6 +12,8 @@ import java.security.spec.PKCS8EncodedKeySpec;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import javax.net.ssl.KeyManagerFactory;
+import javax.net.ssl.SSLContext;
 
 /**
  * MTLS 客户端证书装载（设计 02 §4.1 MTLS）：证书/私钥 PEM 只用于构建 SSLContext，
@@ -39,19 +41,19 @@ final class MtlsSslContext {
             SSLContext context = SSLContext.getInstance("TLS");
             context.init(factory.getKeyManagers(), null, null);
             return context;
-        } catch (Exception ex) {
+        } catch (GeneralSecurityException | IOException ex) {
             throw new AdapterException(AdapterException.FailureType.AUTH,
                     "MTLS 客户端证书装载失败：" + ex.getMessage());
         }
     }
 
-    private static PrivateKey privateKey(String pem) throws Exception {
+    private static PrivateKey privateKey(String pem) throws GeneralSecurityException {
         byte[] bytes = pemBytes(pem);
         PKCS8EncodedKeySpec spec = new PKCS8EncodedKeySpec(bytes);
         for (String algorithm : new String[]{"RSA", "EC", "Ed25519"}) {
             try {
                 return KeyFactory.getInstance(algorithm).generatePrivate(spec);
-            } catch (Exception ignored) {
+            } catch (GeneralSecurityException ignored) {
                 // 尝试下一个算法
             }
         }

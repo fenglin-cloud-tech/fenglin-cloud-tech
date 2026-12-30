@@ -1,18 +1,19 @@
 package com.fenglin.cloud.scm;
 
+import java.net.http.HttpClient;
+import java.time.Duration;
+import java.util.Map;
+
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.serviceauth.ServiceAuthInterceptor;
-import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
-import java.net.http.HttpClient;
-import java.time.Duration;
-import java.util.Map;
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.serviceauth.ServiceAuthInterceptor;
+import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
 
 /** 采购预算跨域客户端：采购订单提交占用 FIN 预算，取消/关闭释放。 */
 @Component
@@ -76,7 +77,7 @@ public class ScmIntegrationClient {
             return response.path("data");
         } catch (ApiException ex) {
             throw ex;
-        } catch (Exception ex) {
+        } catch (RuntimeException ex) {
             throw ApiException.conflict(label + "调用失败：" + ex.getMessage());
         }
     }

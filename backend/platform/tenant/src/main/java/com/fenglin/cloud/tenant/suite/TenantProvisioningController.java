@@ -1,11 +1,6 @@
 package com.fenglin.cloud.tenant.suite;
 
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.tenant.suite.SuiteDtos.CreateTenantRequest;
-import com.fenglin.cloud.tenant.suite.SuiteDtos.ProvisioningAccepted;
-import com.fenglin.cloud.tenant.suite.SuiteDtos.ProvisioningView;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,9 +11,17 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.tenant.suite.SuiteDtos.CreateTenantRequest;
+import com.fenglin.cloud.tenant.suite.SuiteDtos.ProvisioningAccepted;
+import com.fenglin.cloud.tenant.suite.SuiteDtos.ProvisioningView;
+
 /**
  * 租户开通 API（设计 04 §2.1.1）：创建租户时可选套件并完成初始化。
  */
+@Tag(name = "租户 · TenantProvisioning")
 @RestController
 @RequestMapping("/api/admin/tenants")
 public class TenantProvisioningController {

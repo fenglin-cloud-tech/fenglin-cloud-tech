@@ -1,5 +1,18 @@
 package com.fenglin.cloud.pay;
 
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.pay.PayDtos.MetaOptions;
 import com.fenglin.cloud.pay.PayDtos.Option;
@@ -12,16 +25,6 @@ import com.fenglin.cloud.pay.PayDtos.SpecialDeductionRequest;
 import com.fenglin.cloud.pay.PayRepository.SalaryItemRow;
 import com.fenglin.cloud.pay.PayRepository.SocialConfigRow;
 import com.fenglin.cloud.pay.PayRepository.SpecialDeductionRow;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * 薪酬主数据：薪资项目、社保公积金配置（城市/基数/比例）、专项附加扣除与元数据字典。
@@ -155,7 +158,7 @@ public class PayMasterDataService {
                     Boolean.TRUE.equals(request.taxable()),
                     Boolean.TRUE.equals(request.affectsSocialBase()),
                     PaySupport.money(request.defaultAmount()),
-                    PaySupport.enumValue(request.status(), java.util.Set.of("ACTIVE", "DISABLED"),
+                    PaySupport.enumValue(request.status(), Set.of("ACTIVE", "DISABLED"),
                             "薪资项目状态", "ACTIVE"),
                     PaySupport.intValue(request.sortOrder(), 100, "sortOrder", 0, 9999),
                     now, now);
@@ -191,7 +194,7 @@ public class PayMasterDataService {
                         : PaySupport.money(request.defaultAmount()),
                 request.status() == null ? row.status()
                         : PaySupport.enumValue(request.status(),
-                        java.util.Set.of("ACTIVE", "DISABLED"), "薪资项目状态", null),
+                        Set.of("ACTIVE", "DISABLED"), "薪资项目状态", null),
                 request.sortOrder() == null ? row.sortOrder()
                         : PaySupport.intValue(request.sortOrder(), row.sortOrder(), "sortOrder",
                         0, 9999),
@@ -277,8 +280,8 @@ public class PayMasterDataService {
                     PaySupport.money(request.housingFundBaseMax()),
                     PaySupport.rateValue(request.housingFundEmployeeRate(), "公积金个人比例", null),
                     PaySupport.rateValue(request.housingFundEmployerRate(), "公积金单位比例", null),
-                    PaySupport.date(request.effectiveDate(), "生效日期", java.time.LocalDate.now()),
-                    PaySupport.enumValue(request.status(), java.util.Set.of("ACTIVE", "DISABLED"),
+                    PaySupport.date(request.effectiveDate(), "生效日期", LocalDate.now()),
+                    PaySupport.enumValue(request.status(), Set.of("ACTIVE", "DISABLED"),
                             "配置状态", "ACTIVE"),
                     PaySupport.trimToNull(request.remark()), now, now);
         } catch (DuplicateKeyException ex) {
@@ -323,7 +326,7 @@ public class PayMasterDataService {
                         : PaySupport.requireDate(request.effectiveDate(), "生效日期"),
                 request.status() == null ? row.status()
                         : PaySupport.enumValue(request.status(),
-                        java.util.Set.of("ACTIVE", "DISABLED"), "配置状态", null),
+                        Set.of("ACTIVE", "DISABLED"), "配置状态", null),
                 request.remark() == null ? row.remark() : PaySupport.trimToNull(request.remark()),
                 Timestamp.from(Instant.now()), tenantId, configId);
         audit.record("PAY_SOCIAL_CONFIG_UPDATE", "pay_social_config", configId,
@@ -431,7 +434,7 @@ public class PayMasterDataService {
                 """, id, tenantId, employeeId, employeeName, deductionType,
                 PaySupport.amount(request.monthlyAmount(), "每月扣除金额", false), startMonth,
                 endMonth, PaySupport.enumValue(request.status(),
-                        java.util.Set.of("ACTIVE", "DISABLED"), "状态", "ACTIVE"),
+                        Set.of("ACTIVE", "DISABLED"), "状态", "ACTIVE"),
                 PaySupport.trimToNull(request.remark()), now, now);
         audit.record("PAY_SPECIAL_DEDUCTION_CREATE", "pay_special_deduction", id,
                 "新增专项附加扣除：employeeId=" + employeeId + "，类型=" + deductionType);
@@ -462,7 +465,7 @@ public class PayMasterDataService {
                         : PaySupport.month(request.endMonth(), "结束月份").toString()),
                 request.status() == null ? row.status()
                         : PaySupport.enumValue(request.status(),
-                        java.util.Set.of("ACTIVE", "DISABLED"), "状态", null),
+                        Set.of("ACTIVE", "DISABLED"), "状态", null),
                 request.remark() == null ? row.remark() : PaySupport.trimToNull(request.remark()),
                 Timestamp.from(Instant.now()), tenantId, deductionId);
         audit.record("PAY_SPECIAL_DEDUCTION_UPDATE", "pay_special_deduction", deductionId,

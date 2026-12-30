@@ -1,16 +1,18 @@
 package com.fenglin.cloud.scm;
 
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.tenant.TenantContext;
+import java.util.List;
+import java.util.Map;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-import java.util.Map;
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
  * 供应链服务间内部接口：
@@ -20,6 +22,7 @@ import java.util.Map;
  * </ul>
  * 不经过用户端网关，调用方通过受信头携带租户；禁止跨租户读取/写入。
  */
+@Tag(name = "供应链 · ScmInternal")
 @RestController
 public class ScmInternalController {
 

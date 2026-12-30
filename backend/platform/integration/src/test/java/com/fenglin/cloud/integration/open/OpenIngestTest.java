@@ -1,17 +1,12 @@
 package com.fenglin.cloud.integration.open;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fenglin.cloud.integration.IntegrationApiTestSupport;
-import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.security.InvalidKeyException;
+import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HexFormat;
@@ -19,6 +14,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+
+import com.fenglin.cloud.integration.IntegrationApiTestSupport;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -95,7 +98,7 @@ class OpenIngestTest extends IntegrationApiTestSupport {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(SECRET.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
             return HexFormat.of().formatHex(mac.doFinal(canonical.getBytes(StandardCharsets.UTF_8)));
-        } catch (Exception ex) {
+        } catch (InvalidKeyException | NoSuchAlgorithmException ex) {
             throw new IllegalStateException(ex);
         }
     }

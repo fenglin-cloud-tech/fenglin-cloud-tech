@@ -1,8 +1,6 @@
 package com.fenglin.cloud.hcm;
 
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
-
+import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -10,11 +8,15 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
 
 /**
  * 组织人事数据访问：所有查询显式带 tenant_id，与 PostgreSQL RLS 形成双保险。
@@ -382,7 +384,7 @@ public class HcmRepository {
         int chunk = 500;
         for (int from = 0; from < distinct.size(); from += chunk) {
             List<String> slice = distinct.subList(from, Math.min(from + chunk, distinct.size()));
-            String placeholders = String.join(",", java.util.Collections.nCopies(slice.size(), "?"));
+            String placeholders = String.join(",", Collections.nCopies(slice.size(), "?"));
             List<Object> params = new ArrayList<>(slice.size() + 1);
             params.add(tenantId);
             params.addAll(slice);
@@ -589,7 +591,7 @@ public class HcmRepository {
     }
 
     private static LocalDate localDate(ResultSet rs, String column) throws SQLException {
-        java.sql.Date value = rs.getDate(column);
+        Date value = rs.getDate(column);
         return value == null ? null : value.toLocalDate();
     }
 
@@ -603,8 +605,8 @@ public class HcmRepository {
         return rs.wasNull() ? null : value;
     }
 
-    private static java.sql.Date date(LocalDate value) {
-        return value == null ? null : java.sql.Date.valueOf(value);
+    private static Date date(LocalDate value) {
+        return value == null ? null : Date.valueOf(value);
     }
 
     // ---------------------------------------------------------------- 行记录

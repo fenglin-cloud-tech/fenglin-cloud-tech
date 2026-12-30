@@ -1,5 +1,7 @@
 package com.fenglin.cloud.pm;
 
+import java.math.BigDecimal;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -7,6 +9,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 import static com.fenglin.cloud.pm.PmTestSupport.ALL_PERMISSIONS;
 import static com.fenglin.cloud.pm.PmTestSupport.as;
@@ -69,9 +72,9 @@ class PmCrossDomainTest {
         String costId = jdbc.queryForObject("""
                 SELECT id FROM pm_cost_entry WHERE tenant_id = ? AND source_id = 'exp_cross_pm_001'
                 """, String.class, TENANT);
-        assertEquals(0, new java.math.BigDecimal("800.00").compareTo(jdbc.queryForObject("""
+        assertEquals(0, new BigDecimal("800.00").compareTo(jdbc.queryForObject("""
                 SELECT amount FROM pm_cost_entry WHERE tenant_id = ? AND id = ?
-                """, java.math.BigDecimal.class, TENANT, costId)));
+                """, BigDecimal.class, TENANT, costId)));
 
         sendEvent(envelope("evt_pm_voucher_001", "fl.fin.voucher.posted.v1", """
                 {"voucherId":"vch_pm_001","voucherNo":"记-202612-9001","source":"PM_COST",
@@ -82,7 +85,7 @@ class PmCrossDomainTest {
                 """, String.class, TENANT, costId));
     }
 
-    private org.springframework.test.web.servlet.ResultActions sendEvent(String body, String topic)
+    private ResultActions sendEvent(String body, String topic)
             throws Exception {
         return mockMvc.perform(as(post("/internal/events"), TENANT, USER, "PM_MANAGER", PERMS)
                 .header("X-FL-Event-Topic", topic)

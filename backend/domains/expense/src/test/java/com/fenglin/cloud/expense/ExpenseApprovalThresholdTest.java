@@ -1,5 +1,8 @@
 package com.fenglin.cloud.expense;
 
+import java.util.Optional;
+
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,8 +12,7 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.Optional;
+import org.springframework.test.web.servlet.ResultActions;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -24,7 +26,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 金额阈值可配置：默认不启用（见 ExpenseHcmSubmissionTest），启用后达到阈值升级到回退审批人。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:expense_hcm_threshold;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:expense_hcm_threshold;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url=",
         "fl.expense.hcm-base-url=",
         "fl.expense.approval.amount-threshold=5000"
@@ -55,7 +58,7 @@ class ExpenseApprovalThresholdTest {
     void amountBelowThresholdKeepsManager() throws Exception {
         submit("100").andExpect(status().isOk());
         String approver = latestApprover();
-        org.junit.jupiter.api.Assertions.assertEquals("u_lilei", approver);
+        Assertions.assertEquals("u_lilei", approver);
     }
 
     @Test
@@ -69,10 +72,10 @@ class ExpenseApprovalThresholdTest {
                 .andExpect(jsonPath("$.data.approvalThreshold").value(5000));
 
         submit("6000").andExpect(status().isOk());
-        org.junit.jupiter.api.Assertions.assertEquals("u_tadmin", latestApprover());
+        Assertions.assertEquals("u_tadmin", latestApprover());
     }
 
-    private org.springframework.test.web.servlet.ResultActions submit(String amount) throws Exception {
+    private ResultActions submit(String amount) throws Exception {
         return mockMvc.perform(post("/api/expense/reports")
                 .header("X-FL-User", "u_zhangsan")
                 .header("X-FL-User-Name", "张三")

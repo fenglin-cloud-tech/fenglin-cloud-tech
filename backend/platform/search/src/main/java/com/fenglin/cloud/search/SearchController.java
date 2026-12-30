@@ -1,17 +1,20 @@
 package com.fenglin.cloud.search;
 
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.security.RequirePermission;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+
 /**
  * 统一搜索对外接口，契约见 docs/design-any/contracts/search.openapi.yaml。
  * 所有查询强制四层 ACL：租户 / 单元 / 数据范围 / 权限码。
  */
+@Tag(name = "统一搜索 · Search")
 @RestController
 @RequestMapping("/api/search")
 public class SearchController {

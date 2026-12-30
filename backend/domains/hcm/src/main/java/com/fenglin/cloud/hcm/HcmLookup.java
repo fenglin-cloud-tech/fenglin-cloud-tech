@@ -1,10 +1,10 @@
 package com.fenglin.cloud.hcm;
 
-import org.springframework.stereotype.Component;
-
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
+
+import org.springframework.stereotype.Component;
 
 /**
  * 组织人事字典快照：一次数据范围解析内统一加载部门/岗位/法人/员工姓名，

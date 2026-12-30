@@ -1,5 +1,22 @@
 package com.fenglin.cloud.scm;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -13,6 +30,7 @@ import com.fenglin.cloud.scm.ScmDtos.Material;
 import com.fenglin.cloud.scm.ScmDtos.MaterialRequest;
 import com.fenglin.cloud.scm.ScmDtos.Reservation;
 import com.fenglin.cloud.scm.ScmDtos.ReserveRequest;
+import com.fenglin.cloud.scm.ScmDtos.ScmActionRequest;
 import com.fenglin.cloud.scm.ScmDtos.Stock;
 import com.fenglin.cloud.scm.ScmDtos.StockAlert;
 import com.fenglin.cloud.scm.ScmDtos.StockMovement;
@@ -21,7 +39,6 @@ import com.fenglin.cloud.scm.ScmDtos.Stocktake;
 import com.fenglin.cloud.scm.ScmDtos.StocktakeLine;
 import com.fenglin.cloud.scm.ScmDtos.StocktakePage;
 import com.fenglin.cloud.scm.ScmDtos.StocktakeRequest;
-import com.fenglin.cloud.scm.ScmDtos.ScmActionRequest;
 import com.fenglin.cloud.scm.ScmDtos.TransferRequest;
 import com.fenglin.cloud.scm.ScmDtos.Warehouse;
 import com.fenglin.cloud.scm.ScmDtos.WarehouseRequest;
@@ -34,22 +51,6 @@ import com.fenglin.cloud.scm.ScmRepository.StockRow;
 import com.fenglin.cloud.scm.ScmRepository.StocktakeLineRow;
 import com.fenglin.cloud.scm.ScmRepository.StocktakeRow;
 import com.fenglin.cloud.scm.ScmRepository.WarehouseRow;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.YearMonth;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * 库存与仓储：仓库/库位、物料（SKU/单位/批次）、入库/出库/调拨/盘点、预留、
@@ -502,7 +503,7 @@ public class ScmInventoryService {
         String sourceType = ScmSupport.trimToNull(request.sourceType()) == null
                 ? "MANUAL" : request.sourceType().trim();
         Timestamp expiresAt = ScmSupport.trimToNull(request.expiresAt()) == null ? null
-                : Timestamp.from(java.time.Instant.parse(request.expiresAt()));
+                : Timestamp.from(Instant.parse(request.expiresAt()));
         List<Map<String, Object>> result = new ArrayList<>();
         for (ScmCrossDomainDtos.ReserveLine line : request.lines()) {
             String key = ScmSupport.requireText(line.reservationKey(), "预留幂等键");

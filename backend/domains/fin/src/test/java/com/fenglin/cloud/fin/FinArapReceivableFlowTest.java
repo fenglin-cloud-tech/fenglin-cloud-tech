@@ -1,7 +1,12 @@
 package com.fenglin.cloud.fin;
 
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -10,8 +15,6 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-
-import java.util.List;
 
 import static com.fenglin.cloud.fin.FinArapTestSupport.allocationBody;
 import static com.fenglin.cloud.fin.FinArapTestSupport.arContractInvoiceBody;
@@ -119,7 +122,7 @@ class FinArapReceivableFlowTest {
         mockMvc.perform(as(post("/api/fin/ar/invoices/" + invoiceId + "/issue"), "tnt_demo",
                         ACCOUNTANT, ALL_PERMISSIONS))
                 .andExpect(status().isUnprocessableEntity())
-                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("信用额度")));
+                .andExpect(jsonPath("$.message").value(Matchers.containsString("信用额度")));
 
         JsonNode overridden = json(as(post("/api/fin/ar/invoices/" + invoiceId + "/issue"),
                 "tnt_demo", ACCOUNTANT, ALL_PERMISSIONS)
@@ -237,16 +240,16 @@ class FinArapReceivableFlowTest {
         var totals = jdbc.queryForMap("""
                 SELECT total_debit, total_credit FROM fin_voucher WHERE id = ?
                 """, voucherId);
-        assertEquals(expected, ((java.math.BigDecimal) totals.get("total_debit")).doubleValue(),
+        assertEquals(expected, ((BigDecimal) totals.get("total_debit")).doubleValue(),
                 0.0001);
-        assertEquals(expected, ((java.math.BigDecimal) totals.get("total_credit")).doubleValue(),
+        assertEquals(expected, ((BigDecimal) totals.get("total_credit")).doubleValue(),
                 0.0001);
         var line = jdbc.queryForMap("""
                 SELECT COALESCE(SUM(debit_amount), 0) debit, COALESCE(SUM(credit_amount), 0) credit
                 FROM fin_voucher_line WHERE voucher_id = ?
                 """, voucherId);
-        assertEquals(((java.math.BigDecimal) line.get("debit")).doubleValue(),
-                ((java.math.BigDecimal) line.get("credit")).doubleValue(), 0.0001);
+        assertEquals(((BigDecimal) line.get("debit")).doubleValue(),
+                ((BigDecimal) line.get("credit")).doubleValue(), 0.0001);
     }
 
     private List<String> voucherAccounts(String voucherId) {
@@ -267,7 +270,7 @@ class FinArapReceivableFlowTest {
         String body = mockMvc.perform(builder)
                 .andExpect(status().is(expectedStatus))
                 .andReturn().getResponse()
-                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+                .getContentAsString(StandardCharsets.UTF_8);
         return MAPPER.readTree(body);
     }
 }

@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 
 import static com.fenglin.cloud.crm.CrmTestSupport.as;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -16,7 +17,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 缺身份/租户 401，跨租户读取 404（防止越权读取他租户单据）。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:crm_retail_permission;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:crm_retail_permission;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url="
 })
 @AutoConfigureMockMvc
@@ -138,7 +140,7 @@ class CrmRetailPermissionTest {
         mockMvc.perform(as(get("/api/crm/retail/inventory?storeId=store_demo_001"), "tnt_second",
                         USER, "VIEWER", "crm:inventory:read"))
                 .andExpect(status().isOk())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                .andExpect(MockMvcResultMatchers
                         .jsonPath("$.data.length()").value(0));
     }
 }

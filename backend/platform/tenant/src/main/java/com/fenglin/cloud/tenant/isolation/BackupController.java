@@ -1,13 +1,9 @@
 package com.fenglin.cloud.tenant.isolation;
 
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.tenant.isolation.IsolationDtos.BackupRequest;
-import com.fenglin.cloud.tenant.isolation.IsolationDtos.BackupView;
-import com.fenglin.cloud.tenant.isolation.IsolationDtos.RestoreRequest;
-import com.fenglin.cloud.tenant.isolation.IsolationRepository.BackupRow;
-import com.fenglin.cloud.tenant.isolation.IsolationRepository.RouteRow;
-import com.fenglin.cloud.tenant.isolation.IsolationRepository.TenantRow;
+import java.util.List;
+import java.util.Map;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,12 +13,19 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-import java.util.Map;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.tenant.isolation.IsolationDtos.BackupRequest;
+import com.fenglin.cloud.tenant.isolation.IsolationDtos.BackupView;
+import com.fenglin.cloud.tenant.isolation.IsolationDtos.RestoreRequest;
+import com.fenglin.cloud.tenant.isolation.IsolationRepository.BackupRow;
+import com.fenglin.cloud.tenant.isolation.IsolationRepository.RouteRow;
+import com.fenglin.cloud.tenant.isolation.IsolationRepository.TenantRow;
 
 /**
  * 租户备份与恢复（设计 04 §6；契约外的运维接口，权限与隔离变更一致）。
  */
+@Tag(name = "租户 · Backup")
 @RestController
 @RequestMapping("/api/admin")
 public class BackupController {

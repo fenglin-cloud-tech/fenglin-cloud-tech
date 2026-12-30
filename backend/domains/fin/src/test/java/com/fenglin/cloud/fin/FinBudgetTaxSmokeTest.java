@@ -1,5 +1,8 @@
 package com.fenglin.cloud.fin;
 
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -10,8 +13,6 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-
-import java.math.BigDecimal;
 
 import static com.fenglin.cloud.fin.FinBudgetTaxTestSupport.budgetBody;
 import static com.fenglin.cloud.fin.FinBudgetTaxTestSupport.executionBody;
@@ -33,7 +34,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 端到端冒烟：预算编制 → 批准 → 执行 → 差异；销项/进项 → 增值税汇总 → 缴纳 → 凭证。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:fin_budget_tax_smoke;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:fin_budget_tax_smoke;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url="
 })
 @AutoConfigureMockMvc
@@ -154,7 +156,7 @@ class FinBudgetTaxSmokeTest {
         String body = mockMvc.perform(builder)
                 .andExpect(status().is(expectedStatus))
                 .andReturn().getResponse()
-                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+                .getContentAsString(StandardCharsets.UTF_8);
         return MAPPER.readTree(body);
     }
 }

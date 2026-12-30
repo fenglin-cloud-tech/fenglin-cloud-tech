@@ -1,5 +1,25 @@
 package com.fenglin.cloud.edu;
 
+import java.sql.Date;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.edu.StudentDtos.GraduationRequest;
 import com.fenglin.cloud.edu.StudentDtos.StudentImportRequest;
@@ -9,23 +29,6 @@ import com.fenglin.cloud.edu.StudentDtos.TermRegisterBatchRequest;
 import com.fenglin.cloud.edu.StudentDtos.TermRegisterRequest;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
 import com.fenglin.cloud.eventbus.SearchIndexEvents;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
-
-import java.math.BigDecimal;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.Period;
-import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 学籍与异动（EDU-V02）：学生档案、学期学籍快照、学期注册、异动审批与生效、毕业审核、学籍统计。
@@ -149,14 +152,14 @@ public class StudentService {
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                         'ENROLLED', 'CLEAR', ?, ?, ?, ?, ?, 'Y', 0, ?, ?, ?)
                     """, studentId, tenantId, studentNo, name, gender,
-                    java.sql.Date.valueOf(birthDate), crypto.encrypt(idCard), idCardHash,
+                    Date.valueOf(birthDate), crypto.encrypt(idCard), idCardHash,
                     crypto.encrypt(phone), crypto.blindIndex(phone),
                     crypto.encrypt(EduSupport.trimToNull(request.guardianName())),
                     crypto.encrypt(EduSupport.trimToNull(request.guardianPhone())), campusId,
                     departmentId, majorCode, EduSupport.trimToNull(request.majorName()),
                     EduSupport.trimToNull(request.classId()), grade, level, studyForm,
-                    java.sql.Date.valueOf(enrollmentDate),
-                    java.sql.Date.valueOf(expectedGraduation), request.applicationId(),
+                    Date.valueOf(enrollmentDate),
+                    Date.valueOf(expectedGraduation), request.applicationId(),
                     request.offerId(), request.enrollmentId(),
                     EduSupport.trimToNull(request.sourceType()), EduSupport.trimToNull(request.remark()),
                     EduSupport.operatorId(), now, now);
@@ -293,7 +296,7 @@ public class StudentService {
                         version = version + 1, updated_at = ?
                     WHERE tenant_id = ? AND id = ? AND version = ?
                     """, name, crypto.encrypt(idCard), idCardHash, phone, phoneHash, classId,
-                    majorCode, java.sql.Date.valueOf(expectedGraduation),
+                    majorCode, Date.valueOf(expectedGraduation),
                     request.remark() == null ? null : EduSupport.trimToNull(request.remark()),
                     EduSupport.now(), tenantId, studentId, version);
             if (updated == 0) {
@@ -505,7 +508,7 @@ public class StudentService {
         }        Map<String, Object> conflict = EduRows.one(jdbc, """
                 SELECT id FROM edu_status_change WHERE tenant_id = ? AND student_id = ?
                   AND effective_date = ? AND active_token = 'Y'
-                """, tenantId, studentId, java.sql.Date.valueOf(effectiveDate));
+                """, tenantId, studentId, Date.valueOf(effectiveDate));
         if (conflict != null) {
             throw EduErrors.statusChangeConflict();
         }
@@ -523,11 +526,11 @@ public class StudentService {
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                         'PENDING', 0, ?, ?, ?, 'Y')
                     """, changeId, tenantId, changeNo, studentId, changeType,
-                    java.sql.Date.valueOf(EduSupport.today()), java.sql.Date.valueOf(effectiveDate),
+                    Date.valueOf(EduSupport.today()), Date.valueOf(effectiveDate),
                     term, current, toStatus, EduRows.str(student, "major_code"), toMajor,
                     EduRows.str(student, "class_id"), toClass, EduRows.str(student, "department_id"),
                     toDepartment, suspendReason,
-                    expectedResume == null ? null : java.sql.Date.valueOf(expectedResume),
+                    expectedResume == null ? null : Date.valueOf(expectedResume),
                     withdrawReason, extendToTerm, reason, attachmentsJson(request.attachments()),
                     EduSupport.operatorId(), now, now);
         } catch (DuplicateKeyException ex) {
@@ -585,7 +588,7 @@ public class StudentService {
             throw EduErrors.studentStatusNotAllowed("异动单状态 " + EduRows.str(change,
                     "approval_status") + " 不允许审批");
         }
-        String normalized = EduSupport.enumValue(decision, java.util.Set.of("APPROVE", "REJECT",
+        String normalized = EduSupport.enumValue(decision, Set.of("APPROVE", "REJECT",
                 "APPROVED", "REJECTED"), "decision", null);
         boolean approve = normalized.startsWith("APPROVE");
         Timestamp now = EduSupport.now();
@@ -637,7 +640,7 @@ public class StudentService {
         List<Map<String, Object>> due = EduRows.query(jdbc, """
                 SELECT id FROM edu_status_change WHERE tenant_id = ? AND approval_status = 'APPROVED'
                   AND effective_date <= ?
-                """, tenantId, java.sql.Date.valueOf(EduSupport.today()));
+                """, tenantId, Date.valueOf(EduSupport.today()));
         int applied = 0;
         for (Map<String, Object> row : due) {
             if (applyStatusChange(tenantId, EduRows.str(row, "id"))) {
@@ -699,8 +702,8 @@ public class StudentService {
                     active_token = ?, version = version + 1, updated_at = ?
                 WHERE tenant_id = ? AND id = ?
                 """, toStatus, newMajor, newClass, newDepartment,
-                java.sql.Date.valueOf(newGraduation), toStatus,
-                java.sql.Date.valueOf(EduSupport.today()), release ? null : "Y", now, tenantId,
+                Date.valueOf(newGraduation), toStatus,
+                Date.valueOf(EduSupport.today()), release ? null : "Y", now, tenantId,
                 studentId);
         upsertSnapshot(tenantId, studentId, EduRows.str(change, "term"), toStatus,
                 "SUSPENDED".equals(toStatus) ? "UNREGISTERED" : "REGISTERED",
@@ -746,7 +749,7 @@ public class StudentService {
             return graduationView(existing, student);
         }
         String graduationType = EduSupport.enumValue(request.graduationType(),
-                java.util.Set.of("NORMAL", "COMPLETION", "ASSOCIATE"), "graduationType", "NORMAL");
+                Set.of("NORMAL", "COMPLETION", "ASSOCIATE"), "graduationType", "NORMAL");
         boolean feeOk = "CLEAR".equals(EduRows.str(student, "fee_status"));
         boolean creditsOk = Boolean.TRUE.equals(request.creditsOk());
         boolean disciplineOk = true;
@@ -787,7 +790,7 @@ public class StudentService {
             throw EduErrors.studentStatusNotAllowed("毕业单状态 " + EduRows.str(row, "audit_status")
                     + " 不允许审核");
         }
-        String normalized = EduSupport.enumValue(decision, java.util.Set.of("APPROVE", "REJECT",
+        String normalized = EduSupport.enumValue(decision, Set.of("APPROVE", "REJECT",
                 "APPROVED", "REJECTED"), "decision", null);
         boolean approve = normalized.startsWith("APPROVE");
         if (approve) {
@@ -836,7 +839,7 @@ public class StudentService {
         jdbc.update("""
                 UPDATE edu_student SET status = ?, actual_graduation_date = ?,
                     version = version + 1, updated_at = ? WHERE tenant_id = ? AND id = ?
-                """, targetStatus, java.sql.Date.valueOf(today), now, tenantId,
+                """, targetStatus, Date.valueOf(today), now, tenantId,
                 EduRows.str(row, "student_id"));
         upsertSnapshot(tenantId, EduRows.str(row, "student_id"), EduRows.str(row, "term"),
                 targetStatus, "REGISTERED", EduRows.str(student, "fee_status"), "GRADUATION", now);
@@ -1220,7 +1223,7 @@ public class StudentService {
             return null;
         }
         return EduSupport.jsonList(attachments.stream().map(AdmissionDtos.Attachment::fileId)
-                .filter(java.util.Objects::nonNull).toList());
+                .filter(Objects::nonNull).toList());
     }
 
     private static void requireStatus(String current, String expected, String changeType) {
@@ -1278,7 +1281,7 @@ public class StudentService {
     private void appendIn(StringBuilder where, List<Object> args, String column,
                           List<String> values) {
         where.append(" AND ").append(column).append(" IN (")
-                .append(String.join(",", java.util.Collections.nCopies(values.size(), "?")))
+                .append(String.join(",", Collections.nCopies(values.size(), "?")))
                 .append(")");
         args.addAll(values);
     }
@@ -1293,7 +1296,7 @@ public class StudentService {
             return;
         }
         where.append(" AND campus_id IN (")
-                .append(String.join(",", java.util.Collections.nCopies(campuses.size(), "?")))
+                .append(String.join(",", Collections.nCopies(campuses.size(), "?")))
                 .append(")");
         args.addAll(campuses);
     }

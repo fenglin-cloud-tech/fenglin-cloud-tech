@@ -1,5 +1,18 @@
 package com.fenglin.cloud.hcm;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -20,17 +33,6 @@ import com.fenglin.cloud.hcm.HcmDtos.RegularizeRequest;
 import com.fenglin.cloud.hcm.HcmDtos.Timeline;
 import com.fenglin.cloud.hcm.HcmDtos.TimelineEntry;
 import com.fenglin.cloud.hcm.HcmDtos.TransferRequest;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * 员工全生命周期服务：花名册、入职、转正、调岗、离职、异动时间线、劳动合同与通讯录。
@@ -333,7 +335,7 @@ public class HcmEmployeeService {
             throw ApiException.forbidden("无权指定该直属上级");
         }
         if (departmentId.equals(row.departmentId()) && positionId.equals(row.positionId())
-                && java.util.Objects.equals(managerId, row.managerId())) {
+                && Objects.equals(managerId, row.managerId())) {
             throw HcmSupport.conflict("调岗信息与当前任职一致");
         }
         LocalDate effectiveDate = HcmSupport.parseDate(request.effectiveDate(), "effectiveDate",

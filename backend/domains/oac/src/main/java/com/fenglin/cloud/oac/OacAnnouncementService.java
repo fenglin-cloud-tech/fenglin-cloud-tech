@@ -1,5 +1,20 @@
 package com.fenglin.cloud.oac;
 
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowCallbackHandler;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
 import com.fenglin.cloud.oac.OacDtos.AnnouncementCategory;
@@ -14,18 +29,6 @@ import com.fenglin.cloud.oac.OacDtos.ReadReceipt;
 import com.fenglin.cloud.oac.OacDtos.ReadReceiptRecord;
 import com.fenglin.cloud.oac.OacRepository.AnnouncementRow;
 import com.fenglin.cloud.oac.OacRepository.CategoryRow;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * 公告：分类、草稿编辑、发布/撤回、置顶、已读回执与附件元数据。
@@ -356,7 +359,7 @@ public class OacAnnouncementService {
         }
         jdbc.query("SELECT status, COUNT(*) AS total FROM oac_announcement"
                 + " WHERE tenant_id = ? GROUP BY status",
-                (org.springframework.jdbc.core.RowCallbackHandler) rs ->
+                (RowCallbackHandler) rs ->
                         counts.put(rs.getString("status"), rs.getInt("total")), tenantId);
         return counts;
     }
@@ -378,7 +381,7 @@ public class OacAnnouncementService {
     }
 
     private static List<Option> options(Set<String> codes,
-                                       java.util.function.Function<String, String> labeler) {
+                                       Function<String, String> labeler) {
         return codes.stream().sorted().map(code -> new Option(code, labeler.apply(code))).toList();
     }
 }

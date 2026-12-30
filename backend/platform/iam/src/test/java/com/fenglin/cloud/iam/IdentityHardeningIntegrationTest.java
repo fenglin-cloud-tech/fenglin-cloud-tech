@@ -1,9 +1,12 @@
 package com.fenglin.cloud.iam;
 
-import com.fenglin.cloud.common.audit.AuditClient;
-import com.fenglin.cloud.common.audit.AuditEvent;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.List;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -16,7 +19,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
-import java.util.List;
+import com.fenglin.cloud.common.audit.AuditClient;
+import com.fenglin.cloud.common.audit.AuditEvent;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.atLeastOnce;
@@ -100,7 +104,7 @@ class IdentityHardeningIntegrationTest {
         jdbc.update("""
                 UPDATE app_user SET failed_login_count = 5, locked_until = ?
                 WHERE username = 'zhangsan'
-                """, java.sql.Timestamp.from(java.time.Instant.now().minusSeconds(60)));
+                """, Timestamp.from(Instant.now().minusSeconds(60)));
 
         mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content(body("zhangsan", PASSWORD)))
@@ -109,7 +113,7 @@ class IdentityHardeningIntegrationTest {
 
         assertThat(jdbc.queryForObject(
                 "SELECT locked_until FROM app_user WHERE username = 'zhangsan'",
-                java.sql.Timestamp.class)).isNull();
+                Timestamp.class)).isNull();
         assertThat(jdbc.queryForObject(
                 "SELECT failed_login_count FROM app_user WHERE username = 'zhangsan'",
                 Integer.class)).isZero();
@@ -135,7 +139,7 @@ class IdentityHardeningIntegrationTest {
                         .content(changeBody(currentTicket("zhengshuang", first), first, PASSWORD)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value(
-                        org.hamcrest.Matchers.containsString("最近 5 次")));
+                        Matchers.containsString("最近 5 次")));
 
         // 换一个未使用过的口令可以成功，并使 token_version 自增
         Integer before = jdbc.queryForObject(
@@ -156,7 +160,7 @@ class IdentityHardeningIntegrationTest {
         jdbc.update("""
                 UPDATE app_user SET password_changed_at = ?
                 WHERE username = 'zhangsan'
-                """, java.sql.Timestamp.from(java.time.Instant.now().minusSeconds(91L * 24 * 3600)));
+                """, Timestamp.from(Instant.now().minusSeconds(91L * 24 * 3600)));
 
         mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content(body("zhangsan", PASSWORD)))

@@ -1,8 +1,8 @@
 package com.fenglin.cloud.scm;
 
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
  * 供应链测试用身份头与 JSON 构造器：字段与 scm.yaml 契约保持一致。

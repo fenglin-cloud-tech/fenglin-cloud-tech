@@ -1,6 +1,7 @@
 package com.fenglin.cloud.fin;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import java.math.BigDecimal;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,7 +20,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 
 /**
  * 跨域闭环（FIN）集成测试：
@@ -301,11 +301,11 @@ class FinCrossDomainTest {
                 SELECT status FROM fin_ap_invoice WHERE tenant_id = ?
                   AND source_ref = 'sst_cross_001'
                 """, String.class, TENANT));
-        assertEquals(0, new java.math.BigDecimal("190000.00").compareTo(
+        assertEquals(0, new BigDecimal("190000.00").compareTo(
                 jdbc.queryForObject("""
                         SELECT total_amount FROM fin_ap_invoice WHERE tenant_id = ?
                           AND source_ref = 'sst_cross_001'
-                        """, java.math.BigDecimal.class, TENANT)));
+                        """, BigDecimal.class, TENANT)));
     }
 
     private static String envelope(String eventId, String eventType, String payload) {

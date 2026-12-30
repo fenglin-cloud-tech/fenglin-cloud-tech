@@ -1,5 +1,17 @@
 package com.fenglin.cloud.integration.instance;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -21,16 +33,6 @@ import com.fenglin.cloud.integration.support.IntegrationErrors;
 import com.fenglin.cloud.integration.support.Json;
 import com.fenglin.cloud.integration.support.Pages.PageInfo;
 import com.fenglin.cloud.integration.support.Pages.Paged;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.ZoneId;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 实例与凭据服务（设计 02 §3.4、§4）：
@@ -116,7 +118,7 @@ public class InstanceService {
             repository.insert(row);
         } catch (DuplicateKeyException ex) {
             throw new ApiException("FL140101", "实例名称已存在：" + name,
-                    org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY);
+                    HttpStatus.UNPROCESSABLE_ENTITY);
         }
         for (MappingDocument mapping : request.mappings()) {
             if (definition.object(mapping.objectCode()) == null) {

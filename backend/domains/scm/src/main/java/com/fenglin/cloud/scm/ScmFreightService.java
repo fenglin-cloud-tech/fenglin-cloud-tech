@@ -1,6 +1,24 @@
 package com.fenglin.cloud.scm;
 
-import com.fenglin.cloud.common.api.ApiException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Date;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
@@ -34,24 +52,6 @@ import com.fenglin.cloud.scm.ScmTmsRepository.FreightReconRow;
 import com.fenglin.cloud.scm.ScmTmsRepository.FreightRuleRow;
 import com.fenglin.cloud.scm.ScmTmsRepository.FreightSurchargeRow;
 import com.fenglin.cloud.scm.ScmTmsRepository.TmsOrderRow;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.sql.Date;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.YearMonth;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * SCM-V03 运费计费与对账：版本化规则、六种计费方式、附加费、税费、尾差平衡、
@@ -543,7 +543,7 @@ public class ScmFreightService {
                     """, calcId, tenantId, calcNo, uniqueKey, direction, orderId, shipmentId,
                     dispatchId, resolvedParty, rule.partyName(), contractId, legalEntityId,
                     rule.id(), rule.ruleVersion(), ScmTmsSupport.json(rateSnapshot(rule)),
-                    ScmTmsSupport.json(computation.inputSnapshot), java.sql.Date.valueOf(billDate),
+                    ScmTmsSupport.json(computation.inputSnapshot), Date.valueOf(billDate),
                     actualWeight, actualVolume, computation.chargeableWeight,
                     distance == null ? BigDecimal.ZERO : distance, computation.base,
                     computation.minAdjust, computation.surcharge, BigDecimal.ZERO,
@@ -592,12 +592,12 @@ public class ScmFreightService {
         args.add(tenantId);
         if (billFrom != null && !billFrom.isBlank()) {
             where.append(" AND bill_date >= ?");
-            args.add(java.sql.Date.valueOf(ScmTmsSupport.date(billFrom, "计费起日",
+            args.add(Date.valueOf(ScmTmsSupport.date(billFrom, "计费起日",
                     ScmTmsSupport.ERR_FREIGHT_PARAM, LocalDate.now())));
         }
         if (billTo != null && !billTo.isBlank()) {
             where.append(" AND bill_date <= ?");
-            args.add(java.sql.Date.valueOf(ScmTmsSupport.date(billTo, "计费止日",
+            args.add(Date.valueOf(ScmTmsSupport.date(billTo, "计费止日",
                     ScmTmsSupport.ERR_FREIGHT_PARAM, LocalDate.now())));
         }
         if (partyId != null && !partyId.isBlank()) {
@@ -785,7 +785,7 @@ public class ScmFreightService {
                           AND bill_date >= ? AND bill_date <= ?
                         ORDER BY bill_date, calc_no
                         """, ScmTmsRepository.CALC_MAPPER, tenantId, direction, partyId,
-                java.sql.Date.valueOf(periodStart), java.sql.Date.valueOf(periodEnd));
+                Date.valueOf(periodStart), Date.valueOf(periodEnd));
         Map<String, FreightReconImportLine> imports = new LinkedHashMap<>();
         for (FreightReconImportLine line : ScmSupport.emptyIfNull(request.lines())) {
             String key = ScmSupport.trimToNull(line.shipmentNo()) == null
@@ -809,7 +809,7 @@ public class ScmFreightService {
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0, 0, 0, 0, 0, 'DRAFT', 'NOT_POSTED',
                     ?, 0, ?, ?, ?, ?)
                 """, reconId, tenantId, reconNo, direction, partyId, partyName, legalEntityId,
-                java.sql.Date.valueOf(periodStart), java.sql.Date.valueOf(periodEnd), currency,
+                Date.valueOf(periodStart), Date.valueOf(periodEnd), currency,
                 ScmSupport.trimToNull(request.importBatchId()), now, ScmTmsSupport.operatorId(),
                 now, ScmTmsSupport.operatorId());
         BigDecimal ourTotal = BigDecimal.ZERO;
@@ -840,7 +840,7 @@ public class ScmFreightService {
                     """, ScmSupport.id("frl"), tenantId, reconId, lineKey, calc.id(),
                     calc.shipmentId(), shipmentNo(tenantId, calc.shipmentId()),
                     imported == null ? null : imported.externalWaybillNo(),
-                    calc.billDate() == null ? null : java.sql.Date.valueOf(calc.billDate()), our,
+                    calc.billDate() == null ? null : Date.valueOf(calc.billDate()), our,
                     party, diff, diffType, resolution, now, now);
             ourTotal = ourTotal.add(our);
             partyTotal = partyTotal.add(party);
@@ -1188,7 +1188,7 @@ public class ScmFreightService {
                           AND party_id = ? AND status = 'PUBLISHED' AND effective_from <= ?
                         ORDER BY priority DESC, effective_from DESC
                         """, ScmTmsRepository.RULE_MAPPER, tenantId, direction, partyId,
-                java.sql.Date.valueOf(billDate));
+                Date.valueOf(billDate));
         for (FreightRuleRow rule : rules) {
             if (rule.effectiveTo() != null && !billDate.isBefore(rule.effectiveTo())) {
                 continue;

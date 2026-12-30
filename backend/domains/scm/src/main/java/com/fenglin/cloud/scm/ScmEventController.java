@@ -1,25 +1,29 @@
 package com.fenglin.cloud.scm;
 
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.eventbus.EventEnvelope;
-import com.fenglin.cloud.eventbus.IdempotentEventHandler;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.eventbus.EventEnvelope;
+import com.fenglin.cloud.eventbus.IdempotentEventHandler;
 
 /**
  * 供应链事件入口：接收 FIN 应付发票登记结果，回写采购收货单，形成「入库 → 应付 → 回执」闭环。
  */
+@Tag(name = "供应链 · ScmEvent")
 @RestController
 public class ScmEventController {
 
@@ -48,7 +52,7 @@ public class ScmEventController {
         EventEnvelope envelope;
         try {
             envelope = objectMapper.readValue(body, EventEnvelope.class);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw ApiException.badRequest("事件信封解析失败");
         }
         String tenantId = TenantContext.requireTenantId();

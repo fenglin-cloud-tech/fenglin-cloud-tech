@@ -1,7 +1,8 @@
 package com.fenglin.cloud.integration.webhook;
 
-import com.fenglin.cloud.common.crypto.KmsProvider;
 import org.springframework.stereotype.Component;
+
+import com.fenglin.cloud.common.crypto.KmsProvider;
 
 /**
  * Webhook 签名密钥与投递体加密（设计 02 §7 / §4.2）：

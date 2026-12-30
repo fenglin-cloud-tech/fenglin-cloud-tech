@@ -1,8 +1,7 @@
 package com.fenglin.cloud.iam;
 
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
-
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -13,6 +12,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowCallbackHandler;
+/**
+ * iam 持久化访问层（JdbcTemplate），租户隔离由数据库 RLS 策略强制。
+ */
+import org.springframework.stereotype.Repository;
 
 @Repository
 public class IamRepository {
@@ -92,7 +98,7 @@ public class IamRepository {
                                AND r.role_code = p.role_code
                              WHERE p.tenant_id = ? AND p.role_code = ? AND r.status = 'ACTIVE'
                             """,
-                    (org.springframework.jdbc.core.RowCallbackHandler)
+                    (RowCallbackHandler)
                             rs -> result.add(rs.getString("permission")), tenantId, role);
         }
         return result;
@@ -330,7 +336,7 @@ public class IamRepository {
         }, params.toArray());
     }
 
-    private static UserRow mapUser(java.sql.ResultSet rs) throws java.sql.SQLException {
+    private static UserRow mapUser(ResultSet rs) throws SQLException {
         Timestamp changedAt = rs.getTimestamp("password_changed_at");
         Timestamp lockedUntil = rs.getTimestamp("locked_until");
         return new UserRow(rs.getString("id"), rs.getString("username"),

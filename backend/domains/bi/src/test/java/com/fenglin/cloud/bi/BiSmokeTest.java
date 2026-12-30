@@ -48,7 +48,8 @@ class BiSmokeTest {
                                 .contentType("application/json")
                                 .content(BiTestSupport.queryBody(
                                         "[\"region\"]",
-                                        "[{\"field\":\"revenue_amount\",\"aggregation\":\"SUM\",\"alias\":\"revenue_sum\"}]",
+                                        "[{\"field\":\"revenue_amount\","
+                                                + "\"aggregation\":\"SUM\",\"alias\":\"revenue_sum\"}]",
                                         "[]",
                                         "[{\"field\":\"revenue_sum\",\"direction\":\"DESC\"}]")),
                         TENANT, USER, "DATA_ANALYST", PERMS))

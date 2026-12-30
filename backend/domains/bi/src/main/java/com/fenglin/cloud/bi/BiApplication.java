@@ -1,9 +1,13 @@
 package com.fenglin.cloud.bi;
 
-import com.fenglin.cloud.common.config.EnableFlCommon;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
+import com.fenglin.cloud.common.config.EnableFlCommon;
+
+/**
+ * 丰麟云枢「bi」服务启动类，负责装配本模块 Spring 上下文与运行时依赖。
+ */
 @SpringBootApplication
 @EnableFlCommon
 public class BiApplication {

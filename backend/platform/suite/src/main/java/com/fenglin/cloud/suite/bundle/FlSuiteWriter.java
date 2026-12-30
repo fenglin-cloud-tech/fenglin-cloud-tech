@@ -1,9 +1,5 @@
 package com.fenglin.cloud.suite.bundle;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -15,6 +11,11 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 
 /**
  * {@code .flsuite} 制品写出：重算逐文件校验和与 canonical 摘要，按需重签名。
@@ -33,6 +34,8 @@ public final class FlSuiteWriter {
     }
 
     /**
+     * 写出套件制品：重算清单哈希并写回签名块。
+     *
      * @param manifest 原清单（不会被修改）
      * @param payload  原制品内非元数据文件（contents/**、docs/**、README.md）
      */
@@ -67,7 +70,7 @@ public final class FlSuiteWriter {
                 files.put("tenant-overrides.json",
                         MAPPER.writerWithDefaultPrettyPrinter()
                                 .writeValueAsBytes(tenantOverrides));
-            } catch (Exception ex) {
+            } catch (JsonProcessingException ex) {
                 throw new IllegalStateException("租户覆盖序列化失败", ex);
             }
         }
@@ -106,7 +109,7 @@ public final class FlSuiteWriter {
         byte[] manifestBytes;
         try {
             manifestBytes = MAPPER.writerWithDefaultPrettyPrinter().writeValueAsBytes(output);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw new IllegalStateException("清单序列化失败", ex);
         }
         Map<String, byte[]> entries = new LinkedHashMap<>();

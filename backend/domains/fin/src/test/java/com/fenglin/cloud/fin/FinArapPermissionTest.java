@@ -19,7 +19,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 应收应付最小权限：查询、开票、收款、登记、付款分别由独立权限点控制。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:fin_arap_permission;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:fin_arap_permission;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url="
 })
 @AutoConfigureMockMvc

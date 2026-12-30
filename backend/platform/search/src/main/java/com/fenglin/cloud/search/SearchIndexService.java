@@ -1,14 +1,14 @@
 package com.fenglin.cloud.search;
 
-import com.fenglin.cloud.common.api.ApiException;
+import java.time.Instant;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
-import java.util.List;
+import com.fenglin.cloud.common.api.ApiException;
 
 /**
  * 索引写入：docId + version 外部版本控制，重复/乱序事件按 max(version) 收敛；

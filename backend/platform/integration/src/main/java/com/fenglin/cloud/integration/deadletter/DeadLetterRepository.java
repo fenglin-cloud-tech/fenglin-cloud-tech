@@ -1,16 +1,18 @@
 package com.fenglin.cloud.integration.deadletter;
 
-import com.fenglin.cloud.integration.support.Ids;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
-
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+import com.fenglin.cloud.integration.support.Ids;
 
 /**
  * 统一死信存储（Webhook / Sync / Event 共用视图，设计 02 §8.2）。
@@ -55,7 +57,7 @@ public class DeadLetterRepository {
                                 String payloadHash, int attempts) {
         String id = Ids.newId("dl_");
         Instant now = Instant.now();
-        Instant expireAt = now.plus(java.time.Duration.ofDays(90));
+        Instant expireAt = now.plus(Duration.ofDays(90));
         String message = errorMessage == null ? null
                 : errorMessage.substring(0, Math.min(1000, errorMessage.length()));
         jdbc.update("""

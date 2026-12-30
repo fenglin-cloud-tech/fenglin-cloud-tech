@@ -1,11 +1,25 @@
 package com.fenglin.cloud.suite.bundle;
 
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.SuiteFactoryErrors;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.suite.SuiteFactoryProperties;
 import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.BundleListItem;
 import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.BundlePage;
 import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.BundleVersionView;
@@ -16,16 +30,6 @@ import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.UnitDiff;
 import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.ValidationError;
 import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.ValidationReport;
 import com.fenglin.cloud.suite.market.MarketRepository;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Optional;
 
 /**
  * 制品生命周期：重新校验、发布、弃用/召回、列表。
@@ -41,7 +45,7 @@ public class BundleLifecycleService {
     private final BundleValidationService validationService;
     private final ArtifactCrypto crypto;
     private final SuiteStorage storage;
-    private final com.fenglin.cloud.suite.SuiteFactoryProperties properties;
+    private final SuiteFactoryProperties properties;
     private final DomainEventPublisher events;
     private final TenantProjectionNotifier projectionNotifier;
 
@@ -50,7 +54,7 @@ public class BundleLifecycleService {
                                   ManifestValidator manifestValidator,
                                   BundleValidationService validationService,
                                   ArtifactCrypto crypto, SuiteStorage storage,
-                                  com.fenglin.cloud.suite.SuiteFactoryProperties properties,
+                                  SuiteFactoryProperties properties,
                                   DomainEventPublisher events,
                                   TenantProjectionNotifier projectionNotifier) {
         this.repository = repository;
@@ -135,7 +139,7 @@ public class BundleLifecycleService {
     }
 
     public FlSuiteArchive.Archive readArchive(SuiteArtifactRepository.VersionRow row) {
-        byte[] bytes = storage.read(java.nio.file.Path.of(row.artifactPath()));
+        byte[] bytes = storage.read(Path.of(row.artifactPath()));
         return FlSuiteArchive.open(bytes, properties.getMaxArchiveBytes(),
                 properties.getMaxUncompressedBytes(), properties.getMaxConfigFileBytes());
     }
@@ -261,7 +265,7 @@ public class BundleLifecycleService {
     static JsonNode parse(String json) {
         try {
             return MAPPER.readTree(json);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw new IllegalStateException("清单 JSON 解析失败", ex);
         }
     }

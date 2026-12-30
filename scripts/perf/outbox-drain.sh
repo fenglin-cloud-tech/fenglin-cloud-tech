@@ -29,7 +29,7 @@ OUT="${FL_DRAIN_OUT:-$ROOT/docs/perf/results/p54-gate/outbox-drain.csv}"
 PGHOST="${FL_DB_HOST:-127.0.0.1}"
 PGPORT="${FL_DB_PORT:-5432}"
 PGUSER="${FL_DB_USER:-fenglin}"
-export PGPASSWORD="${FL_DB_PASSWORD:-FlPerf#2026pg}"
+export PGPASSWORD="${FL_DB_PASSWORD:?请先注入 FL_DB_PASSWORD（压测库口令），禁止硬编码}"
 PSQL="$(command -v psql || echo /home/trae/bin/psql)"
 JAR="$ROOT/backend/domains/expense/target/fl-biz-expense-0.1.0-SNAPSHOT.jar"
 [ -f "$JAR" ] || { echo "缺少 $JAR，请先 mvn -DskipTests package"; exit 1; }

@@ -2,6 +2,7 @@ package com.fenglin.cloud.search;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 检索后端适配接口：默认实现为 PostgreSQL 全文检索（零外部依赖）；
@@ -36,6 +37,6 @@ public interface SearchBackend {
     record Hits(List<SearchDtos.SearchHit> items, int total) {
     }
 
-    record FacetResult(int total, java.util.Map<String, List<SearchDtos.FacetItem>> facets) {
+    record FacetResult(int total, Map<String, List<SearchDtos.FacetItem>> facets) {
     }
 }

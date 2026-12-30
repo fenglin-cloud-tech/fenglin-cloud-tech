@@ -1,13 +1,14 @@
 package com.fenglin.cloud.fin;
 
-import com.fenglin.cloud.common.api.ApiException;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
-
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Component;
+
+import com.fenglin.cloud.common.api.ApiException;
 
 /**
  * mock 商旅供应商适配器：内置一份协议价库（航空/酒店/用车 × 城市 × 职级），

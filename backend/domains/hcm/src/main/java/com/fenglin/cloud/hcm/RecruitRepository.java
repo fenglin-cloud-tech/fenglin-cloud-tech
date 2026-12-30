@@ -1,9 +1,7 @@
 package com.fenglin.cloud.hcm;
 
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
-
 import java.math.BigDecimal;
+import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -13,6 +11,9 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
 
 /**
  * 招聘与人才数据访问：所有查询显式带 tenant_id，与 PostgreSQL RLS 形成双保险。
@@ -441,7 +442,7 @@ public class RecruitRepository {
     }
 
     private static LocalDate localDate(ResultSet rs, String column) throws SQLException {
-        java.sql.Date value = rs.getDate(column);
+        Date value = rs.getDate(column);
         return value == null ? null : value.toLocalDate();
     }
 
@@ -464,8 +465,8 @@ public class RecruitRepository {
         return value == null ? null : Timestamp.valueOf(value);
     }
 
-    private static java.sql.Date date(LocalDate value) {
-        return value == null ? null : java.sql.Date.valueOf(value);
+    private static Date date(LocalDate value) {
+        return value == null ? null : Date.valueOf(value);
     }
 
     // ---------------------------------------------------------------- 行记录

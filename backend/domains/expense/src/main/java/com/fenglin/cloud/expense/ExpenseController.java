@@ -1,5 +1,27 @@
 package com.fenglin.cloud.expense;
 
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.audit.AuditClient;
@@ -8,27 +30,11 @@ import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.common.security.RequireUnit;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.transaction.support.TransactionTemplate;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.math.BigDecimal;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * 示例业务域：丰麟云财务·费用报销。仅用于验证主链与多租户隔离，P0 使用 mock 数据。
  */
+@Tag(name = "费用报销 · Expense")
 @RestController
 @RequireUnit({"P0-1"})
 public class ExpenseController {
@@ -39,7 +45,7 @@ public class ExpenseController {
     private final AuditClient auditClient;
     private final DomainEventPublisher domainEventPublisher;
     private final ExpenseEmployeeService employeeService;
-    private final org.springframework.transaction.support.TransactionTemplate transactionTemplate;
+    private final TransactionTemplate transactionTemplate;
     private final ExpenseIntegrationClient integration;
     private final boolean projectLinkageEnabled;
     private final boolean budgetCheckEnabled;
@@ -48,15 +54,15 @@ public class ExpenseController {
     public ExpenseController(JdbcTemplate jdbc, AuditClient auditClient,
                              DomainEventPublisher domainEventPublisher,
                              ExpenseEmployeeService employeeService,
-                             org.springframework.transaction.support.TransactionTemplate transactionTemplate,
+                             TransactionTemplate transactionTemplate,
                              ExpenseIntegrationClient integration,
-                             @org.springframework.beans.factory.annotation.Value(
+                             @Value(
                                      "${fl.expense.project-linkage-enabled:false}")
                              boolean projectLinkageEnabled,
-                             @org.springframework.beans.factory.annotation.Value(
+                             @Value(
                                      "${fl.expense.budget-check-enabled:false}")
                              boolean budgetCheckEnabled,
-                             @org.springframework.beans.factory.annotation.Value(
+                             @Value(
                                      "${fl.expense.budget-account-code:6602}")
                              String budgetAccountCode) {
         this.jdbc = jdbc;
@@ -98,10 +104,10 @@ public class ExpenseController {
     @GetMapping("/api/expense/reports")
     @RequirePermission({"expense.report.read"})
     public ApiResponse<ReportPage> list(
-            @org.springframework.web.bind.annotation.RequestParam(required = false) String page,
-            @org.springframework.web.bind.annotation.RequestParam(required = false) String size,
-            @org.springframework.web.bind.annotation.RequestParam(required = false) String status,
-            @org.springframework.web.bind.annotation.RequestParam(required = false) String keyword) {
+            @RequestParam(required = false) String page,
+            @RequestParam(required = false) String size,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String keyword) {
         String tenantId = requireTenant();
         int currentPage = page(page);
         int pageSize = size(size);
@@ -229,7 +235,7 @@ public class ExpenseController {
                 budget.put("businessId", id);
                 budget.put("businessNo", reportNo);
                 budget.put("accountCode", budgetAccountCode);
-                budget.put("periodNo", java.time.YearMonth.now().toString());
+                budget.put("periodNo", YearMonth.now().toString());
                 budget.put("costCenter", employee.costCenter());
                 budget.put("department", employee.departmentName());
                 budget.put("project", targetProjectId);

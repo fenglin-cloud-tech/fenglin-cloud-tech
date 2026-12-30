@@ -19,7 +19,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 商旅、资金与合并最小权限：查询、维护、审批/执行/运行分别由独立权限点控制。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:fin_travel_treasury_permission;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:fin_travel_treasury_permission;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url="
 })
 @AutoConfigureMockMvc

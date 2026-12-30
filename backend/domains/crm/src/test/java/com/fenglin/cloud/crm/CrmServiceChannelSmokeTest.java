@@ -19,7 +19,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 经销商准入 → 渠道订单 → 返利结算（含渠道库存与门户视图）。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:crm_service_channel_smoke;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:crm_service_channel_smoke;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url="
 })
 @AutoConfigureMockMvc

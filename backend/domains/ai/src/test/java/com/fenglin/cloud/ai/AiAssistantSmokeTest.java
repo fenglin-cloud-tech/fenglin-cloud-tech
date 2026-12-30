@@ -1,5 +1,6 @@
 package com.fenglin.cloud.ai;
 
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -80,7 +81,7 @@ class AiAssistantSmokeTest {
                 .andExpect(jsonPath("$.data.intent").value("METRIC"))
                 .andExpect(jsonPath("$.data.sources.length()").value(2))
                 .andExpect(jsonPath("$.data.calibers[0].code").value("metric_revenue"))
-                .andExpect(jsonPath("$.data.answer").value(org.hamcrest.Matchers.containsString(
+                .andExpect(jsonPath("$.data.answer").value(Matchers.containsString(
                         "1,190,000.00")));
     }
 
@@ -109,7 +110,7 @@ class AiAssistantSmokeTest {
                         TENANT, USER, "SALES_MANAGER", PERMS))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.intent").value("CHURN"))
-                .andExpect(jsonPath("$.data.answer").value(org.hamcrest.Matchers
+                .andExpect(jsonPath("$.data.answer").value(Matchers
                         .containsString("高风险 2 家")))
                 .andExpect(jsonPath("$.data.calibers[0].code").value("risk_churn"));
 
@@ -119,7 +120,7 @@ class AiAssistantSmokeTest {
                         TENANT, USER, "FINANCE_MANAGER", PERMS))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.intent").value("REVIEW"))
-                .andExpect(jsonPath("$.data.answer").value(org.hamcrest.Matchers
+                .andExpect(jsonPath("$.data.answer").value(Matchers
                         .containsString("不会自动过账")))
                 .andExpect(jsonPath("$.data.calibers[0].code").value("audit_expense"));
 
@@ -127,7 +128,7 @@ class AiAssistantSmokeTest {
                         PERMS))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.total").value(
-                        org.hamcrest.Matchers.greaterThanOrEqualTo(3)));
+                        Matchers.greaterThanOrEqualTo(3)));
 
         String questionId = "q_demo_001";
         mockMvc.perform(as(get("/api/ai/assistant/questions/" + questionId), TENANT, USER,

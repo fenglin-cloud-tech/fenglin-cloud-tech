@@ -1,5 +1,16 @@
 package com.fenglin.cloud.grc;
 
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.grc.GrcLegalAuditDtos.AuditFinding;
@@ -27,21 +38,13 @@ import com.fenglin.cloud.grc.GrcLegalAuditDtos.RectificationRequest;
 import com.fenglin.cloud.grc.GrcLegalAuditDtos.RectificationSubmitRequest;
 import com.fenglin.cloud.grc.GrcLegalAuditDtos.RectificationVerifyRequest;
 import com.fenglin.cloud.grc.GrcLegalAuditDtos.WorkpaperReviewRequest;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * 丰麟云合同·内控与审计（FL-GRC-03）对外接口，契约见 ecosystem/contracts/openapi/grc.yaml。
  * 权限点：grc:audit:read / grc:audit:write / grc:audit:execute。
  * 「执行」权限覆盖计划批准、项目启动/结项、底稿复核、问题提出、整改验证与调查结案。
  */
+@Tag(name = "治理合规 · GrcAudit")
 @RestController
 @RequestMapping("/api/grc/audit")
 public class GrcAuditController {

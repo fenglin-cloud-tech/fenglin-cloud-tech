@@ -1,10 +1,32 @@
 package com.fenglin.cloud.scm;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
+import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
 import com.fenglin.cloud.eventbus.SearchIndexEvents;
+import com.fenglin.cloud.scm.ScmLogisticsDtos.TransportPlanDetail;
+import com.fenglin.cloud.scm.ScmLogisticsDtos.TransportPlanLineInput;
+import com.fenglin.cloud.scm.ScmLogisticsDtos.TransportPlanRequest;
 import com.fenglin.cloud.scm.ScmTmsDtos.TmsAddress;
 import com.fenglin.cloud.scm.ScmTmsDtos.TmsConfirmRequest;
 import com.fenglin.cloud.scm.ScmTmsDtos.TmsOrder;
@@ -14,26 +36,8 @@ import com.fenglin.cloud.scm.ScmTmsDtos.TmsOrderLineInput;
 import com.fenglin.cloud.scm.ScmTmsDtos.TmsOrderPage;
 import com.fenglin.cloud.scm.ScmTmsDtos.TmsOrderRequest;
 import com.fenglin.cloud.scm.ScmTmsDtos.TmsSplitRequest;
-import com.fenglin.cloud.scm.ScmLogisticsDtos.TransportPlanDetail;
-import com.fenglin.cloud.scm.ScmLogisticsDtos.TransportPlanLineInput;
-import com.fenglin.cloud.scm.ScmLogisticsDtos.TransportPlanRequest;
 import com.fenglin.cloud.scm.ScmTmsRepository.TmsOrderLineRow;
 import com.fenglin.cloud.scm.ScmTmsRepository.TmsOrderRow;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * SCM-V01a 运输订单：需求受理、提交、确认（生成/关联 SCM-04 计划）、变更、拆单、取消与状态镜像。
@@ -458,7 +462,7 @@ public class ScmTmsOrderService {
                 ScmTmsSupport.ERR_TIME_INVALID, LocalDate.now());
         LocalDate expectedArrival = ScmTmsSupport.date(request.expectedArrival(), "预计到达日期",
                 ScmTmsSupport.ERR_TIME_INVALID,
-                order.requiredDeliveryAt().toInstant().atZone(java.time.ZoneOffset.UTC)
+                order.requiredDeliveryAt().toInstant().atZone(ZoneOffset.UTC)
                         .toLocalDate());
         List<TransportPlanLineInput> planLines = new ArrayList<>();
         for (TmsOrderLineRow line : lineRows(tenantId, orderId)) {
@@ -863,7 +867,7 @@ public class ScmTmsOrderService {
     }
 
     private static String placeholders(int count) {
-        return String.join(",", java.util.Collections.nCopies(count, "?"));
+        return String.join(",", Collections.nCopies(count, "?"));
     }
 
     private static String statusLabel(String status) {
@@ -882,7 +886,7 @@ public class ScmTmsOrderService {
 
     private void audit(String tenantId, String action, String objectId, String detail) {
         auditClient.record(new AuditEvent(null, tenantId, ScmTmsSupport.operatorId(),
-                ScmTmsSupport.operatorName(), com.fenglin.cloud.common.tenant.TenantContext.clientId(),
+                ScmTmsSupport.operatorName(), TenantContext.clientId(),
                 action, "scm_tms", objectId, "SUCCESS", detail, null, null, Instant.now()));
     }
 
@@ -896,9 +900,9 @@ public class ScmTmsOrderService {
                 String.class);
         int count = 0;
         for (String tenant : tenants) {
-            com.fenglin.cloud.common.tenant.TenantContext.set("search-backfill", tenant,
-                    "search-backfill", "搜索索引回填", java.util.Set.of("PLATFORM_ADMIN"),
-                    java.util.Set.of(), "fl-biz-scm");
+            TenantContext.set("search-backfill", tenant,
+                    "search-backfill", "搜索索引回填", Set.of("PLATFORM_ADMIN"),
+                    Set.of(), "fl-biz-scm");
             try {
                 for (ScmTmsRepository.TmsOrderRow row : jdbc.query(
                         "SELECT * FROM scm_tms_order WHERE tenant_id = ? AND deleted_at IS NULL",
@@ -907,7 +911,7 @@ public class ScmTmsOrderService {
                     count++;
                 }
             } finally {
-                com.fenglin.cloud.common.tenant.TenantContext.clear();
+                TenantContext.clear();
             }
         }
         return count;

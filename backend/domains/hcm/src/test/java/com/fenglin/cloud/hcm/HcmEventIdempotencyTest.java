@@ -11,6 +11,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import static com.fenglin.cloud.hcm.HcmTestSupport.as;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -21,7 +22,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 事件幂等：重复或重试的入转调离请求不得重复写入事件，同一业务动作只发布一条领域事件。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:hcm_event_idempotency;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:hcm_event_idempotency;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url="
 })
 @AutoConfigureMockMvc
@@ -102,7 +104,7 @@ class HcmEventIdempotencyTest {
         assertEquals(total, distinct, "同一事件不得重复写入 outbox");
     }
 
-    private JsonNode perform(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
+    private JsonNode perform(MockHttpServletRequestBuilder
                                      builder) throws Exception {
         String body = mockMvc.perform(as(builder, "tnt_demo", "HR_ADMIN",
                         HcmTestSupport.ALL_PERMISSIONS))

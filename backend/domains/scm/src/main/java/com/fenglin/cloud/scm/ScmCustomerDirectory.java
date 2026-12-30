@@ -1,9 +1,13 @@
 package com.fenglin.cloud.scm;
 
+import java.net.http.HttpClient;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fenglin.cloud.common.serviceauth.ServiceAuthInterceptor;
-import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
-import com.fenglin.cloud.scm.ScmMasterDataDtos.TmsCustomer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -12,12 +16,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
-import java.net.http.HttpClient;
-import java.time.Duration;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import com.fenglin.cloud.common.serviceauth.ServiceAuthInterceptor;
+import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
+import com.fenglin.cloud.scm.ScmMasterDataDtos.TmsCustomer;
 
 /**
  * TMS 客户来源：CRM 客户域（优先） → SCM 客户主数据 → 运单快照兜底。

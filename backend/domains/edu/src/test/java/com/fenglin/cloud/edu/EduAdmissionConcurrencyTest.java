@@ -1,12 +1,6 @@
 package com.fenglin.cloud.edu;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.web.servlet.MockMvc;
-
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -18,8 +12,15 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import static com.fenglin.cloud.edu.EduTestSupport.asAll;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+
 import static com.fenglin.cloud.edu.EduTestSupport.as;
+import static com.fenglin.cloud.edu.EduTestSupport.asAll;
 import static com.fenglin.cloud.edu.EduTestSupport.body;
 import static com.fenglin.cloud.edu.EduTestSupport.errorCode;
 import static com.fenglin.cloud.edu.EduTestSupport.idem;
@@ -141,7 +142,7 @@ class EduAdmissionConcurrencyTest {
         String offerId = EduTestSupport.issueOffer(mockMvc, applicationId);
         jdbc.update("""
                 UPDATE edu_offer SET accept_deadline = ? WHERE tenant_id = ? AND id = ?
-                """, java.sql.Timestamp.from(Instant.now().minus(1, ChronoUnit.HOURS)),
+                """, Timestamp.from(Instant.now().minus(1, ChronoUnit.HOURS)),
                 EduTestSupport.TENANT, offerId);
 
         int expired = admissionService.expireOffers(EduTestSupport.TENANT);

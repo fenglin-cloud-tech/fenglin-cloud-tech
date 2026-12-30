@@ -2,6 +2,7 @@ package com.fenglin.cloud.fin;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -101,7 +102,7 @@ class FinTenantIsolationTest {
                         ACCOUNTANT, ALL_PERMISSIONS))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        org.junit.jupiter.api.Assertions.assertTrue(secondAccounts.contains("\"code\":\"660299\""));
+        Assertions.assertTrue(secondAccounts.contains("\"code\":\"660299\""));
     }
 
     @Test

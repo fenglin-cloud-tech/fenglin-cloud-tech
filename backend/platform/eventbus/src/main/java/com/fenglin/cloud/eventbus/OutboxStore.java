@@ -1,10 +1,8 @@
 package com.fenglin.cloud.eventbus;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.jdbc.core.JdbcTemplate;
-
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
@@ -12,6 +10,11 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * 本地事务性 Outbox 存储：业务写入与事件写入同库同事务，
@@ -269,10 +272,10 @@ public class OutboxStore {
         Boolean cached = postgres;
         if (cached == null) {
             boolean detected = false;
-            try (java.sql.Connection connection = jdbc.getDataSource().getConnection()) {
+            try (Connection connection = jdbc.getDataSource().getConnection()) {
                 detected = connection.getMetaData().getDatabaseProductName().toLowerCase()
                         .contains("postgresql");
-            } catch (Exception ignored) {
+            } catch (SQLException ignored) {
                 // 探测失败按非 PostgreSQL 处理（保守：走通用逐条路径）
             }
             cached = detected;
@@ -281,7 +284,7 @@ public class OutboxStore {
         return cached;
     }
 
-    private OutboxMessage map(java.sql.ResultSet rs) throws java.sql.SQLException {
+    private OutboxMessage map(ResultSet rs) throws SQLException {
         return new OutboxMessage(rs.getString("id"), rs.getString("topic"),
                 rs.getString("event_type"), rs.getString("tenant_id"), rs.getString("payload"),
                 rs.getInt("attempts"), rs.getTimestamp("created_at").toInstant());

@@ -1,16 +1,27 @@
 package com.fenglin.cloud.tenant.suite;
 
+import java.util.List;
+import java.util.Map;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.hamcrest.Matchers;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
+import org.mockito.ArgumentMatchers;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import com.fenglin.cloud.tenant.billing.BillingClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -23,7 +34,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 重试接口可重复调用（仍失败但状态一致，无重复实例）。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:suite_provisioning_fail;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:suite_provisioning_fail;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url=",
         "fl.suite.catalog-dir=src/test/resources/industry-suites",
         "fl.suite.install.mode=SYNC",
@@ -45,19 +57,19 @@ class TenantProvisioningFailureTest {
     private JdbcTemplate jdbc;
 
     /** 订阅步骤成功、套件安装失败的组合：用于验证补偿回滚。 */
-    @org.springframework.boot.test.mock.mockito.MockBean
-    private com.fenglin.cloud.tenant.billing.BillingClient billingClient;
+    @MockBean
+    private BillingClient billingClient;
 
-    @org.junit.jupiter.api.BeforeEach
+    @BeforeEach
     void stubBilling() {
-        com.fenglin.cloud.tenant.billing.BillingClient.SubscriptionSnapshot snapshot =
-                new com.fenglin.cloud.tenant.billing.BillingClient.SubscriptionSnapshot(TENANT,
-                        "sub_suitefail_1", "PRO", 1, "ACTIVE", 50, "0.00", java.util.List.of(),
-                        java.util.Map.of(), java.util.Map.of(), null, null, null);
-        org.mockito.Mockito.when(billingClient.createSubscription(
-                org.mockito.ArgumentMatchers.any())).thenReturn(snapshot);
-        org.mockito.Mockito.when(billingClient.snapshot(
-                org.mockito.ArgumentMatchers.anyString())).thenReturn(snapshot);
+        BillingClient.SubscriptionSnapshot snapshot =
+                new BillingClient.SubscriptionSnapshot(TENANT,
+                        "sub_suitefail_1", "PRO", 1, "ACTIVE", 50, "0.00", List.of(),
+                        Map.of(), Map.of(), null, null, null);
+        Mockito.when(billingClient.createSubscription(
+                ArgumentMatchers.any())).thenReturn(snapshot);
+        Mockito.when(billingClient.snapshot(
+                ArgumentMatchers.anyString())).thenReturn(snapshot);
     }
 
     @Test
@@ -72,7 +84,7 @@ class TenantProvisioningFailureTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("FAILED"))
                 .andExpect(jsonPath("$.data.steps[?(@.stepCode == 'SUITE_INSTALL')].status")
-                        .value(org.hamcrest.Matchers.contains("FAILED")));
+                        .value(Matchers.contains("FAILED")));
 
         assertThat(jdbc.queryForObject("SELECT status FROM tenant WHERE tenant_id = ?",
                 String.class, TENANT)).isEqualTo("PROVISION_FAILED");
@@ -118,7 +130,7 @@ class TenantProvisioningFailureTest {
 
     private static org.springframework.test.web.servlet.request
             .MockHttpServletRequestBuilder admin(
-            org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder builder) {
+            MockHttpServletRequestBuilder builder) {
         return builder.header("X-FL-User", "u_admin")
                 .header("X-FL-User-Name", "平台管理员")
                 .header("X-FL-Roles", "PLATFORM_ADMIN");

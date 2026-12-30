@@ -1,5 +1,20 @@
 package com.fenglin.cloud.fin;
 
+import java.math.BigDecimal;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.fin.FinDtos.BalanceSheet;
 import com.fenglin.cloud.fin.FinDtos.CashFlow;
@@ -12,16 +27,6 @@ import com.fenglin.cloud.fin.FinDtos.ProfitLossLine;
 import com.fenglin.cloud.fin.FinDtos.ProfitLossSection;
 import com.fenglin.cloud.fin.FinDtos.StatementLine;
 import com.fenglin.cloud.fin.FinDtos.StatementSection;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-
-import java.math.BigDecimal;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 财务报表：资产负债表、利润表、现金流量表（直接法简版）与科目余额表/明细账。
@@ -37,20 +42,20 @@ public class FinReportService {
     private final FinCalendar calendar;
     /** 期初/发生额聚合缓存 TTL：默认 10s，可由 fl.fin.report.balance-cache-ttl-ms 调整（0=关闭）。 */
     private final long balanceCacheTtlMillis;
-    private final java.util.Map<String, CachedBalances> balanceCache =
-            new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, CachedBalances> balanceCache =
+            new ConcurrentHashMap<>();
     /** 单飞锁：同一期间在 TTL 边界上只允许一个请求回源，避免缓存击穿把 PG CPU 打满。 */
-    private final java.util.Map<String, Object> balanceLocks =
-            new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, Object> balanceLocks =
+            new ConcurrentHashMap<>();
     private static final int BALANCE_CACHE_MAX_ENTRIES = 256;
 
     public FinReportService(JdbcTemplate jdbc, FinCalendar calendar) {
         this(jdbc, calendar, 10_000);
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
+    @Autowired
     public FinReportService(JdbcTemplate jdbc, FinCalendar calendar,
-                            @org.springframework.beans.factory.annotation.Value(
+                            @Value(
                                     "${fl.fin.report.balance-cache-ttl-ms:10000}")
                             long balanceCacheTtlMillis) {
         this.jdbc = jdbc;
@@ -398,9 +403,9 @@ public class FinReportService {
 
     /** 数据版本：本租户凭证最后更新时间（毫秒），走 (tenant_id, updated_at) 索引，单次索引查找。 */
     private long voucherVersion(String tenantId) {
-        java.sql.Timestamp max = jdbc.queryForObject(
+        Timestamp max = jdbc.queryForObject(
                 "SELECT MAX(updated_at) FROM fin_voucher WHERE tenant_id = ?",
-                java.sql.Timestamp.class, tenantId);
+                Timestamp.class, tenantId);
         return max == null ? 0L : max.toInstant().toEpochMilli();
     }
 

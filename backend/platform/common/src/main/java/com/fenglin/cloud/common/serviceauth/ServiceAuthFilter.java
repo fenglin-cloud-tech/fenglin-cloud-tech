@@ -1,12 +1,12 @@
 package com.fenglin.cloud.common.serviceauth;
 
+import java.io.IOException;
+
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.filter.OncePerRequestFilter;
-
-import java.io.IOException;
 
 /**
  * 内部接口服务凭据校验：{@code /internal/**}、{@code /api/internal/**} 必须携带有效服务令牌。

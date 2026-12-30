@@ -1,5 +1,7 @@
 package com.fenglin.cloud.fin;
 
+import java.nio.charset.StandardCharsets;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -28,7 +30,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 集团合并：合并架构 → 内部交易 → 往来对账 → 抵消分录 → 合并三大报表与多口径披露。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:fin_consolidation_flow;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:fin_consolidation_flow;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url="
 })
 @AutoConfigureMockMvc
@@ -158,7 +161,7 @@ class FinConsolidationFlowTest {
         String body = mockMvc.perform(builder)
                 .andExpect(status().is(expectedStatus))
                 .andReturn().getResponse()
-                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+                .getContentAsString(StandardCharsets.UTF_8);
         return MAPPER.readTree(body);
     }
 }

@@ -1,15 +1,17 @@
 package com.fenglin.cloud.edu;
 
+import java.sql.Date;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.time.LocalDate;
-import java.util.HashMap;
-import java.util.Map;
+import org.springframework.test.web.servlet.MvcResult;
 
 import static com.fenglin.cloud.edu.EduTestSupport.as;
 import static com.fenglin.cloud.edu.EduTestSupport.asAll;
@@ -94,7 +96,7 @@ class EduStudentStatusTest {
 
         jdbc.update("""
                 UPDATE edu_status_change SET effective_date = ? WHERE tenant_id = ? AND id = ?
-                """, java.sql.Date.valueOf(LocalDate.now()), EduTestSupport.TENANT, changeId);
+                """, Date.valueOf(LocalDate.now()), EduTestSupport.TENANT, changeId);
         assertEquals(1, studentService.applyDueStatusChanges(EduTestSupport.TENANT),
                 "到点异动应生效一次");
         assertEquals(0, studentService.applyDueStatusChanges(EduTestSupport.TENANT),
@@ -254,7 +256,7 @@ class EduStudentStatusTest {
         return json(body);
     }
 
-    private String readData(org.springframework.test.web.servlet.MvcResult result, String field)
+    private String readData(MvcResult result, String field)
             throws Exception {
         return EduTestSupport.data(result).path(field).asText();
     }

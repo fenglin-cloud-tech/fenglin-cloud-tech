@@ -1,5 +1,9 @@
 package com.fenglin.cloud.fin;
 
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.time.YearMonth;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -10,9 +14,6 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-
-import java.math.BigDecimal;
-import java.time.YearMonth;
 
 import static com.fenglin.cloud.fin.FinTestSupport.ACCOUNTANT;
 import static com.fenglin.cloud.fin.FinTestSupport.ALL_PERMISSIONS;
@@ -38,7 +39,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 3）内部交易 → 往来对账 → 抵消 → 合并报表。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:fin_travel_treasury_smoke;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:fin_travel_treasury_smoke;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url="
 })
 @AutoConfigureMockMvc
@@ -145,7 +147,7 @@ class FinTravelTreasurySmokeTest {
         String body = mockMvc.perform(builder)
                 .andExpect(status().is(expectedStatus))
                 .andReturn().getResponse()
-                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+                .getContentAsString(StandardCharsets.UTF_8);
         return MAPPER.readTree(body);
     }
 }

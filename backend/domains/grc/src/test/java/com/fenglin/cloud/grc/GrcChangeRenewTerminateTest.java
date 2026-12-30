@@ -1,5 +1,8 @@
 package com.fenglin.cloud.grc;
 
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -39,7 +42,7 @@ class GrcChangeRenewTerminateTest {
                  "amountDelta":100000,"effectiveDate":"2026-12-01"}
                 """);
         assertEquals(0, changed.path("amount").decimalValue()
-                .compareTo(new java.math.BigDecimal("2500000.00")));
+                .compareTo(new BigDecimal("2500000.00")));
 
         JsonNode detail = read(get("/api/grc/contracts/ctr_demo_006"), null);
         assertEquals(3, detail.path("changes").size(), "种子 2 条 + 新增 1 条");
@@ -97,7 +100,7 @@ class GrcChangeRenewTerminateTest {
             request.contentType(MediaType.APPLICATION_JSON).content(body);
         }
         String response = mockMvc.perform(request).andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         return MAPPER.readTree(response).path("data");
     }
 }

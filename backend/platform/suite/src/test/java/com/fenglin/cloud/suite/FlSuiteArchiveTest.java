@@ -1,16 +1,19 @@
 package com.fenglin.cloud.suite;
 
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.suite.bundle.FlSuiteArchive;
-import com.fenglin.cloud.suite.bundle.ManifestValidator;
-import org.junit.jupiter.api.Test;
-
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+
+import org.junit.jupiter.api.Test;
+
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.suite.bundle.FlSuiteArchive;
+import com.fenglin.cloud.suite.bundle.Jcs;
+import com.fenglin.cloud.suite.bundle.ManifestValidator;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -56,7 +59,7 @@ class FlSuiteArchiveTest {
         assertThat(validator.validate(FlSuiteArchive.open(drifted, MAX_ARCHIVE, MAX_UNCOMPRESSED,
                 MAX_FILE).manifest()).passed()).isFalse();
 
-        var schema = com.fenglin.cloud.suite.bundle.Jcs.parse("""
+        var schema = Jcs.parse("""
                 {"type":"object","properties":{
                   "a":{"$ref":"#/x"},
                   "platform.secret":{"type":"string"}
@@ -86,7 +89,7 @@ class FlSuiteArchiveTest {
             }
             zip.finish();
             return out.toByteArray();
-        } catch (Exception ex) {
+        } catch (IOException ex) {
             throw new IllegalStateException(ex);
         }
     }

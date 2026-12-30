@@ -1,12 +1,12 @@
 package com.fenglin.cloud.ai.inference;
 
-import org.springframework.stereotype.Component;
-
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
+
+import org.springframework.stereotype.Component;
 
 /**
  * 一次指数平滑基线：level_t = alpha * y_t + (1 - alpha) * level_{t-1}。

@@ -1,13 +1,13 @@
 package com.fenglin.cloud.crm;
 
+import java.math.BigDecimal;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.math.BigDecimal;
 
 import static com.fenglin.cloud.crm.CrmTestSupport.as;
 import static com.fenglin.cloud.crm.CrmTestSupport.checkoutBody;
@@ -24,7 +24,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 已支付订单不会产生负库存，待支付订单保持待支付且不写入支付。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:crm_retail_oversell;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:crm_retail_oversell;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url="
 })
 @AutoConfigureMockMvc

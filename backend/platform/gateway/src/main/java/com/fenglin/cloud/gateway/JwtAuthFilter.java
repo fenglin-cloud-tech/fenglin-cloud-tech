@@ -1,8 +1,12 @@
 package com.fenglin.cloud.gateway;
 
-import com.fenglin.cloud.common.security.JwtClaims;
-import com.fenglin.cloud.common.security.JwtService;
-import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
@@ -16,12 +20,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Base64;
-import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
+import com.fenglin.cloud.common.security.JwtClaims;
+import com.fenglin.cloud.common.security.JwtService;
+import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
 
 /**
  * 统一认证入口：校验 JWT，覆盖（而非信任）客户端传入的 X-FL-* 头。
@@ -42,7 +43,7 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
     }
 
     /** 管理端可登录角色：三员 + 历史平台管理员。 */
-    private static final java.util.Set<String> ADMIN_ROLES = java.util.Set.of(
+    private static final Set<String> ADMIN_ROLES = Set.of(
             "PLATFORM_ADMIN", "SYSTEM_ADMIN", "SECURITY_ADMIN", "SECURITY_AUDITOR");
 
     @Override
@@ -77,7 +78,7 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
         JwtClaims claims;
         try {
             claims = jwtService.parse(authorization.substring(7));
-        } catch (Exception ex) {
+        } catch (RuntimeException ex) {
             return reject(sanitized, HttpStatus.UNAUTHORIZED, "FL100401", "Token 无效或已过期");
         }
 

@@ -1,5 +1,14 @@
 package com.fenglin.cloud.iam;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -8,15 +17,9 @@ import com.fenglin.cloud.common.security.JwtService;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.iam.mfa.MfaProperties;
 import com.fenglin.cloud.iam.mfa.MfaService;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-
-import java.time.Duration;
-import java.time.Instant;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Set;
-
+/**
+ * iam 业务服务。
+ */
 @Service
 public class AuthService {
 
@@ -147,7 +150,7 @@ public class AuthService {
         JwtService.MfaChallenge challenge;
         try {
             challenge = jwtService.parseMfaChallenge(mfaToken);
-        } catch (Exception ex) {
+        } catch (RuntimeException ex) {
             throw ApiException.unauthorized("MFA 挑战令牌无效或已过期");
         }
         IamRepository.UserRow user = repository.findUserById(challenge.userId())
@@ -189,7 +192,7 @@ public class AuthService {
         JwtService.PasswordChangeTicket ticket;
         try {
             ticket = jwtService.parsePasswordChange(ticketToken);
-        } catch (Exception ex) {
+        } catch (RuntimeException ex) {
             throw ApiException.unauthorized("改密令牌无效或已过期");
         }
         IamRepository.UserRow user = repository.findUserById(ticket.userId())

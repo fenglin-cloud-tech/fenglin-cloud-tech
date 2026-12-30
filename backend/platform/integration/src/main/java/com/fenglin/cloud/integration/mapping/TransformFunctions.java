@@ -1,9 +1,5 @@
 package com.fenglin.cloud.integration.mapping;
 
-import com.fenglin.cloud.common.crypto.KmsProvider;
-import com.fenglin.cloud.integration.mapping.MappingModels.Transform;
-import org.springframework.stereotype.Component;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -15,6 +11,12 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
+
+import org.springframework.stereotype.Component;
+
+import com.fenglin.cloud.common.crypto.KmsProvider;
+import com.fenglin.cloud.integration.mapping.MappingModels.Transform;
 
 /**
  * 白名单转换函数（设计 02 §5.2，共 15 个）。
@@ -156,7 +158,7 @@ public class TransformFunctions {
         }
         String separator = args.get("separator") == null ? "," : String.valueOf(args.get("separator"));
         int index = intArg(args.get("index"), 0);
-        String[] parts = String.valueOf(value).split(java.util.regex.Pattern.quote(separator), -1);
+        String[] parts = String.valueOf(value).split(Pattern.quote(separator), -1);
         if (index < 0 || index >= parts.length) {
             throw new MappingException("split 索引越界：" + index + "，段数 " + parts.length);
         }

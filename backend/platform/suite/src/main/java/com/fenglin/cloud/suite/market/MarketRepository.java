@@ -1,13 +1,16 @@
 package com.fenglin.cloud.suite.market;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
-
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.util.List;
-import java.util.Optional;
 
 /**
  * 市场条目与评审记录仓储。
@@ -71,7 +74,7 @@ public class MarketRepository {
                        listed_at, created_at, updated_at
                   FROM suite_market_entry WHERE 1 = 1
                 """);
-        List<Object> args = new java.util.ArrayList<>();
+        List<Object> args = new ArrayList<>();
         if (industryCode != null && !industryCode.isBlank()) {
             sql.append(" AND industry_code = ?");
             args.add(industryCode.trim());
@@ -168,8 +171,8 @@ public class MarketRepository {
                 instant(rs, "created_at"), instant(rs, "decided_at"));
     }
 
-    private static Instant instant(java.sql.ResultSet rs, String column)
-            throws java.sql.SQLException {
+    private static Instant instant(ResultSet rs, String column)
+            throws SQLException {
         Timestamp timestamp = rs.getTimestamp(column);
         return timestamp == null ? null : timestamp.toInstant();
     }

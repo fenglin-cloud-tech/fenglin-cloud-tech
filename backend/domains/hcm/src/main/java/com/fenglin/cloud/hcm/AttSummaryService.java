@@ -1,17 +1,5 @@
 package com.fenglin.cloud.hcm;
 
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.audit.AuditClient;
-import com.fenglin.cloud.common.audit.AuditEvent;
-import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import com.fenglin.cloud.hcm.AttDtos.CloseResult;
-import com.fenglin.cloud.hcm.AttDtos.Summary;
-import com.fenglin.cloud.hcm.AttDtos.SummaryRow;
-import com.fenglin.cloud.hcm.AttDtos.SummaryTotals;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -22,6 +10,20 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.audit.AuditClient;
+import com.fenglin.cloud.common.audit.AuditEvent;
+import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.hcm.AttDtos.CloseResult;
+import com.fenglin.cloud.hcm.AttDtos.Summary;
+import com.fenglin.cloud.hcm.AttDtos.SummaryRow;
+import com.fenglin.cloud.hcm.AttDtos.SummaryTotals;
 
 /**
  * 月度考勤汇总与月结：出勤天数、迟到/早退/缺勤/请假/加班统计，月结后锁定并发布
@@ -221,7 +223,7 @@ public class AttSummaryService {
     }
 
     private static <T> Map<String, List<T>> groupByEmployee(List<T> rows,
-                                                            java.util.function.Function<T, String>
+                                                            Function<T, String>
                                                                     key) {
         Map<String, List<T>> grouped = new LinkedHashMap<>();
         for (T row : rows) {

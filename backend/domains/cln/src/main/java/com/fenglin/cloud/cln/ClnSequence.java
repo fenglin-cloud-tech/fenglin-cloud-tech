@@ -1,11 +1,11 @@
 package com.fenglin.cloud.cln;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
-
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 
 /**
  * 业务单号序列：租户 + 单据类型级原子自增，格式 {prefix}{yyyyMMdd}{6 位}。

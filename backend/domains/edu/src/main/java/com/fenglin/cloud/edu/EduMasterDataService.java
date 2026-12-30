@@ -1,5 +1,14 @@
 package com.fenglin.cloud.edu;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+
 import com.fenglin.cloud.edu.EduMasterDtos.Campus;
 import com.fenglin.cloud.edu.EduMasterDtos.ClassInfo;
 import com.fenglin.cloud.edu.EduMasterDtos.Course;
@@ -8,13 +17,6 @@ import com.fenglin.cloud.edu.EduMasterDtos.MetaOption;
 import com.fenglin.cloud.edu.EduMasterDtos.MetaOptions;
 import com.fenglin.cloud.edu.EduMasterDtos.Page;
 import com.fenglin.cloud.edu.EduMasterDtos.Semester;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * 教育主数据查询（只读）：校区、学期、年级、课程、班级的列表与详情。
@@ -380,7 +382,7 @@ public class EduMasterDataService {
             return;
         }
         where.append(" AND id IN (")
-                .append(String.join(",", java.util.Collections.nCopies(campuses.size(), "?")))
+                .append(String.join(",", Collections.nCopies(campuses.size(), "?")))
                 .append(")");
         args.addAll(campuses);
     }
@@ -396,7 +398,7 @@ public class EduMasterDataService {
             return;
         }
         where.append(" AND campus_id IN (")
-                .append(String.join(",", java.util.Collections.nCopies(campuses.size(), "?")))
+                .append(String.join(",", Collections.nCopies(campuses.size(), "?")))
                 .append(")");
         args.addAll(campuses);
     }

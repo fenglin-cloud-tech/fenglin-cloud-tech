@@ -1,9 +1,9 @@
 package com.fenglin.cloud.integration.catalog;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-
 import java.util.List;
 import java.util.Map;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 /**
  * 连接器目录领域模型（设计 02 §2、§3.2）。目录是平台级数据，只能新增版本，不可原地修改语义。

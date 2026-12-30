@@ -1,5 +1,18 @@
 package com.fenglin.cloud.hcm;
 
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.hcm.PerfDtos.Calibration;
@@ -15,21 +28,12 @@ import com.fenglin.cloud.hcm.PerfDtos.GoalRequest;
 import com.fenglin.cloud.hcm.PerfDtos.Result;
 import com.fenglin.cloud.hcm.PerfDtos.Review;
 import com.fenglin.cloud.hcm.PerfDtos.ReviewRequest;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * 丰麟云人力·绩效与目标对外接口，契约见 ecosystem/contracts/openapi/hcm.yaml 的 performance 部分。
  * 权限点：hcm:perf:read / hcm:perf:write / hcm:perf:close。
  */
+@Tag(name = "人力资本 · Perf")
 @RestController
 @RequestMapping("/api/hcm/performance")
 public class PerfController {
@@ -147,11 +151,11 @@ public class PerfController {
         try {
             int parsed = Integer.parseInt(value.trim());
             if (parsed < 1) {
-                throw com.fenglin.cloud.common.api.ApiException.badRequest(field + " 必须大于等于 1");
+                throw ApiException.badRequest(field + " 必须大于等于 1");
             }
             return parsed;
         } catch (NumberFormatException ex) {
-            throw com.fenglin.cloud.common.api.ApiException.badRequest(field + " 必须为整数：" + value);
+            throw ApiException.badRequest(field + " 必须为整数：" + value);
         }
     }
 }

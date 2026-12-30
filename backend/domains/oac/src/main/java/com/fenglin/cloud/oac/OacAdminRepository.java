@@ -1,9 +1,10 @@
 package com.fenglin.cloud.oac;
 
-import org.springframework.jdbc.core.RowMapper;
-
 import java.math.BigDecimal;
+import java.sql.Date;
 import java.time.LocalDate;
+
+import org.springframework.jdbc.core.RowMapper;
 
 /**
  * 行政服务持久化行模型与结果集映射：字段与 V6__admin_service.sql 一一对应。
@@ -282,7 +283,7 @@ final class OacAdminRepository {
             rs.getString("operator_id"), rs.getString("operator_name"), rs.getString("detail"),
             OacSupport.iso(rs.getTimestamp("occurred_at")));
 
-    private static String dateText(java.sql.Date value) {
+    private static String dateText(Date value) {
         return value == null ? null : OacSupport.text(value.toLocalDate());
     }
 

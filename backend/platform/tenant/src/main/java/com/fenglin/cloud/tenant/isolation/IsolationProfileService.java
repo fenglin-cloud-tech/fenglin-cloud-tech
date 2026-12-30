@@ -1,7 +1,14 @@
 package com.fenglin.cloud.tenant.isolation;
 
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.stereotype.Service;
+
 import com.fenglin.cloud.rls.TenantRoute;
 import com.fenglin.cloud.tenant.isolation.IsolationDtos.BackupInfo;
 import com.fenglin.cloud.tenant.isolation.IsolationDtos.DbRouteView;
@@ -19,11 +26,6 @@ import com.fenglin.cloud.tenant.isolation.IsolationRepository.InstanceRow;
 import com.fenglin.cloud.tenant.isolation.IsolationRepository.MigrationRow;
 import com.fenglin.cloud.tenant.isolation.IsolationRepository.RouteRow;
 import com.fenglin.cloud.tenant.isolation.IsolationRepository.TenantRow;
-import org.springframework.stereotype.Service;
-
-import java.time.Instant;
-import java.util.List;
-import java.util.Optional;
 
 /**
  * 隔离档案与路由查询（契约 Isolation / Route 标签）。
@@ -158,7 +160,7 @@ public class IsolationProfileService {
                     node.path("rowCountDiff").asLong(0),
                     node.path("checksumMismatch").asInt(0),
                     node.path("sampleRate").asDouble(0), node.path("passed").asBoolean(false));
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             return null;
         }
     }

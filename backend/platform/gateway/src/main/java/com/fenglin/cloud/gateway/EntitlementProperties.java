@@ -1,11 +1,11 @@
 package com.fenglin.cloud.gateway;
 
-import org.springframework.boot.context.properties.ConfigurationProperties;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
  * 网关权益校验配置（设计 04 §2.3.3）。

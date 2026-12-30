@@ -119,7 +119,7 @@ public final class SearchText {
 
     /**
      * 高亮：先定位纯文本命中区间，再转义输出，避免高亮标签被 HTML 注入利用。
-     * 最多高亮 3 处，标签固定为 {@code <em>}。
+     * 最多高亮 3 处，标签固定为 em 元素。
      */
     public static String highlight(String text, List<String> terms) {
         String source = plain(text);

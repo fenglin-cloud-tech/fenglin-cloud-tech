@@ -1,5 +1,22 @@
 package com.fenglin.cloud.eam;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -33,20 +50,6 @@ import com.fenglin.cloud.eam.EamRepository.CategoryRow;
 import com.fenglin.cloud.eam.EamRepository.EventRow;
 import com.fenglin.cloud.eam.EamRepository.LocationRow;
 import com.fenglin.cloud.eam.EamRepository.SourceRow;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 
 /**
  * 固定资产主数据与生命周期：资产分类、地点、来源、资产卡片、附属设备与变更时间线。
@@ -124,7 +127,7 @@ public class EamAssetService {
                     id, tenantId, code, name, EamSupport.trimToNull(request.parentId()), method,
                     usefulLife, residualRate, EamSupport.trimToNull(request.expenseAccountCode()),
                     EamSupport.trimToNull(request.accumulatedAccountCode()),
-                    EamSupport.enumValue(request.status(), java.util.Set.of("ACTIVE", "DISABLED"),
+                    EamSupport.enumValue(request.status(), Set.of("ACTIVE", "DISABLED"),
                             "状态", "ACTIVE"),
                     EamSupport.intValue(request.sortOrder(), 100, "排序", 0, 9999), now, now);
         } catch (DuplicateKeyException ex) {
@@ -151,7 +154,7 @@ public class EamAssetService {
         BigDecimal residualRate = request.residualRate() == null
                 ? row.residualRate() : residualRate(request.residualRate(), row.residualRate());
         String status = request.status() == null || request.status().isBlank() ? row.status()
-                : EamSupport.enumValue(request.status(), java.util.Set.of("ACTIVE", "DISABLED"),
+                : EamSupport.enumValue(request.status(), Set.of("ACTIVE", "DISABLED"),
                 "状态", row.status());
         try {
             jdbc.update("""
@@ -219,7 +222,7 @@ public class EamAssetService {
                     """,
                     id, tenantId, code, name, EamSupport.trimToNull(request.address()),
                     EamSupport.trimToNull(request.manager()),
-                    EamSupport.enumValue(request.status(), java.util.Set.of("ACTIVE", "DISABLED"),
+                    EamSupport.enumValue(request.status(), Set.of("ACTIVE", "DISABLED"),
                             "状态", "ACTIVE"), now, now);
         } catch (DuplicateKeyException ex) {
             throw EamSupport.conflict("地点编码已存在：" + code);
@@ -247,7 +250,7 @@ public class EamAssetService {
                     request.manager() == null ? row.manager() : EamSupport.trimToNull(request.manager()),
                     request.status() == null || request.status().isBlank() ? row.status()
                             : EamSupport.enumValue(request.status(),
-                            java.util.Set.of("ACTIVE", "DISABLED"), "状态", row.status()),
+                            Set.of("ACTIVE", "DISABLED"), "状态", row.status()),
                     Timestamp.from(Instant.now()), tenantId, locationId);
         } catch (DuplicateKeyException ex) {
             throw EamSupport.conflict("地点编码已存在：" + code);
@@ -550,8 +553,10 @@ public class EamAssetService {
         jdbc.update("""
                         UPDATE eam_asset SET status = 'IN_USE', department_id = ?, department_name = ?,
                             custodian_id = ?, custodian_name = ?,
-                            location_id = CASE WHEN CAST(? AS VARCHAR) IS NULL THEN location_id ELSE CAST(? AS VARCHAR) END,
-                            location_name = CASE WHEN CAST(? AS VARCHAR) IS NULL THEN location_name ELSE CAST(? AS VARCHAR) END,
+                            location_id = CASE WHEN CAST(? AS VARCHAR) IS NULL
+                                THEN location_id ELSE CAST(? AS VARCHAR) END,
+                            location_name = CASE WHEN CAST(? AS VARCHAR) IS NULL
+                                THEN location_name ELSE CAST(? AS VARCHAR) END,
                             updated_at = ?
                         WHERE tenant_id = ? AND id = ?
                         """,
@@ -580,8 +585,10 @@ public class EamAssetService {
         jdbc.update("""
                         UPDATE eam_asset SET status = 'IDLE', custodian_id = NULL,
                             custodian_name = NULL,
-                            location_id = CASE WHEN CAST(? AS VARCHAR) IS NULL THEN location_id ELSE CAST(? AS VARCHAR) END,
-                            location_name = CASE WHEN CAST(? AS VARCHAR) IS NULL THEN location_name ELSE CAST(? AS VARCHAR) END,
+                            location_id = CASE WHEN CAST(? AS VARCHAR) IS NULL
+                                THEN location_id ELSE CAST(? AS VARCHAR) END,
+                            location_name = CASE WHEN CAST(? AS VARCHAR) IS NULL
+                                THEN location_name ELSE CAST(? AS VARCHAR) END,
                             updated_at = ?
                         WHERE tenant_id = ? AND id = ?
                         """,
@@ -621,8 +628,10 @@ public class EamAssetService {
         jdbc.update("""
                         UPDATE eam_asset SET department_id = ?, department_name = ?, custodian_id = ?,
                             custodian_name = ?,
-                            location_id = CASE WHEN CAST(? AS VARCHAR) IS NULL THEN location_id ELSE CAST(? AS VARCHAR) END,
-                            location_name = CASE WHEN CAST(? AS VARCHAR) IS NULL THEN location_name ELSE CAST(? AS VARCHAR) END,
+                            location_id = CASE WHEN CAST(? AS VARCHAR) IS NULL
+                                THEN location_id ELSE CAST(? AS VARCHAR) END,
+                            location_name = CASE WHEN CAST(? AS VARCHAR) IS NULL
+                                THEN location_name ELSE CAST(? AS VARCHAR) END,
                             updated_at = ?
                         WHERE tenant_id = ? AND id = ?
                         """,
@@ -690,7 +699,7 @@ public class EamAssetService {
     public Asset repair(String assetId, RepairRequest request) {
         String tenantId = EamSupport.requireTenant();
         AssetRow row = requireAsset(tenantId, assetId);
-        String action = EamSupport.enumValue(request.action(), java.util.Set.of("START", "FINISH"),
+        String action = EamSupport.enumValue(request.action(), Set.of("START", "FINISH"),
                 "维修动作", "START");
         LocalDate eventDate = EamSupport.date(request.date(), "维修日期", LocalDate.now());
         String vendor = EamSupport.trimToNull(request.vendor());
@@ -1026,13 +1035,13 @@ public class EamAssetService {
                 || resolved.compareTo(BigDecimal.ONE) >= 0) {
             throw ApiException.badRequest("残值率取值范围为 0（含）到 1（不含）");
         }
-        return resolved.setScale(4, java.math.RoundingMode.HALF_UP);
+        return resolved.setScale(4, RoundingMode.HALF_UP);
     }
 
     private Category toCategory(CategoryRow row) {
         return new Category(row.id(), row.code(), row.name(), row.parentId(), row.method(),
                 EamSupport.methodLabel(row.method()), row.usefulLifeMonths(),
-                row.residualRate().setScale(4, java.math.RoundingMode.HALF_UP),
+                row.residualRate().setScale(4, RoundingMode.HALF_UP),
                 row.expenseAccountCode(), row.accumulatedAccountCode(), row.status(),
                 row.sortOrder(), row.assetCount());
     }
@@ -1042,7 +1051,7 @@ public class EamAssetService {
         return new Asset(row.id(), row.assetNo(), row.name(), row.categoryId(), row.categoryCode(),
                 row.categoryName(), row.spec(), EamRepository.localDateText(row.purchaseDate()),
                 EamSupport.money(row.originalCost()),
-                row.residualRate().setScale(4, java.math.RoundingMode.HALF_UP),
+                row.residualRate().setScale(4, RoundingMode.HALF_UP),
                 row.usefulLifeMonths(), row.method(), EamSupport.methodLabel(row.method()),
                 row.departmentId(), row.departmentName(), row.custodianId(), row.custodianName(),
                 row.locationId(), row.locationName(), row.sourceId(), row.sourceName(),

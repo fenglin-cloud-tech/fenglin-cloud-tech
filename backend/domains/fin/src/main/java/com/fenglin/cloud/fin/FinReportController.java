@@ -1,19 +1,22 @@
 package com.fenglin.cloud.fin;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.fin.FinDtos.BalanceSheet;
 import com.fenglin.cloud.fin.FinDtos.CashFlow;
 import com.fenglin.cloud.fin.FinDtos.Ledger;
 import com.fenglin.cloud.fin.FinDtos.ProfitLoss;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 财务报表接口：资产负债表、利润表、现金流量表与科目余额表/明细账。
  */
+@Tag(name = "财务 · FinReport")
 @RestController
 @RequestMapping("/api/fin/reports")
 public class FinReportController {

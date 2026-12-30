@@ -1,5 +1,11 @@
 package com.fenglin.cloud.integration.sync;
 
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.integration.adapter.AdapterException;
 import com.fenglin.cloud.integration.adapter.AdapterModels.FetchPage;
@@ -10,10 +16,6 @@ import com.fenglin.cloud.integration.catalog.ConnectorCatalogRepository;
 import com.fenglin.cloud.integration.instance.InstanceRepository;
 import com.fenglin.cloud.integration.instance.InstanceService;
 import com.fenglin.cloud.integration.mapping.MappingSampleProvider;
-import org.springframework.stereotype.Component;
-
-import java.util.List;
-import java.util.Map;
 
 /**
  * 映射预览的真实样本来源：按实例凭据拉取对端前 N 条，仅用于预览，不落业务库。
@@ -52,7 +54,7 @@ public class DefaultMappingSampleProvider implements MappingSampleProvider {
             return page.records().stream().map(record -> record.data()).toList();
         } catch (AdapterException ex) {
             throw new ApiException("FL140104", "拉取预览样本失败：" + ex.getMessage(),
-                    org.springframework.http.HttpStatus.FAILED_DEPENDENCY);
+                    HttpStatus.FAILED_DEPENDENCY);
         }
     }
 }

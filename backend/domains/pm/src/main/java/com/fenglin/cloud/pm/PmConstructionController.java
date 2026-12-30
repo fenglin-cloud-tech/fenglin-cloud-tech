@@ -1,5 +1,16 @@
 package com.fenglin.cloud.pm;
 
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.pm.PmConstructionDtos.BoqItem;
@@ -20,15 +31,6 @@ import com.fenglin.cloud.pm.PmConstructionDtos.VisualProgressRequest;
 import com.fenglin.cloud.pm.PmConstructionDtos.WbsProgress;
 import com.fenglin.cloud.pm.PmConstructionDtos.WbsProgressRequest;
 import com.fenglin.cloud.pm.PmDtos.ActionRequest;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * 施工进度计量接口（PM-V01）：工程量清单、WBS/形象进度、变更签证、月度计量、产值与分包结算。
@@ -38,6 +40,7 @@ import java.util.List;
  * {@code pm:revenue:write} / {@code pm:cost:write}；计量、变更签证与结算确认使用
  * {@code pm:project:approve}，避免填报人自审。</p>
  */
+@Tag(name = "项目管理 · PmConstruction")
 @RestController
 @RequestMapping("/api/pm")
 public class PmConstructionController {

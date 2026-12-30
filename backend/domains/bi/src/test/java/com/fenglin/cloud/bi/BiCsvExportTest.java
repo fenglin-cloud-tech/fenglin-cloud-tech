@@ -1,5 +1,7 @@
 package com.fenglin.cloud.bi;
 
+import java.nio.charset.StandardCharsets;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -47,7 +49,7 @@ class BiCsvExportTest {
         assertTrue(result.getResponse().getContentType().startsWith("text/csv"));
         String disposition = result.getResponse().getHeader("Content-Disposition");
         assertTrue(disposition.contains("attachment"));
-        String csv = result.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        String csv = result.getResponse().getContentAsString(StandardCharsets.UTF_8);
         assertTrue(csv.startsWith("\uFEFF"), "CSV 应带 UTF-8 BOM");
         assertTrue(csv.contains("区域,渠道,收入,成本,订单量"), csv);
         assertTrue(csv.contains("华东,直销,2700000,1620000,270"), csv);

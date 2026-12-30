@@ -1,10 +1,15 @@
 package com.fenglin.cloud.eventbus;
 
+import java.net.http.HttpClient;
+import java.time.Duration;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 /**
@@ -33,19 +38,24 @@ public class AuditEventDispatcher {
         this.restClient = restClient;
     }
 
-    private static org.springframework.http.client.JdkClientHttpRequestFactory timeoutFactory(
+    private static JdkClientHttpRequestFactory timeoutFactory(
             long timeoutMillis) {
-        java.time.Duration timeout = java.time.Duration.ofMillis(timeoutMillis);
-        java.net.http.HttpClient httpClient = java.net.http.HttpClient.newBuilder()
+        Duration timeout = Duration.ofMillis(timeoutMillis);
+        HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(timeout).build();
-        org.springframework.http.client.JdkClientHttpRequestFactory factory =
-                new org.springframework.http.client.JdkClientHttpRequestFactory(httpClient);
+        JdkClientHttpRequestFactory factory =
+                new JdkClientHttpRequestFactory(httpClient);
         factory.setReadTimeout(timeout);
         return factory;
     }
 
-    public void deliver(OutboxMessage message) throws Exception {
-        String body = auditPayload(message.payload());
+    public void deliver(OutboxMessage message) {
+        String body;
+        try {
+            body = auditPayload(message.payload());
+        } catch (JsonProcessingException ex) {
+            throw new EventDeliveryException("审计事件信封解析失败：eventId=" + message.id(), ex);
+        }
         if (restClient == null) {
             log.info("[audit] 本地日志适配器投递审计事件 eventId={} tenant={} payload={}",
                     message.id(), message.tenantId(), body);
@@ -63,9 +73,13 @@ public class AuditEventDispatcher {
                 .toBodilessEntity();
     }
 
-    String auditPayload(String envelopeJson) throws Exception {
+    String auditPayload(String envelopeJson) throws JsonProcessingException {
         JsonNode root = objectMapper.readTree(envelopeJson);
         JsonNode payload = root.path("payload");
-        return objectMapper.writeValueAsString(payload.isMissingNode() ? root : payload);
+        try {
+            return objectMapper.writeValueAsString(payload.isMissingNode() ? root : payload);
+        } catch (JsonProcessingException ex) {
+            throw new EventDeliveryException("审计事件信封序列化失败", ex);
+        }
     }
 }

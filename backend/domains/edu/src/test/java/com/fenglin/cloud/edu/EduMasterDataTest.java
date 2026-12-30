@@ -10,10 +10,10 @@ import org.springframework.test.web.servlet.MvcResult;
 import static com.fenglin.cloud.edu.EduTestSupport.as;
 import static com.fenglin.cloud.edu.EduTestSupport.errorCode;
 import static com.fenglin.cloud.edu.EduTestSupport.postOk;
+import static com.fenglin.cloud.edu.EduTestSupport.readField;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static com.fenglin.cloud.edu.EduTestSupport.readField;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 

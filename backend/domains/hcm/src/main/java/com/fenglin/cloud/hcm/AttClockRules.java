@@ -6,6 +6,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.temporal.ChronoUnit;
 
 /**
  * 打卡判定规则：结合班次上下班时间、休息、弹性与迟到/早退宽限计算迟到与早退分钟数。
@@ -92,7 +93,7 @@ final class AttClockRules {
 
     private static int minutesFrom(LocalDate workDate, LocalDateTime value) {
         int minutes = minuteOfDay(value.toLocalTime());
-        long days = java.time.temporal.ChronoUnit.DAYS.between(workDate, value.toLocalDate());
+        long days = ChronoUnit.DAYS.between(workDate, value.toLocalDate());
         return minutes + (int) days * 24 * 60;
     }
 

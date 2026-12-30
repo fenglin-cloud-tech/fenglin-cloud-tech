@@ -1,13 +1,15 @@
 package com.fenglin.cloud.tenant.customization;
 
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
-import org.springframework.stereotype.Repository;
-
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Repository;
 
 /**
  * 租户套件自定义仓储（tenant_suite_customization + history）。
@@ -186,8 +188,8 @@ public class CustomizationRepository {
                 instant(rs, "created_at"));
     }
 
-    private static Instant instant(java.sql.ResultSet rs, String column)
-            throws java.sql.SQLException {
+    private static Instant instant(ResultSet rs, String column)
+            throws SQLException {
         Timestamp value = rs.getTimestamp(column);
         return value == null ? null : value.toInstant();
     }

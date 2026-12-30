@@ -1,5 +1,10 @@
 package com.fenglin.cloud.tenant.customization;
 
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -16,11 +21,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.util.List;
-import java.util.Map;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -302,8 +303,8 @@ class TenantCustomizationLifecycleTest {
         return MAPPER.readTree(result.getResponse().getContentAsByteArray()).path("data");
     }
 
-    private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder admin(
-            org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder builder) {
+    private static MockHttpServletRequestBuilder admin(
+            MockHttpServletRequestBuilder builder) {
         return builder.header("X-FL-User", "u_platform")
                 .header("X-FL-User-Name", "平台管理员")
                 .header("X-FL-Roles", "PLATFORM_ADMIN")

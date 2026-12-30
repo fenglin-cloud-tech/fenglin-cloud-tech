@@ -1,8 +1,12 @@
 package com.fenglin.cloud.tenant.suite;
 
+import java.net.http.HttpClient;
+import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fenglin.cloud.common.serviceauth.ServiceAuthInterceptor;
-import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -10,11 +14,9 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
-import java.net.http.HttpClient;
-import java.time.Duration;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.serviceauth.ServiceAuthInterceptor;
+import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
 
 /**
  * 下游内部接口客户端：工作台 {@code /api/internal/workbench/**} 与
@@ -134,9 +136,9 @@ public class HttpSuiteIntegrationGateway implements SuiteIntegrationGateway {
                         + response.path("code").asText());
             }
             return response.path("data");
-        } catch (com.fenglin.cloud.common.api.ApiException ex) {
+        } catch (ApiException ex) {
             throw ex;
-        } catch (Exception ex) {
+        } catch (RuntimeException ex) {
             log.warn("调用下游内部接口失败：{}，原因={}", path, ex.getMessage());
             throw SuiteErrors.downstreamUnavailable("下游依赖不可用：" + path);
         }

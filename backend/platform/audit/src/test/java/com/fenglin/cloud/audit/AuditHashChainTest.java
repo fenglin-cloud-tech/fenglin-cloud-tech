@@ -1,5 +1,10 @@
 package com.fenglin.cloud.audit;
 
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.Map;
+
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -7,10 +12,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -76,7 +77,7 @@ class AuditHashChainTest {
                 .andExpect(jsonPath("$.data[0].valid").value(false))
                 .andExpect(jsonPath("$.data[0].brokenId").value("evt_chain_2"))
                 .andExpect(jsonPath("$.data[0].reason").value(
-                        org.hamcrest.Matchers.containsString("记录哈希不匹配")));
+                        Matchers.containsString("记录哈希不匹配")));
 
         assertFalse(((String) row("evt_chain_2").get("record_hash")).isBlank());
     }

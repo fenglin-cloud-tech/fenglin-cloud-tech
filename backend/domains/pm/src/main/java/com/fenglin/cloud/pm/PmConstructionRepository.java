@@ -1,12 +1,13 @@
 package com.fenglin.cloud.pm;
 
-import org.springframework.jdbc.core.RowMapper;
-
 import java.math.BigDecimal;
 import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.time.LocalDate;
+
+import org.springframework.jdbc.core.RowMapper;
 
 /**
  * 施工进度计量行模型与结果集映射：字段与 V5__construction_progress.sql 一一对应。
@@ -20,25 +21,25 @@ final class PmConstructionRepository {
     record BoqRow(String id, String projectId, String wbsId, String itemCode, String name,
                   String unit, BigDecimal contractQuantity, BigDecimal unitPrice, BigDecimal amount,
                   BigDecimal changeQuantity, BigDecimal measuredQuantity, String status,
-                  String remark, String createdBy, java.sql.Timestamp createdAt,
-                  java.sql.Timestamp updatedAt) {
+                  String remark, String createdBy, Timestamp createdAt,
+                  Timestamp updatedAt) {
     }
 
     record WbsProgressRow(String id, String projectId, String wbsId, String wbsCode,
                           String wbsName, String period, BigDecimal reportedPercent,
                           BigDecimal cumulativePercent, String description, String status,
                           String reporterId, String reporterName, String approver,
-                          java.sql.Timestamp submittedAt, java.sql.Timestamp approvedAt,
-                          String rejectReason, java.sql.Timestamp createdAt,
-                          java.sql.Timestamp updatedAt) {
+                          Timestamp submittedAt, Timestamp approvedAt,
+                          String rejectReason, Timestamp createdAt,
+                          Timestamp updatedAt) {
     }
 
     record VisualProgressRow(String id, String projectId, String period, String milestoneId,
                              String nodeName, BigDecimal plannedPercent, BigDecimal actualPercent,
                              String description, String status, String reporterId,
                              String reporterName, String confirmedBy,
-                             java.sql.Timestamp confirmedAt, java.sql.Timestamp createdAt,
-                             java.sql.Timestamp updatedAt) {
+                             Timestamp confirmedAt, Timestamp createdAt,
+                             Timestamp updatedAt) {
     }
 
     record ChangeOrderRow(String id, String projectId, String changeNo, String changeType,
@@ -46,8 +47,8 @@ final class PmConstructionRepository {
                           BigDecimal quantityDelta, BigDecimal amount,
                           BigDecimal measuredQuantity, String status, String requesterId,
                           String requesterName, String approver,
-                          java.sql.Timestamp decidedAt, String decisionNote,
-                          java.sql.Timestamp createdAt, java.sql.Timestamp updatedAt) {
+                          Timestamp decidedAt, String decisionNote,
+                          Timestamp createdAt, Timestamp updatedAt) {
     }
 
     record MeasurementSheetRow(String id, String projectId, String projectNo, String contractId,
@@ -55,10 +56,10 @@ final class PmConstructionRepository {
                                BigDecimal boqAmount, BigDecimal changeAmount,
                                BigDecimal grossAmount, BigDecimal retentionRate,
                                BigDecimal retentionAmount, BigDecimal payableAmount, String status,
-                               String submittedBy, java.sql.Timestamp submittedAt,
-                               String approvedBy, java.sql.Timestamp approvedAt,
+                               String submittedBy, Timestamp submittedAt,
+                               String approvedBy, Timestamp approvedAt,
                                String rejectReason, String remark, String createdBy,
-                               java.sql.Timestamp createdAt, java.sql.Timestamp updatedAt) {
+                               Timestamp createdAt, Timestamp updatedAt) {
     }
 
     record MeasurementLineRow(String id, String sheetId, String projectId, String boqItemId,
@@ -73,7 +74,7 @@ final class PmConstructionRepository {
                           BigDecimal contractAmount, BigDecimal retentionRate,
                           BigDecimal measuredAmount, BigDecimal settledAmount, LocalDate signedOn,
                           String status, String remark, String createdBy,
-                          java.sql.Timestamp createdAt, java.sql.Timestamp updatedAt) {
+                          Timestamp createdAt, Timestamp updatedAt) {
     }
 
     record SubcontractMeasurementRow(String id, String projectId, String subcontractId,
@@ -81,8 +82,8 @@ final class PmConstructionRepository {
                                      BigDecimal amount, BigDecimal retentionAmount,
                                      BigDecimal payableAmount, String status, LocalDate measuredOn,
                                      String remark, String createdBy,
-                                     java.sql.Timestamp createdAt,
-                                     java.sql.Timestamp updatedAt) {
+                                     Timestamp createdAt,
+                                     Timestamp updatedAt) {
     }
 
     record SubcontractSettlementRow(String id, String projectId, String subcontractId,
@@ -90,9 +91,9 @@ final class PmConstructionRepository {
                                     BigDecimal deductionAmount, BigDecimal retentionRate,
                                     BigDecimal retentionAmount, BigDecimal payableAmount,
                                     String status, String confirmedBy,
-                                    java.sql.Timestamp confirmedAt, String remark,
-                                    String createdBy, java.sql.Timestamp createdAt,
-                                    java.sql.Timestamp updatedAt) {
+                                    Timestamp confirmedAt, String remark,
+                                    String createdBy, Timestamp createdAt,
+                                    Timestamp updatedAt) {
     }
 
     static final RowMapper<BoqRow> BOQ_MAPPER = (rs, i) -> new BoqRow(

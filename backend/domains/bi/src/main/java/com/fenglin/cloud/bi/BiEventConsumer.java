@@ -1,18 +1,20 @@
 package com.fenglin.cloud.bi;
 
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.eventbus.EventEnvelope;
-import com.fenglin.cloud.eventbus.IdempotentEventHandler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.eventbus.EventEnvelope;
+import com.fenglin.cloud.eventbus.IdempotentEventHandler;
 
 /**
  * 数据域事件消费：把指标口径变更投影到指标目录读模型。
@@ -41,7 +43,7 @@ public class BiEventConsumer {
         EventEnvelope envelope;
         try {
             envelope = objectMapper.readValue(body, EventEnvelope.class);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw ApiException.badRequest("事件信封解析失败");
         }
         String tenantId = TenantContext.requireTenantId();

@@ -1,13 +1,6 @@
 package com.fenglin.cloud.tenant.isolation;
 
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.tenant.isolation.IsolationDtos.CreateMigrationRequest;
-import com.fenglin.cloud.tenant.isolation.IsolationDtos.CutoverRequest;
-import com.fenglin.cloud.tenant.isolation.IsolationDtos.MigrationDetailView;
-import com.fenglin.cloud.tenant.isolation.IsolationDtos.MigrationList;
-import com.fenglin.cloud.tenant.isolation.IsolationDtos.MigrationView;
-import com.fenglin.cloud.tenant.isolation.IsolationDtos.RollbackRequest;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,9 +11,19 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.tenant.isolation.IsolationDtos.CreateMigrationRequest;
+import com.fenglin.cloud.tenant.isolation.IsolationDtos.CutoverRequest;
+import com.fenglin.cloud.tenant.isolation.IsolationDtos.MigrationDetailView;
+import com.fenglin.cloud.tenant.isolation.IsolationDtos.MigrationList;
+import com.fenglin.cloud.tenant.isolation.IsolationDtos.MigrationView;
+import com.fenglin.cloud.tenant.isolation.IsolationDtos.RollbackRequest;
+
 /**
  * 隔离迁移编排（契约 Migration 标签）。
  */
+@Tag(name = "租户 · Migration")
 @RestController
 public class MigrationController {
 

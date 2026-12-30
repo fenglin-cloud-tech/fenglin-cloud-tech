@@ -1,10 +1,18 @@
 package com.fenglin.cloud.audit;
 
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.audit.AuditEvent;
-import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.common.tenant.TenantContext;
+import java.nio.charset.StandardCharsets;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -16,14 +24,16 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.nio.charset.StandardCharsets;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.audit.AuditEvent;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.common.tenant.TenantContext;
 
+/**
+ * audit 对外接口控制器，路径与参数遵循 ecosystem/contracts/openapi 契约。
+ */
+@Tag(name = "审计 · Audit")
 @RestController
 public class AuditController {
 
@@ -172,9 +182,9 @@ public class AuditController {
     public ApiResponse<List<AuditAnchorService.AnchorRow>> runAnchor(
             @RequestParam(required = false) String date,
             @RequestParam(defaultValue = "manual") String trigger) {
-        java.time.LocalDate anchorDate = date == null || date.isBlank()
-                ? java.time.LocalDate.now(java.time.ZoneOffset.UTC)
-                : java.time.LocalDate.parse(date.trim());
+        LocalDate anchorDate = date == null || date.isBlank()
+                ? LocalDate.now(ZoneOffset.UTC)
+                : LocalDate.parse(date.trim());
         return ApiResponse.ok(anchorService.anchor(anchorDate,
                 TenantContext.userId() == null ? trigger : TenantContext.userId()));
     }
@@ -263,7 +273,7 @@ public class AuditController {
         return '"' + sanitized.replace("\"", "\"\"") + '"';
     }
 
-    private static AuditRow map(java.sql.ResultSet rs) throws java.sql.SQLException {
+    private static AuditRow map(ResultSet rs) throws SQLException {
         Timestamp ts = rs.getTimestamp("occurred_at");
         return new AuditRow(rs.getString("id"), rs.getString("tenant_id"),
                 rs.getString("actor_name"), rs.getString("client_id"), rs.getString("action"),

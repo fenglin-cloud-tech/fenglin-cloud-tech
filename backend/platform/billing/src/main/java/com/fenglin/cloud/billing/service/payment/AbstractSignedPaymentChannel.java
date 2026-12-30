@@ -1,23 +1,33 @@
 package com.fenglin.cloud.billing.service.payment;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.billing.BillingProperties;
-import com.fenglin.cloud.billing.service.BillingErrors;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.security.InvalidKeyException;
+import java.security.KeyFactory;
 import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.PublicKey;
+import java.security.Signature;
+import java.security.SignatureException;
+import java.security.spec.InvalidKeySpecException;
+import java.security.spec.X509EncodedKeySpec;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Map;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.fenglin.cloud.billing.BillingProperties;
+import com.fenglin.cloud.billing.service.BillingErrors;
 
 /**
  * 渠道公共实现：沙箱 HMAC-SHA256 验签（时间窗 + 常量时间比较），
@@ -102,7 +112,7 @@ public abstract class AbstractSignedPaymentChannel implements PaymentChannel {
         JsonNode node;
         try {
             node = objectMapper.readTree(body == null ? "{}" : body);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw BillingErrors.invalid("回调报文格式非法");
         }
         String callbackId = node.path("callbackId").asText("");
@@ -134,7 +144,7 @@ public abstract class AbstractSignedPaymentChannel implements PaymentChannel {
                     "HmacSHA256"));
             return HexFormat.of().formatHex(mac.doFinal(
                     (timestamp + "." + body).getBytes(StandardCharsets.UTF_8)));
-        } catch (Exception ex) {
+        } catch (InvalidKeyException | NoSuchAlgorithmException ex) {
             throw BillingErrors.gatewayUnavailable("回调签名计算失败");
         }
     }
@@ -152,14 +162,14 @@ public abstract class AbstractSignedPaymentChannel implements PaymentChannel {
                     .replace("-----BEGIN PUBLIC KEY-----", "")
                     .replace("-----END PUBLIC KEY-----", "")
                     .replaceAll("\\s", "");
-            java.security.PublicKey key = java.security.KeyFactory.getInstance("RSA")
-                    .generatePublic(new java.security.spec.X509EncodedKeySpec(
+            PublicKey key = KeyFactory.getInstance("RSA")
+                    .generatePublic(new X509EncodedKeySpec(
                             Base64.getDecoder().decode(pem)));
-            java.security.Signature verifier = java.security.Signature.getInstance("SHA256withRSA");
+            Signature verifier = Signature.getInstance("SHA256withRSA");
             verifier.initVerify(key);
             verifier.update(body.getBytes(StandardCharsets.UTF_8));
             return verifier.verify(Base64.getDecoder().decode(signature));
-        } catch (Exception ex) {
+        } catch (InvalidKeyException | InvalidKeySpecException | NoSuchAlgorithmException | SignatureException ex) {
             log.warn("{} 渠道生产证书验签失败：{}", code(), ex.getMessage());
             return false;
         }

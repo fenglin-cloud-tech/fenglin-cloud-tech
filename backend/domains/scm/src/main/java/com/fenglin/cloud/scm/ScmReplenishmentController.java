@@ -1,5 +1,17 @@
 package com.fenglin.cloud.scm;
 
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.scm.ScmDtos.ScmActionRequest;
@@ -18,21 +30,12 @@ import com.fenglin.cloud.scm.ScmReplenishmentDtos.SafetyStockPolicyRequest;
 import com.fenglin.cloud.scm.ScmReplenishmentDtos.ShortageAlert;
 import com.fenglin.cloud.scm.ScmReplenishmentDtos.ShortageScanRequest;
 import com.fenglin.cloud.scm.ScmReplenishmentDtos.ShortageScanResult;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * 需求计划与补货（SCM-05）对外接口，契约见 ecosystem/contracts/openapi/scm.yaml。
  * 权限点：scm:replenish:read/write/run。
  */
+@Tag(name = "供应链 · ScmReplenishment")
 @RestController
 @RequestMapping("/api/scm")
 public class ScmReplenishmentController {

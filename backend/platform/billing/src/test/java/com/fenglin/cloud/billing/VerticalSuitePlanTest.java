@@ -1,5 +1,8 @@
 package com.fenglin.cloud.billing;
 
+import java.util.Collections;
+import java.util.List;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,8 +12,6 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -140,7 +141,7 @@ class VerticalSuitePlanTest {
     }
 
     private String placeholders() {
-        return String.join(",", java.util.Collections.nCopies(VERTICAL_UNITS.size(), "?"));
+        return String.join(",", Collections.nCopies(VERTICAL_UNITS.size(), "?"));
     }
 
     private int count(String sql, Object... args) {

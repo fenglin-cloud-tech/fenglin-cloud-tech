@@ -1,8 +1,9 @@
 package com.fenglin.cloud.ai;
 
-import com.fenglin.cloud.common.config.EnableFlCommon;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+import com.fenglin.cloud.common.config.EnableFlCommon;
 
 /**
  * 丰麟云数据·智能预测与 AI 应用（FL-DAI-04）服务入口。

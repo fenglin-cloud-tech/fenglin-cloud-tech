@@ -1,5 +1,9 @@
 package com.fenglin.cloud.hcm;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.Map;
+
 import com.fenglin.cloud.hcm.HcmDtos.Contract;
 import com.fenglin.cloud.hcm.HcmDtos.Department;
 import com.fenglin.cloud.hcm.HcmDtos.Employee;
@@ -8,10 +12,6 @@ import com.fenglin.cloud.hcm.HcmDtos.IamAccount;
 import com.fenglin.cloud.hcm.HcmDtos.Position;
 import com.fenglin.cloud.hcm.HcmDtos.Ref;
 import com.fenglin.cloud.hcm.HcmDtos.TimelineEntry;
-
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.util.Map;
 
 /**
  * 行记录到接口出参的统一映射，保证 OpenAPI 契约字段稳定。

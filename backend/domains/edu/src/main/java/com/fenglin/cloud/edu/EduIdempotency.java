@@ -1,15 +1,17 @@
 package com.fenglin.cloud.edu;
 
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.function.Supplier;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.common.api.ApiException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.util.function.Supplier;
+import com.fenglin.cloud.common.api.ApiException;
 
 /**
  * 写接口幂等（Idempotency-Key）：同租户同 scope 下同键同请求回放首次响应，
@@ -45,7 +47,7 @@ class EduIdempotency {
             if (existing.get()[1] != null) {
                 try {
                     return objectMapper.readValue(existing.get()[1], responseType);
-                } catch (Exception ignored) {
+                } catch (JsonProcessingException ignored) {
                     // 响应快照不可解析时按同一业务规则重算（类型变更的极少场景）
                 }
             }
@@ -69,7 +71,7 @@ class EduIdempotency {
         }
         try {
             return objectMapper.writeValueAsString(value);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw new IllegalStateException("幂等请求序列化失败", ex);
         }
     }

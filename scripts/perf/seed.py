@@ -35,7 +35,7 @@ from pathlib import Path
 PGHOST = os.environ.get('FL_DB_HOST', '127.0.0.1')
 PGPORT = os.environ.get('FL_DB_PORT', '5432')
 PGUSER = os.environ.get('FL_DB_USER', 'fenglin')
-PGPASSWORD = os.environ.get('FL_DB_PASSWORD', 'FlPerf#2026pg')
+PGPASSWORD = os.environ['FL_DB_PASSWORD']  # 必须由环境变量注入，禁止硬编码口令
 TENANT = 'tnt_demo'
 SECOND_TENANT = 'tnt_second'
 

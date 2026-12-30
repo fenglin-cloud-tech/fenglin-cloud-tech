@@ -2,6 +2,7 @@ package com.fenglin.cloud.billing.api;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -270,7 +271,7 @@ public final class BillingDtos {
         return instant == null ? null : instant.toString();
     }
 
-    public static String iso(java.sql.Timestamp timestamp) {
+    public static String iso(Timestamp timestamp) {
         return timestamp == null ? null : timestamp.toInstant().toString();
     }
 

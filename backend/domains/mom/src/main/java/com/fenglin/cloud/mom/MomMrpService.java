@@ -1,5 +1,28 @@
 package com.fenglin.cloud.mom;
 
+import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.Date;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.springframework.dao.ConcurrencyFailureException;
+import org.springframework.dao.DataAccessException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -18,24 +41,6 @@ import com.fenglin.cloud.mom.MomRepository.MpsRow;
 import com.fenglin.cloud.mom.MomRepository.MrpDemandRow;
 import com.fenglin.cloud.mom.MomRepository.MrpRunRow;
 import com.fenglin.cloud.mom.MomRepository.PlannedOrderRow;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.sql.Date;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * MOM-01 MRP：按 BOM 逐层展开毛需求，扣减库存与在途得到净需求，生成计划订单。
@@ -79,10 +84,10 @@ public class MomMrpService {
 
     /** 方言判定：`SET LOCAL lock_timeout` 等语句只在 PostgreSQL 下执行（H2 单测不认）。 */
     private static boolean isPostgres(JdbcTemplate jdbc) {
-        try (java.sql.Connection connection = jdbc.getDataSource().getConnection()) {
+        try (Connection connection = jdbc.getDataSource().getConnection()) {
             return connection.getMetaData().getDatabaseProductName().toLowerCase()
                     .contains("postgresql");
-        } catch (Exception ex) {
+        } catch (SQLException ex) {
             return false;
         }
     }
@@ -162,9 +167,9 @@ public class MomMrpService {
             jdbc.queryForObject("""
                     SELECT tenant_id FROM mom_mrp_run_lock WHERE tenant_id = ? FOR UPDATE
                     """, String.class, tenantId);
-        } catch (org.springframework.dao.ConcurrencyFailureException ex) {
+        } catch (ConcurrencyFailureException ex) {
             throw MomSupport.conflict("同租户 MRP 正在执行，请稍后重试");
-        } catch (org.springframework.dao.DataAccessException ex) {
+        } catch (DataAccessException ex) {
             if (isLockTimeout(ex)) {
                 throw MomSupport.conflict("同租户 MRP 正在执行，请稍后重试");
             }
@@ -428,7 +433,8 @@ public class MomMrpService {
         }
     }
 
-    private Map<String, BomRow> releasedBoms(String tenantId) {        List<BomRow> rows = jdbc.query("SELECT * FROM mom_bom WHERE tenant_id = ?"
+    private Map<String, BomRow> releasedBoms(String tenantId) {
+        List<BomRow> rows = jdbc.query("SELECT * FROM mom_bom WHERE tenant_id = ?"
                 + " AND status = 'RELEASED' ORDER BY version", MomRepository.BOM_MAPPER, tenantId);
         Map<String, BomRow> map = new HashMap<>();
         rows.forEach(row -> map.put(row.materialId(), row));

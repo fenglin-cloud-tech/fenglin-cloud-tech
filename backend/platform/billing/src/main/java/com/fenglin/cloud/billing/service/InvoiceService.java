@@ -1,13 +1,5 @@
 package com.fenglin.cloud.billing.service;
 
-import com.fenglin.cloud.billing.api.BillingDtos;
-import com.fenglin.cloud.billing.repository.BillingDocumentRepository;
-import com.fenglin.cloud.billing.repository.BillingDocumentRepository.BillRow;
-import com.fenglin.cloud.billing.repository.BillingDocumentRepository.InvoiceRow;
-import com.fenglin.cloud.billing.service.tax.TaxInvoiceGateway;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
@@ -17,6 +9,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.fenglin.cloud.billing.api.BillingDtos;
+import com.fenglin.cloud.billing.repository.BillingDocumentRepository;
+import com.fenglin.cloud.billing.repository.BillingDocumentRepository.BillRow;
+import com.fenglin.cloud.billing.repository.BillingDocumentRepository.InvoiceRow;
+import com.fenglin.cloud.billing.service.tax.TaxInvoiceGateway;
 
 /**
  * 订阅发票（平台向租户开具的订阅费发票，与 FIN 域应收发票无关）：

@@ -1,12 +1,13 @@
 package com.fenglin.cloud.integration.instance;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import org.springframework.stereotype.Component;
+
 import com.fenglin.cloud.common.crypto.KmsProvider;
 import com.fenglin.cloud.integration.support.Hashing;
 import com.fenglin.cloud.integration.support.Json;
-import org.springframework.stereotype.Component;
-
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 /**
  * 凭据信封加密与指纹（设计 02 §4.2）：

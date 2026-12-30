@@ -1,5 +1,7 @@
 package com.fenglin.cloud.eam;
 
+import java.nio.charset.StandardCharsets;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -8,6 +10,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import static com.fenglin.cloud.eam.EamTestSupport.as;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -144,12 +147,12 @@ class EamInventoryTest {
         throw new AssertionError("盘点任务缺少资产：" + assetId);
     }
 
-    private JsonNode read(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
+    private JsonNode read(MockHttpServletRequestBuilder
                                   builder) throws Exception {
         return read(builder, null);
     }
 
-    private JsonNode read(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
+    private JsonNode read(MockHttpServletRequestBuilder
                                   builder, String body) throws Exception {
         var request = as(builder, "tnt_demo", "u_eam", "TENANT_ADMIN",
                 EamTestSupport.ALL_PERMISSIONS);
@@ -157,7 +160,7 @@ class EamInventoryTest {
             request.contentType(MediaType.APPLICATION_JSON).content(body);
         }
         String response = mockMvc.perform(request).andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         return MAPPER.readTree(response).path("data");
     }
 }

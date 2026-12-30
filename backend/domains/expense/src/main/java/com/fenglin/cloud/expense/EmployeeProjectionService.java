@@ -1,14 +1,18 @@
 package com.fenglin.cloud.expense;
 
-import com.fenglin.cloud.common.api.ApiException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.fenglin.cloud.common.api.ApiException;
 
 /**
  * 费用域 HCM 员工投影：只保存报销审批需要的组织字段（部门、成本中心、直属上级、在职状态），
@@ -67,7 +71,7 @@ public class EmployeeProjectionService {
                     projection.iamUserId(), projection.departmentId(), projection.departmentName(),
                     projection.costCenter(), projection.managerId(), projection.managerName(),
                     projection.status() == null ? "ACTIVE" : projection.status(), sourceEventId, now);
-        } catch (org.springframework.dao.DuplicateKeyException ex) {
+        } catch (DuplicateKeyException ex) {
             // 并发首次写入：另一事务已插入，回退为覆盖更新。
             upsert(projection, sourceEventId);
         }
@@ -116,7 +120,7 @@ public class EmployeeProjectionService {
         return count;
     }
 
-    private Projection map(java.sql.ResultSet rs) throws java.sql.SQLException {
+    private Projection map(ResultSet rs) throws SQLException {
         return new Projection(rs.getString("tenant_id"), rs.getString("employee_id"),
                 rs.getString("employee_no"), rs.getString("name"), rs.getString("iam_user_id"),
                 rs.getString("department_id"), rs.getString("department_name"),

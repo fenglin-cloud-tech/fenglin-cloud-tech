@@ -1,11 +1,11 @@
 package com.fenglin.cloud.tenant.suite;
 
+import java.sql.Timestamp;
+import java.time.Instant;
+
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.sql.Timestamp;
-import java.time.Instant;
 
 /**
  * 套件定义表写入：启动加载时把 YAML 内容镜像为平台级定义记录。

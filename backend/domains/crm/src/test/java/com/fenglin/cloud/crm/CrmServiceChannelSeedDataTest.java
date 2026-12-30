@@ -1,5 +1,7 @@
 package com.fenglin.cloud.crm;
 
+import java.math.BigDecimal;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -13,7 +15,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * 渠道订单与渠道库存上报。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:crm_service_channel_seed;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:crm_service_channel_seed;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url="
 })
 class CrmServiceChannelSeedDataTest {
@@ -91,9 +94,9 @@ class CrmServiceChannelSeedDataTest {
         assertEquals(1, count("SELECT COUNT(*) FROM crm_channel_order"
                 + " WHERE tenant_id = 'tnt_demo' AND status = 'CANCELLED'"));
 
-        assertEquals(0, new java.math.BigDecimal("8000.00").compareTo(
+        assertEquals(0, new BigDecimal("8000.00").compareTo(
                 jdbc.queryForObject("SELECT rebate_amount FROM crm_channel_rebate_settlement"
-                        + " WHERE id = 'rs_second_001'", java.math.BigDecimal.class)));
+                        + " WHERE id = 'rs_second_001'", BigDecimal.class)));
     }
 
     private int count(String sql) {

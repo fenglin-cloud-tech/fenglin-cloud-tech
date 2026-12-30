@@ -1,5 +1,17 @@
 package com.fenglin.cloud.oac;
 
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.oac.OacDtos.AnnouncementCategory;
@@ -33,22 +45,13 @@ import com.fenglin.cloud.oac.OacDtos.TaskDetail;
 import com.fenglin.cloud.oac.OacDtos.TaskPage;
 import com.fenglin.cloud.oac.OacDtos.TaskRequest;
 import com.fenglin.cloud.oac.OacDtos.WithdrawRequest;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * 丰麟云协同·协同办公对外接口，契约见 ecosystem/contracts/openapi/oac.yaml。
  * 权限点：oac:read / oac:announcement:write / oac:document:write / oac:meeting:write /
  * oac:task:write。
  */
+@Tag(name = "协同办公 · Oac")
 @RestController
 @RequestMapping("/api/oac")
 public class OacController {

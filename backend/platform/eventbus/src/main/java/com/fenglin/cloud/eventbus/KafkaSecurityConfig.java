@@ -1,9 +1,9 @@
 package com.fenglin.cloud.eventbus;
 
-import org.springframework.core.env.Environment;
-
 import java.util.LinkedHashMap;
 import java.util.Map;
+
+import org.springframework.core.env.Environment;
 
 /**
  * Kafka 安全参数解析：把环境变量映射为 Kafka 客户端配置。
@@ -12,7 +12,8 @@ import java.util.Map;
  * <pre>
  * FL_KAFKA_SECURITY_PROTOCOL=SASL_SSL
  * FL_KAFKA_SASL_MECHANISM=SCRAM-SHA-512
- * FL_KAFKA_SASL_JAAS_CONFIG=org.apache.kafka.common.security.scram.ScramLoginModule required username="fl-events" password="***";
+ * FL_KAFKA_SASL_JAAS_CONFIG=org.apache.kafka.common.security.scram.ScramLoginModule
+ *   required username="fl-events" password="***";
  * FL_KAFKA_SSL_TRUSTSTORE_LOCATION=/etc/fl/kafka/truststore.jks
  * FL_KAFKA_SSL_TRUSTSTORE_PASSWORD=***
  * FL_KAFKA_SSL_ENDPOINT_IDENTIFICATION_ALGORITHM=https

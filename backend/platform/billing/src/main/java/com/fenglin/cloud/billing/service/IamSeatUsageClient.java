@@ -1,13 +1,14 @@
 package com.fenglin.cloud.billing.service;
 
-import com.fenglin.cloud.billing.BillingProperties;
+import java.util.Map;
+import java.util.Optional;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
-import java.util.Map;
-import java.util.Optional;
+import com.fenglin.cloud.billing.BillingProperties;
 
 /**
  * IAM 席位用量客户端：billing 每日快照读取 activeSeats/limit/version；不可用时只告警，不阻断账单。

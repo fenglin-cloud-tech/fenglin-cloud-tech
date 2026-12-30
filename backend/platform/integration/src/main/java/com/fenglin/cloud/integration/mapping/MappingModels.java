@@ -1,10 +1,10 @@
 package com.fenglin.cloud.integration.mapping;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 /**
  * 字段映射领域模型（设计 02 §5.1，contracts Mapping / MappingRule）。

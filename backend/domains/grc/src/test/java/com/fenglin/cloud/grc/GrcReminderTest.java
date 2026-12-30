@@ -1,5 +1,8 @@
 package com.fenglin.cloud.grc;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Set;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -41,7 +44,7 @@ class GrcReminderTest {
         JsonNode expiring = read(get("/api/grc/contracts?expiringInDays=30"), null);
         assertEquals(3, expiring.path("total").asInt(), "3 份合同将在 30 天内到期");
         for (JsonNode item : expiring.path("items")) {
-            assertTrue(java.util.Set.of("ctr_demo_005", "ctr_demo_006", "ctr_demo_007")
+            assertTrue(Set.of("ctr_demo_005", "ctr_demo_006", "ctr_demo_007")
                     .contains(item.path("id").asText()));
         }
 
@@ -121,7 +124,7 @@ class GrcReminderTest {
             request.contentType(MediaType.APPLICATION_JSON).content(body);
         }
         String response = mockMvc.perform(request).andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         return MAPPER.readTree(response).path("data");
     }
 }

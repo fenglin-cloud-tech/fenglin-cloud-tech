@@ -22,8 +22,9 @@ export SPRING_PROFILES_ACTIVE="${SPRING_PROFILES_ACTIVE:-postgres}"
 export FL_DB_HOST="${FL_DB_HOST:-127.0.0.1}"
 export FL_DB_PORT="${FL_DB_PORT:-5432}"
 export FL_DB_USER="${FL_DB_USER:-fenglin}"
-# 口令需满足安全基线（≥12 字符且不得命中历史默认值/演示值），旧演示口令已被 SecretPolicy 拒绝。
-export FL_DB_PASSWORD="${FL_DB_PASSWORD:-FlPerf#2026pg}"
+# 口令必须由环境变量/密钥管理注入（禁止硬编码）；需满足安全基线（≥12 字符且不得命中历史默认值/演示值）。
+: "${FL_DB_PASSWORD:?请先注入 FL_DB_PASSWORD（压测库口令），禁止写入脚本或提交仓库}"
+export FL_DB_PASSWORD
 export FL_RLS_ENABLED="${FL_RLS_ENABLED:-true}"
 export FL_EVENTS_TRANSPORT="${FL_EVENTS_TRANSPORT:-http}"
 

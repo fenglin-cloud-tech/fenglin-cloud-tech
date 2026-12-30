@@ -1,9 +1,9 @@
 package com.fenglin.cloud.integration.sync;
 
-import com.fenglin.cloud.integration.sync.SyncRunRepository.Counters;
-
 import java.time.Instant;
 import java.util.Map;
+
+import com.fenglin.cloud.integration.sync.SyncRunRepository.Counters;
 
 /**
  * 同步 API DTO（contracts/connector.openapi.yaml Sync）。

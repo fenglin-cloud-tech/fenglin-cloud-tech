@@ -1,5 +1,15 @@
 package com.fenglin.cloud.oac;
 
+import java.sql.Date;
+import java.sql.Timestamp;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.oac.OacAdminDtos.AdminPage;
 import com.fenglin.cloud.oac.OacAdminDtos.CheckOutRequest;
@@ -9,15 +19,6 @@ import com.fenglin.cloud.oac.OacAdminDtos.DormRoom;
 import com.fenglin.cloud.oac.OacAdminDtos.DormRoomRequest;
 import com.fenglin.cloud.oac.OacAdminRepository.DormAssignmentRow;
 import com.fenglin.cloud.oac.OacAdminRepository.DormRoomRow;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.sql.Date;
-import java.sql.Timestamp;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * 行政宿舍：宿舍房间容量管理、员工入住分配与退宿，占用数随分配状态同步。

@@ -1,18 +1,21 @@
 package com.fenglin.cloud.pm;
 
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.tenant.TenantContext;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.tenant.TenantContext;
 
 /** 项目内部接口：供费用等业务域校验项目状态与编码，不经过用户端网关。 */
+@Tag(name = "项目管理 · PmInternal")
 @RestController
 @RequestMapping("/api/internal/pm")
 public class PmInternalController {

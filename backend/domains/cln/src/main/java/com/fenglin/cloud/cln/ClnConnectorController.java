@@ -1,5 +1,12 @@
 package com.fenglin.cloud.cln;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.cln.ClnDtos.HisPatientRequest;
 import com.fenglin.cloud.cln.ClnDtos.LisResultAck;
 import com.fenglin.cloud.cln.ClnDtos.LisResultRequest;
@@ -9,11 +16,6 @@ import com.fenglin.cloud.cln.ClnDtos.PacsStudyRequest;
 import com.fenglin.cloud.cln.ClnDtos.PatientView;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
 
 /**
  * LIS/PACS/HIS 连接器回调（/api/cln）。
@@ -21,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
  * <p>平台只登记申请与结果索引，检查检验主数据与影像归第三方系统；同一标本结果号/检查 UID 幂等，
  * 重复推送返回首次结果（duplicated=true），不重复写库、不重复投递事件。</p>
  */
+@Tag(name = "连锁医疗 · ClnConnector")
 @RestController
 @RequestMapping("/api/cln")
 public class ClnConnectorController {

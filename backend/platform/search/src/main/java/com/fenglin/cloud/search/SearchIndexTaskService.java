@@ -1,14 +1,5 @@
 package com.fenglin.cloud.search;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -16,6 +7,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.eventbus.DomainEventPublisher;
 
 /**
  * 索引任务：全量重建走「新版本物理索引 + 别名原子切换」，查询无感知；同一范围禁止并发任务。
@@ -150,7 +152,7 @@ public class SearchIndexTaskService {
             eventPublisher.publish("fl.search.index.task.finished.v1",
                     "fl.search.index.task.finished.v1", payload);
         } catch (RuntimeException ex) {
-            log.debug("索引任务完成事件发送失败（不影响任务结果）：{}", ex.toString());
+            log.debug("索引任务完成事件发送失败（不影响任务结果）", ex);
         }
     }
 
@@ -183,7 +185,7 @@ public class SearchIndexTaskService {
             var node = objectMapper.readTree(json);
             return new SearchDtos.Progress(node.path("total").asInt(0), node.path("done").asInt(0),
                     node.path("failed").asInt(0), node.path("percent").asDouble(0));
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             return new SearchDtos.Progress(0, 0, 0, 0);
         }
     }
@@ -200,7 +202,7 @@ public class SearchIndexTaskService {
     private String toJson(Map<String, Object> value) {
         try {
             return objectMapper.writeValueAsString(value);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             return "{}";
         }
     }

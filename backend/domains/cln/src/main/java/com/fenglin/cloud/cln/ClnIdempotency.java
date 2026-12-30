@@ -1,13 +1,17 @@
 package com.fenglin.cloud.cln;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Component;
-
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.function.Supplier;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
+
+import com.fenglin.cloud.common.api.ApiException;
 
 /**
  * 写接口幂等（Idempotency-Key）：同租户同 scope 下同键同请求回放首次响应，
@@ -37,14 +41,14 @@ class ClnIdempotency {
                 tenantId, scope, key).stream().findFirst();
         if (existing.isPresent()) {
             if (!existing.get()[0].equals(requestHash)) {
-                throw new com.fenglin.cloud.common.api.ApiException("FL100409",
+                throw new ApiException("FL100409",
                         "幂等键冲突：同一 Idempotency-Key 对应不同请求内容",
-                        org.springframework.http.HttpStatus.CONFLICT);
+                        HttpStatus.CONFLICT);
             }
             if (existing.get()[1] != null) {
                 try {
                     return objectMapper.readValue(existing.get()[1], responseType);
-                } catch (Exception ignored) {
+                } catch (JsonProcessingException ignored) {
                     // 响应快照不可解析时按首次请求重放业务（极少数类型变更场景）
                 }
             }
@@ -72,7 +76,7 @@ class ClnIdempotency {
         }
         try {
             return objectMapper.writeValueAsString(value);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw new IllegalStateException("幂等请求序列化失败", ex);
         }
     }

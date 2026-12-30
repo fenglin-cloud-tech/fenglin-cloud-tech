@@ -1,5 +1,15 @@
 package com.fenglin.cloud.crm;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.crm.CrmDtos.CrmActionRequest;
@@ -12,19 +22,12 @@ import com.fenglin.cloud.crm.CrmOrderDtos.PaymentRequest;
 import com.fenglin.cloud.crm.CrmOrderDtos.ReceiveRequest;
 import com.fenglin.cloud.crm.CrmOrderDtos.ReturnRequest;
 import com.fenglin.cloud.crm.CrmOrderDtos.ShipRequest;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 订单与履约对外接口，契约见 ecosystem/contracts/openapi/crm.yaml。
  * 权限点：crm:order:read/write/confirm/ship。
  */
+@Tag(name = "客户关系 · CrmOrder")
 @RestController
 @RequestMapping("/api/crm")
 public class CrmOrderController {

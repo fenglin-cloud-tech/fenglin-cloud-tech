@@ -1,7 +1,8 @@
 package com.fenglin.cloud.workbench;
 
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.security.RequirePermission;
+import java.util.Map;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -9,15 +10,16 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Map;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
 
 /**
  * 消息中心接口：详情（打开即已读）、归档、订阅偏好与内部投递。
  * 列表/单条已读/全部已读由历史 WorkbenchController 承载并委托 MessageCenterService。
  */
+@Tag(name = "统一工作台 · WorkbenchMessage")
 @RestController
 @RequestMapping("/api/workbench/messages")
 public class WorkbenchMessageController {

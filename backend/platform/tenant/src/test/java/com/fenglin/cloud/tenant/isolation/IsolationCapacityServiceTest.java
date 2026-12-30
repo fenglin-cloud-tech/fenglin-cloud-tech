@@ -1,8 +1,11 @@
 package com.fenglin.cloud.tenant.isolation;
 
+import java.time.Instant;
+
+import org.junit.jupiter.api.Test;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.tenant.isolation.IsolationRepository.TenantRow;
-import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -61,7 +64,7 @@ class IsolationCapacityServiceTest {
     void routeBudgetCannotExceedTenantConcurrencyLimit() {
         IsolationRepository.RouteRow route = new IsolationRepository.RouteRow("r1", "t1", 1,
                 "pg-cluster-a", "fl_tenant", "t_x", 0, "", 11, "ACTIVE", "", "cn-east-1", 1,
-                java.time.Instant.now());
+                Instant.now());
 
         assertThatThrownBy(() -> service.assertConnectionBudget(route))
                 .isInstanceOf(ApiException.class)

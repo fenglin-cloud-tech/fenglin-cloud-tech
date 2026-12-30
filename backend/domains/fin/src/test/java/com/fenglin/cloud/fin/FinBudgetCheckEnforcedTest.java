@@ -1,5 +1,6 @@
 package com.fenglin.cloud.fin;
 
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -19,7 +20,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 预算检查强控开关：开启后预算不足直接返回 422，可用时返回 enforced=true。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:fin_budget_enforced;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:fin_budget_enforced;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url=",
         "fl.fin.budget.check-enabled=true"
 })
@@ -37,7 +39,7 @@ class FinBudgetCheckEnforcedTest {
                                 null, "2026-01", 8000)))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.code").value("FL100422"))
-                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("预算不足")));
+                .andExpect(jsonPath("$.message").value(Matchers.containsString("预算不足")));
     }
 
     @Test

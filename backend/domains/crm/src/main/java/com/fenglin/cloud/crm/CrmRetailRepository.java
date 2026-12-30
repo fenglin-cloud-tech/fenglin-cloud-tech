@@ -1,13 +1,13 @@
 package com.fenglin.cloud.crm;
 
-import org.springframework.jdbc.core.RowMapper;
-
 import java.math.BigDecimal;
 import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.LocalDate;
+
+import org.springframework.jdbc.core.RowMapper;
 
 /**
  * 零售 P0 持久化行模型与结果集映射：字段与 V9__retail_pos.sql 一一对应。

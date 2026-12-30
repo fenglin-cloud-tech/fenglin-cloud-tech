@@ -1,14 +1,16 @@
 package com.fenglin.cloud.suite.bundle;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.suite.SuiteFactoryProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
+import com.fenglin.cloud.suite.SuiteFactoryProperties;
 
 /**
  * 套件目录投影同步（设计 01 §2.1 P1 双写阶段 / §7.2 事件消费的过渡实现）。
@@ -52,7 +54,7 @@ public class TenantProjectionNotifier {
                     .body(MAPPER.writeValueAsString(body))
                     .retrieve()
                     .toBodilessEntity();
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             log.warn("套件目录投影同步失败（将由事件补偿）：{}-{}，原因={}",
                     row.suiteCode(), row.version(), ex.getMessage());
         }
@@ -61,7 +63,7 @@ public class TenantProjectionNotifier {
     private static Object parse(String json) {
         try {
             return MAPPER.readTree(json);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             return null;
         }
     }

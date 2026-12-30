@@ -1,5 +1,25 @@
 package com.fenglin.cloud.cln;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Date;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.cln.ClnRows.ChargeLineRow;
 import com.fenglin.cloud.cln.ClnRows.ChargeRow;
 import com.fenglin.cloud.cln.ClnRows.SettlementRow;
@@ -30,22 +50,6 @@ import com.fenglin.cloud.cln.FinDtos.SettlementSegmentView;
 import com.fenglin.cloud.cln.FinDtos.SettlementView;
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 医保结算（FIN-V01b）：目录映射、本地试算、结算单、撤销冲正、申报、回款对账与 DRG 预演。
@@ -114,7 +118,7 @@ public class InsuranceService {
         String region = ClnSupport.requireText(request.regionCode(), "参保地");
         String policyVersion = ClnSupport.requireText(request.policyVersion(), "政策版本");
         String catalogType = ClnSupport.enumValue(request.catalogType(),
-                java.util.Set.of("DRUG", "TREATMENT", "MATERIAL"), "目录类型", null);
+                Set.of("DRUG", "TREATMENT", "MATERIAL"), "目录类型", null);
         String insuranceCode = ClnSupport.requireText(request.insuranceCode(), "医保编码");
         String grade = ClnSupport.enumValue(request.reimburseGrade(), ClnSupport.INSURANCE_GRADES,
                 "报销等级", null);
@@ -134,9 +138,9 @@ public class InsuranceService {
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?)
                     """, catalogId, tenantId, region, policyVersion, catalogType, insuranceCode,
                     ClnSupport.trimToNull(request.itemCode()), grade, selfPayRatio,
-                    request.limitAmount(), java.sql.Date.valueOf(effectiveFrom),
+                    request.limitAmount(), Date.valueOf(effectiveFrom),
                     request.effectiveTo() == null ? null
-                            : java.sql.Date.valueOf(ClnSupport.date(request.effectiveTo(),
+                            : Date.valueOf(ClnSupport.date(request.effectiveTo(),
                             "失效日期", null)), ClnSupport.now());
         } catch (DuplicateKeyException ex) {
             throw new ApiException("FL240214", "同一参保地/政策版本下医保编码已存在",
@@ -461,8 +465,8 @@ public class InsuranceService {
                     """, (rs, i) -> Map.<String, Object>of("id", rs.getString("id"),
                     "amount", rs.getBigDecimal("total_amount"),
                     "fund", rs.getBigDecimal("fund_amount")),
-                    tenantId, region, java.sql.Date.valueOf(periodStart),
-                    java.sql.Date.valueOf(periodEnd)));
+                    tenantId, region, Date.valueOf(periodStart),
+                    Date.valueOf(periodEnd)));
         }
         if (settlements.isEmpty()) {
             throw ClnErrors.claimAmountMismatch("申报周期内无可申报的已确认结算单");
@@ -482,8 +486,8 @@ public class InsuranceService {
                     platform_batch_no, submitted_at, accepted_at, reject_reason, idempotency_key,
                     revision, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'DRAFT', NULL, NULL, NULL, NULL, NULL, 0, ?, ?)
-                """, claimId, tenantId, claimNo, java.sql.Date.valueOf(periodStart),
-                java.sql.Date.valueOf(periodEnd), region, settlements.size(), total, fund, now, now);
+                """, claimId, tenantId, claimNo, Date.valueOf(periodStart),
+                Date.valueOf(periodEnd), region, settlements.size(), total, fund, now, now);
         for (Map<String, Object> settlement : settlements) {
             jdbc.update("""
                     INSERT INTO fin_med_claim_line (id, tenant_id, claim_id, settlement_id, amount,
@@ -608,7 +612,7 @@ public class InsuranceService {
                     received_date, bank_reference, unallocated_amount, status, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'RECEIVED', ?)
                 """, receiptId, tenantId, receiptNo, claimId, amount,
-                java.sql.Date.valueOf(receivedDate), ClnSupport.trimToNull(request.bankReference()),
+                Date.valueOf(receivedDate), ClnSupport.trimToNull(request.bankReference()),
                 unallocated, now);
         boolean fullyPaid = amount.compareTo(claimFund) >= 0;
         if (fullyPaid) {
@@ -687,7 +691,7 @@ public class InsuranceService {
             return mapDiffRow(row);
         }
         String resolution = ClnSupport.enumValue(request == null ? null : request.resolution(),
-                java.util.Set.of("RESOLVED", "WRITTEN_OFF"), "处理方式", null);
+                Set.of("RESOLVED", "WRITTEN_OFF"), "处理方式", null);
         String reason = ClnSupport.requireText(request == null ? null : request.reason(), "处理说明");
         String voucherRef = ClnSupport.trimToNull(request.voucherRef());
         if ("WRITTEN_OFF".equals(resolution) && voucherRef == null) {
@@ -718,7 +722,7 @@ public class InsuranceService {
                   AND (effective_to IS NULL OR effective_to >= ?)
                 ORDER BY effective_from DESC
                 """, tenantId, ClnSupport.defaultIfBlank(regionCode, "110100"),
-                java.sql.Date.valueOf(ClnSupport.today()));
+                Date.valueOf(ClnSupport.today()));
         if (groups.isEmpty()) {
             return new DrgSimulationView(visitId, false, null, null, null, null, total,
                     null, "NOT_AVAILABLE");
@@ -883,8 +887,8 @@ public class InsuranceService {
                 ClnSupport.iso(row.settledAt()), row.voidReason(), row.revision(), lines);
     }
 
-    private InsuranceCatalogView mapCatalog(java.sql.ResultSet rs, int index)
-            throws java.sql.SQLException {
+    private InsuranceCatalogView mapCatalog(ResultSet rs, int index)
+            throws SQLException {
         return new InsuranceCatalogView(rs.getString("id"), rs.getString("region_code"),
                 rs.getString("policy_version"), rs.getString("catalog_type"),
                 rs.getString("insurance_code"), rs.getString("item_code"),
@@ -906,7 +910,7 @@ public class InsuranceService {
         return view;
     }
 
-    private ReconDiffView mapDiff(java.sql.ResultSet rs, int index) throws java.sql.SQLException {
+    private ReconDiffView mapDiff(ResultSet rs, int index) throws SQLException {
         return new ReconDiffView(rs.getString("id"), rs.getString("claim_id"),
                 rs.getString("settlement_id"), rs.getString("diff_type"),
                 rs.getBigDecimal("diff_amount"), rs.getString("reason"), rs.getString("status"),

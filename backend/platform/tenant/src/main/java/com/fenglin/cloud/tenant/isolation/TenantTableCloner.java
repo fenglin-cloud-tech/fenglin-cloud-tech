@@ -1,14 +1,10 @@
 package com.fenglin.cloud.tenant.isolation;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
-
-import javax.sql.DataSource;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.sql.Connection;
+import java.sql.DatabaseMetaData;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
@@ -25,6 +21,11 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
+import javax.sql.DataSource;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 
 /**
  * L0 → L1/L2 逻辑克隆与校验（设计 04 §5.3 CLONE_CDC / DUMP_RESTORE）。
@@ -220,7 +221,7 @@ public class TenantTableCloner {
                 }
                 columns.add(new ColumnDef(rs.getString("COLUMN_NAME"), rs.getString("TYPE_NAME"),
                         rs.getInt("COLUMN_SIZE"), rs.getInt("DECIMAL_DIGITS"),
-                        rs.getInt("NULLABLE") == java.sql.DatabaseMetaData.columnNoNulls));
+                        rs.getInt("NULLABLE") == DatabaseMetaData.columnNoNulls));
             }
         } catch (SQLException ex) {
             throw new IllegalStateException("读取源表结构失败：" + table, ex);

@@ -1,5 +1,27 @@
 package com.fenglin.cloud.edu;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Date;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.Period;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.edu.AdmissionDtos.AdmissionExamRequest;
 import com.fenglin.cloud.edu.AdmissionDtos.ApplicationRequest;
 import com.fenglin.cloud.edu.AdmissionDtos.Attachment;
@@ -13,22 +35,6 @@ import com.fenglin.cloud.edu.AdmissionDtos.PlanRequest;
 import com.fenglin.cloud.edu.AdmissionDtos.ReviewRequest;
 import com.fenglin.cloud.edu.StudentDtos.StudentRequest;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
-
-import java.math.BigDecimal;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.Period;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 招生与录取（EDU-V03）：招生计划、报名与审核、入学考试、录取通知、缴费确认、报到注册、招生漏斗。
@@ -115,7 +121,7 @@ public class AdmissionService {
                     majorCode, majorName, level, planCount, feeItemId, deposit,
                     EduSupport.ts(start), EduSupport.ts(end), examRequired,
                     request.minScore() == null ? null : request.minScore().setScale(2,
-                            java.math.RoundingMode.HALF_UP),
+                            RoundingMode.HALF_UP),
                     EduSupport.trimToNull(request.remark()), EduSupport.operatorId(), now, now);
         } catch (DuplicateKeyException ex) {
             throw EduErrors.admissionParam("同学年同校区同批次同专业同层次计划已存在");
@@ -359,7 +365,7 @@ public class AdmissionService {
                     """, applicationId, tenantId, applicationNo, planId,
                     EduRows.str(plan, "campus_id"), EduRows.str(plan, "department_id"),
                     applicantName, crypto.encrypt(idCard), idCardHash, gender,
-                    java.sql.Date.valueOf(birthDate), crypto.encrypt(phone),
+                    Date.valueOf(birthDate), crypto.encrypt(phone),
                     crypto.blindIndex(phone), crypto.encrypt(guardianName),
                     crypto.encrypt(guardianPhone), channel, crmLeadId, firstChoice, secondChoice,
                     attachments, now, EduSupport.trimToNull(request.remark()),
@@ -452,7 +458,7 @@ public class AdmissionService {
             throw EduErrors.applicationInvalid("审核请求体不能为空");
         }
         String result = EduSupport.enumValue(request.result(),
-                java.util.Set.of("APPROVED", "RETURNED", "REJECTED"), "result", null);
+                Set.of("APPROVED", "RETURNED", "REJECTED"), "result", null);
         String toStatus;
         Timestamp deadline = null;
         if ("APPROVED".equals(result)) {
@@ -594,7 +600,7 @@ public class AdmissionService {
                         created_at, updated_at)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 'PLANNED', 0, ?, ?, ?)
                     """, examId, tenantId, examNo, planId, campusId, examType,
-                    java.sql.Date.valueOf(examDate), startTime, endTime,
+                    Date.valueOf(examDate), startTime, endTime,
                     EduSupport.trimToNull(request.venueRoomId()), venueText, capacity,
                     EduSupport.jsonList(request.invigilatorIds()), EduSupport.operatorId(),
                     EduSupport.now(), EduSupport.now());
@@ -672,7 +678,7 @@ public class AdmissionService {
                         tenantId, applicationId, deadline, deposit));
                 succeeded.add(offer);
                 planId = String.valueOf(offer.get("planId"));
-            } catch (com.fenglin.cloud.common.api.ApiException ex) {
+            } catch (ApiException ex) {
                 Map<String, Object> failure = new LinkedHashMap<>();
                 failure.put("applicationId", applicationId);
                 failure.put("code", ex.getCode());
@@ -933,7 +939,7 @@ public class AdmissionService {
                             "ADMISSION", null));
             studentId = String.valueOf(student.get("studentId"));
             studentNo = String.valueOf(student.get("studentNo"));
-        } catch (com.fenglin.cloud.common.api.ApiException ex) {
+        } catch (ApiException ex) {
             throw ex;
         } catch (RuntimeException ex) {
             throw EduErrors.admissionDependency("学籍服务不可用，报到单保持待报到：" + ex.getMessage());
@@ -1067,7 +1073,7 @@ public class AdmissionService {
         result.put("enrolled", enrolled);
         result.put("conversionRate", applied == 0 ? BigDecimal.ZERO
                 : BigDecimal.valueOf(enrolled).divide(BigDecimal.valueOf(applied), 4,
-                        java.math.RoundingMode.HALF_UP));
+                        RoundingMode.HALF_UP));
         result.put("byChannel", EduRows.query(jdbc, """
                         SELECT a.channel, COUNT(*) AS applied,
                             SUM(CASE WHEN a.status IN ('CONFIRMED','CHECKED_IN') THEN 1 ELSE 0 END)
@@ -1465,7 +1471,7 @@ public class AdmissionService {
         if (value.signum() < 0 || value.compareTo(BigDecimal.valueOf(1000)) > 0) {
             throw EduErrors.applicationInvalid(field + " 取值范围为 0-1000");
         }
-        return value.setScale(2, java.math.RoundingMode.HALF_UP);
+        return value.setScale(2, RoundingMode.HALF_UP);
     }
 
     private int resolveVersion(Integer bodyVersion, Integer ifMatch, int current) {
@@ -1493,7 +1499,7 @@ public class AdmissionService {
             return;
         }
         where.append(" AND ").append(column).append(" IN (")
-                .append(String.join(",", java.util.Collections.nCopies(campuses.size(), "?")))
+                .append(String.join(",", Collections.nCopies(campuses.size(), "?")))
                 .append(")");
         args.addAll(campuses);
     }

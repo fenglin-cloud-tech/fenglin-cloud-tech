@@ -1,23 +1,5 @@
 package com.fenglin.cloud.tenant.suite;
 
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.audit.AuditClient;
-import com.fenglin.cloud.common.audit.AuditEvent;
-import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import com.fenglin.cloud.tenant.suite.SuiteDefinition.Unit;
-import com.fenglin.cloud.tenant.suite.SuiteDtos.EntitlementView;
-import com.fenglin.cloud.tenant.suite.SuiteDtos.InstallRequest;
-import com.fenglin.cloud.tenant.suite.SuiteDtos.InstallResult;
-import com.fenglin.cloud.tenant.suite.SuiteDtos.InstallView;
-import com.fenglin.cloud.tenant.suite.SuiteDtos.StepView;
-import com.fenglin.cloud.tenant.suite.SuiteDtos.UpgradeRequest;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.support.TransactionTemplate;
-
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -26,8 +8,29 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import com.fenglin.cloud.common.audit.AuditClient;
+import com.fenglin.cloud.common.audit.AuditEvent;
+import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.tenant.customization.SuiteCatalogProjectionRepository;
+import com.fenglin.cloud.tenant.suite.SuiteDefinition.Unit;
+import com.fenglin.cloud.tenant.suite.SuiteDtos.EntitlementView;
+import com.fenglin.cloud.tenant.suite.SuiteDtos.InstallRequest;
+import com.fenglin.cloud.tenant.suite.SuiteDtos.InstallResult;
+import com.fenglin.cloud.tenant.suite.SuiteDtos.InstallView;
+import com.fenglin.cloud.tenant.suite.SuiteDtos.StepView;
+import com.fenglin.cloud.tenant.suite.SuiteDtos.UpgradeRequest;
 
 /**
  * 行业套件安装编排：安装、卸载、升级、重试与权益重算。
@@ -62,7 +65,7 @@ public class SuiteInstallService {
             Set.of("HCM", "FIN", "SCM", "EAM", "BI", "OAC", "CRM", "MOM", "PAY", "AI");
 
     private final SuiteCatalog catalog;
-    private final com.fenglin.cloud.tenant.customization.SuiteCatalogProjectionRepository projectionRepository;
+    private final SuiteCatalogProjectionRepository projectionRepository;
     private final SuiteInstallRepository installRepository;
     private final TenantStateRepository tenantState;
     private final IdempotencyRepository idempotency;
@@ -75,7 +78,7 @@ public class SuiteInstallService {
     private final Duration lockTtl;
 
     public SuiteInstallService(SuiteCatalog catalog,
-                               com.fenglin.cloud.tenant.customization.SuiteCatalogProjectionRepository projectionRepository,
+                               SuiteCatalogProjectionRepository projectionRepository,
                                SuiteInstallRepository installRepository,
                                TenantStateRepository tenantState,
                                IdempotencyRepository idempotency,
@@ -145,7 +148,7 @@ public class SuiteInstallService {
                 installRepository.insertSteps(row.installId(), INSTALL_STEPS);
                 return view(row);
             });
-        } catch (org.springframework.dao.DuplicateKeyException ex) {
+        } catch (DuplicateKeyException ex) {
             InstallView raced = findIdempotentInstall(tenantId, definition, key, requestHash);
             if (raced != null) {
                 return raced;
@@ -212,7 +215,7 @@ public class SuiteInstallService {
                             SuiteJson.canonical(outcome.payload()), null);
                     installRepository.updateInstall(installId, SuiteInstallRepository.INSTALLING,
                             step, null, null, install.revision());
-                } catch (Exception ex) {
+                } catch (RuntimeException ex) {
                     failInstall(install, step, ex);
                     return;
                 }
@@ -521,7 +524,7 @@ public class SuiteInstallService {
                             SuiteJson.canonical(outcome.payload()), null);
                     installRepository.updateInstall(installId, SuiteInstallRepository.UPGRADING,
                             step, null, null, install.revision());
-                } catch (Exception ex) {
+                } catch (RuntimeException ex) {
                     String message = ex.getMessage() == null ? ex.getClass().getSimpleName()
                             : ex.getMessage();
                     installRepository.finishStep(installId, step,
@@ -722,7 +725,7 @@ public class SuiteInstallService {
                     installRepository.updateInstall(installId,
                             SuiteInstallRepository.UNINSTALLING, step, null, null,
                             install.revision());
-                } catch (Exception ex) {
+                } catch (RuntimeException ex) {
                     String message = ex.getMessage() == null ? ex.getClass().getSimpleName()
                             : ex.getMessage();
                     installRepository.finishStep(installId, step,
@@ -809,13 +812,13 @@ public class SuiteInstallService {
                 try {
                     gateway.disableApps(tenantId, install.suiteCode(), definition.appIds(),
                             "开通失败补偿", installId + ":abort");
-                } catch (Exception ex) {
+                } catch (RuntimeException ex) {
                     note.append("；停用应用失败：").append(ex.getMessage());
                 }
             }
             try {
                 gateway.disableRoles(tenantId, install.suiteCode(), installId + ":abort-roles");
-            } catch (Exception ex) {
+            } catch (RuntimeException ex) {
                 note.append("；停用角色失败：").append(ex.getMessage());
             }
             installRepository.disableSuiteUnits(tenantId, install.suiteCode(), "provisioning-rollback");
@@ -1130,7 +1133,7 @@ public class SuiteInstallService {
 
     private static List<String> stringList(Object value) {
         if (value instanceof List<?> list) {
-            return list.stream().filter(java.util.Objects::nonNull)
+            return list.stream().filter(Objects::nonNull)
                     .map(String::valueOf).toList();
         }
         return List.of();

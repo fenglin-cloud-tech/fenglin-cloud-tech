@@ -1,13 +1,9 @@
 package com.fenglin.cloud.fin;
 
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.fin.FinArapDtos.ArInvoice;
-import com.fenglin.cloud.fin.FinArapDtos.ArReceipt;
-import com.fenglin.cloud.fin.FinCrossDomainDtos.BudgetCommitRequest;
-import com.fenglin.cloud.fin.FinCrossDomainDtos.BudgetCommitResult;
-import com.fenglin.cloud.fin.FinCrossDomainDtos.BudgetReleaseRequest;
-import com.fenglin.cloud.fin.FinCrossDomainDtos.OrderInvoiceRequest;
-import com.fenglin.cloud.fin.FinCrossDomainDtos.OrderReceiptRequest;
+import java.util.List;
+import java.util.Map;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -16,13 +12,20 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-import java.util.Map;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.fin.FinArapDtos.ArInvoice;
+import com.fenglin.cloud.fin.FinArapDtos.ArReceipt;
+import com.fenglin.cloud.fin.FinCrossDomainDtos.BudgetCommitRequest;
+import com.fenglin.cloud.fin.FinCrossDomainDtos.BudgetCommitResult;
+import com.fenglin.cloud.fin.FinCrossDomainDtos.BudgetReleaseRequest;
+import com.fenglin.cloud.fin.FinCrossDomainDtos.OrderInvoiceRequest;
+import com.fenglin.cloud.fin.FinCrossDomainDtos.OrderReceiptRequest;
 
 /**
  * 财务内部接口：仅服务间调用，不经过用户端网关。
  * 覆盖 CRM 订单开票/收款、预算占用/释放与应收计划查询。
  */
+@Tag(name = "财务 · FinInternal")
 @RestController
 @RequestMapping("/api/internal/fin")
 public class FinInternalController {

@@ -1,19 +1,5 @@
 package com.fenglin.cloud.bi;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.bi.BiDtos.Dataset;
-import com.fenglin.cloud.bi.BiDtos.DatasetField;
-import com.fenglin.cloud.bi.BiDtos.QueryColumn;
-import com.fenglin.cloud.bi.BiDtos.QueryFilter;
-import com.fenglin.cloud.bi.BiDtos.QueryMeasure;
-import com.fenglin.cloud.bi.BiDtos.QueryResult;
-import com.fenglin.cloud.bi.BiDtos.QuerySort;
-import com.fenglin.cloud.bi.BiDtos.QuerySpec;
-import com.fenglin.cloud.common.api.ApiException;
-import org.springframework.stereotype.Component;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
@@ -23,6 +9,22 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.stereotype.Component;
+
+import com.fenglin.cloud.bi.BiDtos.Dataset;
+import com.fenglin.cloud.bi.BiDtos.DatasetField;
+import com.fenglin.cloud.bi.BiDtos.QueryColumn;
+import com.fenglin.cloud.bi.BiDtos.QueryFilter;
+import com.fenglin.cloud.bi.BiDtos.QueryMeasure;
+import com.fenglin.cloud.bi.BiDtos.QueryResult;
+import com.fenglin.cloud.bi.BiDtos.QuerySort;
+import com.fenglin.cloud.bi.BiDtos.QuerySpec;
+import com.fenglin.cloud.common.api.ApiException;
 
 /**
  * 自助分析查询引擎：在分析快照行（JSON）上完成维度分组、度量聚合、筛选、排序与合计。
@@ -48,7 +50,7 @@ public class BiQueryEngine {
         for (String json : rowJson) {
             try {
                 rows.add(objectMapper.readValue(json, ROW_TYPE));
-            } catch (Exception ex) {
+            } catch (JsonProcessingException ex) {
                 throw new IllegalStateException("分析快照行解析失败", ex);
             }
         }

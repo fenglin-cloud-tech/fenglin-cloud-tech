@@ -1,18 +1,8 @@
 package com.fenglin.cloud.scm;
 
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.tenant.TenantContext;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.sql.Date;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -26,6 +16,21 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
+
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.tenant.TenantContext;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -498,8 +503,8 @@ class ScmTmsMvpTest {
                         .contentType(MediaType.APPLICATION_JSON).content(broken)))
                 .andExpect(status().isBadRequest()).andReturn();
         String body = new String(result.getResponse().getContentAsByteArray(),
-                java.nio.charset.StandardCharsets.UTF_8);
-        org.junit.jupiter.api.Assertions.assertTrue(body.contains("ISO-8601"), body);
+                StandardCharsets.UTF_8);
+        Assertions.assertTrue(body.contains("ISO-8601"), body);
     }
 
     @Test
@@ -518,8 +523,8 @@ class ScmTmsMvpTest {
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', NULL, CURRENT_TIMESTAMP,
                         CURRENT_TIMESTAMP)
                 """, "drv_lic_" + suffix, TENANT, "DRV-LIC-" + suffix, "资质司机", "13800009999",
-                "310101198501011234", "A2", "A2", java.sql.Date.valueOf("2029-12-31"),
-                java.sql.Date.valueOf("2027-12-31"), null, null);
+                "310101198501011234", "A2", "A2", Date.valueOf("2029-12-31"),
+                Date.valueOf("2027-12-31"), null, null);
         // 班次表单不填准驾资质：缺省从司机主数据带出
         mockMvc.perform(as(post("/api/scm/tms/driver-shifts")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -684,7 +689,7 @@ class ScmTmsMvpTest {
                 .andExpect(jsonPath("$.code").value(code));
     }
 
-    private org.springframework.test.web.servlet.ResultActions assign(String dispatchId,
+    private ResultActions assign(String dispatchId,
                                                                        String vehicleId,
                                                                        String driverId,
                                                                        int version)
@@ -732,7 +737,7 @@ class ScmTmsMvpTest {
                 .andExpect(jsonPath("$.data.status").value("ACTIVE"));
     }
 
-    private org.springframework.test.web.servlet.ResultActions ingestTelemetry(
+    private ResultActions ingestTelemetry(
             String shipmentId, Instant eventTime, BigDecimal lat, BigDecimal lng,
             BigDecimal temperature) throws Exception {
         return mockMvc.perform(as(post("/api/scm/tms/telemetry")

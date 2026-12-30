@@ -1,7 +1,8 @@
 package com.fenglin.cloud.cln;
 
-import com.fenglin.cloud.common.api.ApiException;
 import org.springframework.http.HttpStatus;
+
+import com.fenglin.cloud.common.api.ApiException;
 
 /**
  * 临床域与医疗收费/医保错误码：类别位 1 参数、2 状态、3 并发、4 权限、5 不存在、6 前置、7 依赖。

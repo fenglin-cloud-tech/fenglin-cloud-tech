@@ -15,7 +15,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 跨租户隔离：法务与审计列表只返回当前租户数据，跨租户按 ID 读取返回 404。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:grc_legal_audit_tenant;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:grc_legal_audit_tenant;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url="
 })
 @AutoConfigureMockMvc

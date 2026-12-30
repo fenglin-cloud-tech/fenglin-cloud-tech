@@ -1,10 +1,10 @@
 package com.fenglin.cloud.fin;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
-
 import java.math.BigDecimal;
 import java.time.Instant;
+
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Component;
 
 /**
  * mock 银企直联适配器：按银行报文结构返回固定格式的成功/失败结果，不访问外部网络。
@@ -13,6 +13,9 @@ import java.time.Instant;
 @Component
 @ConditionalOnProperty(name = "fl.fin.treasury.bank-adapter", havingValue = "mock",
         matchIfMissing = true)
+/**
+ * MockBankDirectAdapter：沙箱/本地实现，用于无外部通道时的联调与自动化测试。
+ */
 public class MockBankDirectAdapter implements BankDirectAdapter {
 
     @Override

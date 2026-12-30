@@ -21,7 +21,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * 知识文章闭环：新建草稿 → 升版 → 提交审核 → 发布 → 全文检索，以及驳回后回到草稿与评论。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:oac_knowledge_publish;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:oac_knowledge_publish;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url="
 })
 @AutoConfigureMockMvc

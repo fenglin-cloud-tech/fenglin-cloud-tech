@@ -34,9 +34,13 @@ class BiQueryAggregationTest {
                                 .contentType("application/json")
                                 .content(BiTestSupport.queryBody(
                                         "[\"region\",\"channel\"]",
-                                        "[{\"field\":\"revenue_amount\",\"aggregation\":\"SUM\",\"alias\":\"revenue_sum\"},"
-                                                + "{\"field\":\"order_count\",\"aggregation\":\"SUM\",\"alias\":\"order_sum\"},"
-                                                + "{\"field\":\"product_category\",\"aggregation\":\"COUNT_DISTINCT\",\"alias\":\"category_count\"}]",
+                                        "[{\"field\":\"revenue_amount\","
+                                                + "\"aggregation\":\"SUM\",\"alias\":\"revenue_sum\"},"
+                                                + "{\"field\":\"order_count\","
+                                                + "\"aggregation\":\"SUM\",\"alias\":\"order_sum\"},"
+                                                + "{\"field\":\"product_category\","
+                                                + "\"aggregation\":\"COUNT_DISTINCT\","
+                                                + "\"alias\":\"category_count\"}]",
                                         "[{\"field\":\"period\",\"operator\":\"EQ\",\"values\":[\"2026-11\"]}]",
                                         "[{\"field\":\"revenue_sum\",\"direction\":\"DESC\"}]")),
                         TENANT, USER, "DATA_ANALYST", PERMS))
@@ -60,8 +64,10 @@ class BiQueryAggregationTest {
                                 .contentType("application/json")
                                 .content(BiTestSupport.queryBody("[]",
                                         "[{\"field\":\"revenue_amount\",\"aggregation\":\"SUM\"},"
-                                                + "{\"field\":\"revenue_amount\",\"aggregation\":\"AVG\",\"alias\":\"avg_revenue\"},"
-                                                + "{\"field\":\"order_count\",\"aggregation\":\"COUNT\",\"alias\":\"row_count\"}]",
+                                                + "{\"field\":\"revenue_amount\","
+                                                        + "\"aggregation\":\"AVG\",\"alias\":\"avg_revenue\"},"
+                                                + "{\"field\":\"order_count\","
+                                                        + "\"aggregation\":\"COUNT\",\"alias\":\"row_count\"}]",
                                         "[{\"field\":\"channel\",\"operator\":\"EQ\",\"values\":[\"直销\"]}]",
                                         "[]")),
                         TENANT, USER, "DATA_ANALYST", PERMS))
@@ -78,8 +84,10 @@ class BiQueryAggregationTest {
                                 .contentType("application/json")
                                 .content("""
                                         {"dimensions":["region"],
-                                         "measures":[{"field":"revenue_amount","aggregation":"SUM","alias":"revenue_sum"}],
-                                         "filters":[{"field":"revenue_amount","operator":"BETWEEN","values":["500000","1500000"]}],
+                                         "measures":[{"field":"revenue_amount","aggregation":"SUM",
+                                           "alias":"revenue_sum"}],
+                                         "filters":[{"field":"revenue_amount","operator":"BETWEEN",
+                                           "values":["500000","1500000"]}],
                                          "sorts":[{"field":"region","direction":"ASC"}],"limit":1}
                                         """),
                         TENANT, USER, "DATA_ANALYST", PERMS))

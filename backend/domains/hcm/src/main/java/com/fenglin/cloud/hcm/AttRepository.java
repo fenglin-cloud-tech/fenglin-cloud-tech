@@ -1,9 +1,7 @@
 package com.fenglin.cloud.hcm;
 
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
-
 import java.math.BigDecimal;
+import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Time;
@@ -15,6 +13,9 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
 
 /**
  * 考勤与排班数据访问：所有查询显式带 tenant_id，与 PostgreSQL RLS 形成双保险。
@@ -663,12 +664,12 @@ public class AttRepository {
                 instant(rs, "closed_at"), rs.getString("closed_by"));
     }
 
-    private static java.sql.Date sqlDate(LocalDate value) {
-        return value == null ? null : java.sql.Date.valueOf(value);
+    private static Date sqlDate(LocalDate value) {
+        return value == null ? null : Date.valueOf(value);
     }
 
     private static LocalDate localDate(ResultSet rs, String column) throws SQLException {
-        java.sql.Date value = rs.getDate(column);
+        Date value = rs.getDate(column);
         return value == null ? null : value.toLocalDate();
     }
 

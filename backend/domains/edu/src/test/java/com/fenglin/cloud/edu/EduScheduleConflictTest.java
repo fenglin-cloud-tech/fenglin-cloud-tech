@@ -1,14 +1,15 @@
 package com.fenglin.cloud.edu;
 
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 import static com.fenglin.cloud.edu.EduTestSupport.as;
 import static com.fenglin.cloud.edu.EduTestSupport.asAll;
@@ -20,7 +21,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -157,7 +157,7 @@ class EduScheduleConflictTest {
 
         postOk(mockMvc, "/api/edu/academic/schedules/publish",
                 json(Map.of("term", EduTestSupport.currentTerm(),
-                        "classIds", java.util.List.of(classId))));
+                        "classIds", List.of(classId))));
 
         mockMvc.perform(as(get("/api/edu/academic/timetables")
                         .param("term", EduTestSupport.currentTerm())

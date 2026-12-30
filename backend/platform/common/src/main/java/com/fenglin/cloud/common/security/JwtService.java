@@ -1,20 +1,21 @@
 package com.fenglin.cloud.common.security;
 
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
-
-import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Date;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import javax.crypto.SecretKey;
+
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
 
 /**
  * HS256 JWT 签发与校验。
@@ -170,7 +171,7 @@ public class JwtService {
             try {
                 return Jwts.parser().verifyWith(key).build()
                         .parseSignedClaims(token).getPayload();
-            } catch (Exception ex) {
+            } catch (RuntimeException ex) {
                 failure = ex;
             }
         }
@@ -179,7 +180,7 @@ public class JwtService {
                 try {
                     return Jwts.parser().verifyWith(key).build()
                             .parseSignedClaims(token).getPayload();
-                } catch (Exception ex) {
+                } catch (RuntimeException ex) {
                     failure = ex;
                 }
             }
@@ -193,7 +194,7 @@ public class JwtService {
             return null;
         }
         try {
-            String header = new String(java.util.Base64.getUrlDecoder()
+            String header = new String(Base64.getUrlDecoder()
                     .decode(token.substring(0, dot)), StandardCharsets.UTF_8);
             Matcher matcher = KID_PATTERN.matcher(header);
             return matcher.find() ? matcher.group(1) : null;

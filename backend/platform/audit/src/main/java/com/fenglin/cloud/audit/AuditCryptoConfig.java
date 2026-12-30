@@ -1,10 +1,11 @@
 package com.fenglin.cloud.audit;
 
-import com.fenglin.cloud.common.crypto.KmsProvider;
-import com.fenglin.cloud.common.crypto.KmsProviderFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import com.fenglin.cloud.common.crypto.KmsProvider;
+import com.fenglin.cloud.common.crypto.KmsProviderFactory;
 
 /**
  * 审计密码能力装配：哈希算法、锚定签名器与 KMS。

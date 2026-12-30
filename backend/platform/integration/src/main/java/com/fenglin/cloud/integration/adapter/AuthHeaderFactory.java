@@ -1,29 +1,39 @@
 package com.fenglin.cloud.integration.adapter;
 
-import com.fenglin.cloud.integration.adapter.AdapterException.FailureType;
-import com.fenglin.cloud.integration.instance.AuthType;
-import com.fenglin.cloud.integration.support.Hashing;
-import com.fenglin.cloud.integration.support.Json;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.stereotype.Component;
-
+import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.security.InvalidKeyException;
 import java.security.KeyFactory;
+import java.security.NoSuchAlgorithmException;
 import java.security.PrivateKey;
 import java.security.Signature;
+import java.security.SignatureException;
+import java.security.spec.InvalidKeySpecException;
 import java.security.spec.PKCS8EncodedKeySpec;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Component;
+
+import com.fenglin.cloud.integration.adapter.AdapterException.FailureType;
+import com.fenglin.cloud.integration.instance.AuthType;
+import com.fenglin.cloud.integration.support.Hashing;
+import com.fenglin.cloud.integration.support.Json;
 
 /**
  * 认证头构造（设计 02 §4.1，9 种认证方式）。
@@ -176,7 +186,7 @@ public class AuthHeaderFactory {
             signature.initSign(privateKey);
             signature.update((header + "." + payload).getBytes(StandardCharsets.UTF_8));
             return header + "." + payload + "." + base64Url(signature.sign());
-        } catch (Exception ex) {
+        } catch (InvalidKeyException | InvalidKeySpecException | NoSuchAlgorithmException | SignatureException ex) {
             throw new AdapterException(FailureType.AUTH, "JWT 私钥解析或签名失败");
         }
     }
@@ -184,7 +194,7 @@ public class AuthHeaderFactory {
     private TokenResponse requestToken(String tokenUrl, String form) {
         try {
             HttpRequest request = HttpRequest.newBuilder(URI.create(tokenUrl))
-                    .timeout(java.time.Duration.ofSeconds(5))
+                    .timeout(Duration.ofSeconds(5))
                     .header("Content-Type", "application/x-www-form-urlencoded")
                     .POST(HttpRequest.BodyPublishers.ofString(form))
                     .build();
@@ -203,7 +213,10 @@ public class AuthHeaderFactory {
             return new TokenResponse(accessToken, expiresIn);
         } catch (AdapterException ex) {
             throw ex;
-        } catch (Exception ex) {
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new AdapterException(FailureType.TRANSIENT, "OAuth2 取令牌被中断");
+        } catch (IOException ex) {
             throw new AdapterException(FailureType.TRANSIENT, "OAuth2 取令牌网络失败：" + ex.getMessage());
         }
     }
@@ -249,12 +262,12 @@ public class AuthHeaderFactory {
 
     private static String hmacHex(String secret, String canonical) {
         try {
-            javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
-            mac.init(new javax.crypto.spec.SecretKeySpec(
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(
                     secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
-            return java.util.HexFormat.of().formatHex(
+            return HexFormat.of().formatHex(
                     mac.doFinal(canonical.getBytes(StandardCharsets.UTF_8)));
-        } catch (Exception ex) {
+        } catch (InvalidKeyException | NoSuchAlgorithmException ex) {
             throw new AdapterException(FailureType.AUTH, "HMAC 签名失败");
         }
     }

@@ -2,6 +2,7 @@ package com.fenglin.cloud.tenant.suite;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -13,6 +14,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -92,14 +94,14 @@ class SuiteInstallLifecycleTest {
                         + "/suite-installations/" + installId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.result.units").value(
-                        org.hamcrest.Matchers.contains("P0-1", "P1-3")))
+                        Matchers.contains("P0-1", "P1-3")))
                 .andExpect(jsonPath("$.data.result.appIds").value(
-                        org.hamcrest.Matchers.contains("fl-exp", "fl-fin-ar")))
+                        Matchers.contains("fl-exp", "fl-fin-ar")))
                 .andExpect(jsonPath("$.data.result.roles").value(
-                        org.hamcrest.Matchers.hasItem("TEST_AR_CLERK")))
+                        Matchers.hasItem("TEST_AR_CLERK")))
                 .andExpect(jsonPath("$.data.result.masterDataRows").value(4))
                 .andExpect(jsonPath("$.data.steps[?(@.stepCode == 'ACTIVATE')].status").value(
-                        org.hamcrest.Matchers.contains("DONE")));
+                        Matchers.contains("DONE")));
 
         // 相同幂等键 + 相同请求：返回同一 installId，不新建实例
         mockMvc.perform(admin(post("/api/admin/tenants/" + TENANT
@@ -144,7 +146,7 @@ class SuiteInstallLifecycleTest {
         mockMvc.perform(asTenant(get("/api/tenants/current/entitlements"), "workbench:read"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.units").value(
-                        org.hamcrest.Matchers.contains("P0-1", "P1-3")))
+                        Matchers.contains("P0-1", "P1-3")))
                 .andExpect(jsonPath("$.data.features['unit.P0-1.enabled']").value(true))
                 .andExpect(jsonPath("$.data.features['unit.P1-5.enabled']").doesNotExist())
                 .andExpect(jsonPath("$.data.routes['/api/fin']").exists());
@@ -173,12 +175,12 @@ class SuiteInstallLifecycleTest {
                 .andExpect(jsonPath("$.data.status").value("INSTALLED"))
                 .andExpect(jsonPath("$.data.suiteVersion").value("1.1.0"))
                 .andExpect(jsonPath("$.data.result.units").value(
-                        org.hamcrest.Matchers.contains("P0-1", "P1-4")));
+                        Matchers.contains("P0-1", "P1-4")));
 
         mockMvc.perform(asTenant(get("/api/tenants/current/entitlements"), "workbench:read"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.units").value(
-                        org.hamcrest.Matchers.contains("P0-1", "P1-4")))
+                        Matchers.contains("P0-1", "P1-4")))
                 .andExpect(jsonPath("$.data.features['test.expense.autoAudit']").value(true))
                 .andExpect(jsonPath("$.data.features['unit.P0-1.enabled']").value(false));
 
@@ -245,7 +247,7 @@ class SuiteInstallLifecycleTest {
 
     private static org.springframework.test.web.servlet.request
             .MockHttpServletRequestBuilder admin(
-            org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder builder) {
+            MockHttpServletRequestBuilder builder) {
         return builder.header("X-FL-User", "u_admin")
                 .header("X-FL-User-Name", "平台管理员")
                 .header("X-FL-Roles", "PLATFORM_ADMIN");
@@ -253,7 +255,7 @@ class SuiteInstallLifecycleTest {
 
     private static org.springframework.test.web.servlet.request
             .MockHttpServletRequestBuilder asTenant(
-            org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder builder,
+            MockHttpServletRequestBuilder builder,
             String permission) {
         return builder.header("X-FL-User", "u_demo")
                 .header("X-FL-User-Name", "演示用户")

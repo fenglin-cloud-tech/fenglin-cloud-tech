@@ -1,7 +1,7 @@
 package com.fenglin.cloud.iam;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.common.audit.AuditClient;
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -9,6 +9,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+
+import com.fenglin.cloud.common.audit.AuditClient;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -47,7 +49,7 @@ class MfaRequiredIntegrationTest {
                 .andExpect(jsonPath("$.data.mfaToken").isNotEmpty())
                 .andReturn().getResponse().getContentAsString();
 
-        org.assertj.core.api.Assertions.assertThat(
+        Assertions.assertThat(
                 objectMapper.readTree(response).path("data").path("token").isNull()).isTrue();
 
         mockMvc.perform(post("/api/auth/mfa/verify")

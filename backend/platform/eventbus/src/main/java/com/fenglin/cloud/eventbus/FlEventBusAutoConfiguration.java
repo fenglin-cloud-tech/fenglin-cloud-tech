@@ -1,7 +1,8 @@
 package com.fenglin.cloud.eventbus;
 
+import java.time.Duration;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.common.audit.AuditClient;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -10,10 +11,11 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
+import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
-import java.time.Duration;
+import com.fenglin.cloud.common.audit.AuditClient;
 
 /**
  * 事件总线自动装配：引入 fl-eventbus 的服务自动获得 Outbox、中继与审计客户端，
@@ -39,7 +41,7 @@ public class FlEventBusAutoConfiguration {
     @ConditionalOnMissingBean(EventTransport.class)
     @ConditionalOnProperty(name = "fl.events.transport", havingValue = "kafka")
     public KafkaEventTransport kafkaEventTransport(FlEventBusProperties properties,
-                                                   org.springframework.core.env.Environment env) {
+                                                   Environment env) {
         return new KafkaEventTransport(properties.getKafka().getBootstrapServers(),
                 properties.getKafka().getClientId(), properties.getKafka().getTimeoutMillis(),
                 KafkaSecurityConfig.fromEnvironment(env));

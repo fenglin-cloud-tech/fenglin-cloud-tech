@@ -8,6 +8,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import static com.fenglin.cloud.hcm.HcmTestSupport.as;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -180,7 +181,7 @@ class RecruitStateMachineTest {
         }
     }
 
-    private JsonNode perform(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
+    private JsonNode perform(MockHttpServletRequestBuilder
                                      builder) throws Exception {
         String body = mockMvc.perform(as(builder, "tnt_demo", "HR_ADMIN", PERMS))
                 .andExpect(status().isOk())
@@ -188,7 +189,7 @@ class RecruitStateMachineTest {
         return MAPPER.readTree(body);
     }
 
-    private JsonNode read(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
+    private JsonNode read(MockHttpServletRequestBuilder
                                   builder) throws Exception {
         String body = mockMvc.perform(as(builder, "tnt_demo", "HR_ADMIN", PERMS))
                 .andExpect(status().isOk())

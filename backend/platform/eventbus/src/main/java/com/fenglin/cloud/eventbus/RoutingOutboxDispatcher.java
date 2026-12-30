@@ -16,7 +16,7 @@ public class RoutingOutboxDispatcher implements OutboxDispatcher {
     }
 
     @Override
-    public void dispatch(OutboxMessage message) throws Exception {
+    public void dispatch(OutboxMessage message) {
         if (message.topic().startsWith(AUDIT_TOPIC_PREFIX)) {
             auditDispatcher.deliver(message);
             return;

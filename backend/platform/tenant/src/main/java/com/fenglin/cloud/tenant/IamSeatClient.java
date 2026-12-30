@@ -1,13 +1,13 @@
 package com.fenglin.cloud.tenant;
 
+import java.util.Map;
+import java.util.Optional;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
-
-import java.util.Map;
-import java.util.Optional;
 
 /**
  * IAM 席位用量读取：仅供权益快照展示 seatUsed；不可用时不阻断快照。

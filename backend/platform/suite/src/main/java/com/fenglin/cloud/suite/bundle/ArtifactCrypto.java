@@ -1,17 +1,22 @@
 package com.fenglin.cloud.suite.bundle;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fenglin.cloud.common.api.SuiteFactoryErrors;
-import com.fenglin.cloud.common.crypto.SmCrypto;
-import org.springframework.stereotype.Component;
-
 import java.nio.charset.StandardCharsets;
+import java.security.InvalidKeyException;
 import java.security.KeyFactory;
+import java.security.NoSuchAlgorithmException;
 import java.security.Signature;
+import java.security.SignatureException;
+import java.security.spec.InvalidKeySpecException;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.Base64;
 import java.util.Set;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import org.springframework.stereotype.Component;
+
+import com.fenglin.cloud.common.api.SuiteFactoryErrors;
+import com.fenglin.cloud.common.crypto.SmCrypto;
 
 /**
  * 制品签名与验签（设计 01 §3.4）。
@@ -85,7 +90,7 @@ public class ArtifactCrypto {
                             Base64.getDecoder().decode(privateKeyBase64))));
             signature.update(data);
             return Base64.getEncoder().encodeToString(signature.sign());
-        } catch (Exception ex) {
+        } catch (InvalidKeyException | InvalidKeySpecException | NoSuchAlgorithmException | SignatureException ex) {
             throw SuiteFactoryErrors.signatureInvalid("签名失败：" + ex.getMessage());
         }
     }
@@ -105,7 +110,7 @@ public class ArtifactCrypto {
                             Base64.getDecoder().decode(publicKeyBase64))));
             signature.update(data);
             return signature.verify(Base64.getDecoder().decode(signatureBase64));
-        } catch (Exception ex) {
+        } catch (InvalidKeyException | InvalidKeySpecException | NoSuchAlgorithmException | SignatureException ex) {
             return false;
         }
     }

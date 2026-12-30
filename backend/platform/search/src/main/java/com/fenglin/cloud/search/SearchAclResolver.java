@@ -1,15 +1,18 @@
 package com.fenglin.cloud.search;
 
-import com.fenglin.cloud.common.tenant.TenantContext;
-import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.stereotype.Component;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.stream.Collectors;
+
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.stereotype.Component;
+
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
  * 从网关受信头解析四层权限快照。搜索服务不自行实现权限体系：
@@ -52,7 +55,7 @@ public class SearchAclResolver {
     public String requireTenant() {
         String tenantId = TenantContext.tenantId();
         if (tenantId == null || tenantId.isBlank()) {
-            throw com.fenglin.cloud.common.api.ApiException.unauthorized("缺少租户上下文");
+            throw ApiException.unauthorized("缺少租户上下文");
         }
         return tenantId;
     }
@@ -75,6 +78,6 @@ public class SearchAclResolver {
         return Arrays.stream(header.split(","))
                 .map(String::trim)
                 .filter(item -> !item.isEmpty())
-                .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new));
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 }

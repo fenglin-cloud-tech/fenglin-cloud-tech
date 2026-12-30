@@ -1,13 +1,20 @@
 package com.fenglin.cloud.gateway;
 
-import com.fenglin.cloud.common.serviceauth.ServiceAuthProperties;
-import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
-import com.fenglin.cloud.common.security.JwtService;
+import java.util.Arrays;
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
+
+import com.fenglin.cloud.common.security.JwtService;
+import com.fenglin.cloud.common.serviceauth.ServiceAuthProperties;
+/**
+ * gateway 装配配置：注册本模块运行时 Bean 与属性绑定。
+ */
+import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
 
 @Configuration
 @EnableConfigurationProperties({ServiceAuthProperties.class, EntitlementProperties.class})
@@ -30,11 +37,11 @@ public class GatewayConfig {
         return new ServiceTokenService(properties);
     }
 
-    private static java.util.List<String> splitSecrets(String value) {
+    private static List<String> splitSecrets(String value) {
         if (value == null || value.isBlank()) {
-            return java.util.List.of();
+            return List.of();
         }
-        return java.util.Arrays.stream(value.split(","))
+        return Arrays.stream(value.split(","))
                 .map(String::trim)
                 .filter(item -> !item.isEmpty())
                 .toList();

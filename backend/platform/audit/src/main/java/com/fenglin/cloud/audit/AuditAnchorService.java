@@ -1,18 +1,13 @@
 package com.fenglin.cloud.audit;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.sql.Date;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -20,6 +15,13 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 审计日终锚定：把每个租户链尾哈希签名后写入只追加的 audit_anchor，
@@ -208,7 +210,7 @@ public class AuditAnchorService {
         }
     }
 
-    private static AnchorRow map(java.sql.ResultSet rs) throws java.sql.SQLException {
+    private static AnchorRow map(ResultSet rs) throws SQLException {
         return new AnchorRow(rs.getString("id"), rs.getString("scope"), rs.getLong("from_seq"),
                 rs.getLong("to_seq"), rs.getString("last_hash"),
                 rs.getDate("anchor_date") == null ? null : rs.getDate("anchor_date").toString(),

@@ -1,7 +1,8 @@
 package com.fenglin.cloud.oac;
 
-import com.fenglin.cloud.oac.OacAdminDtos.AdminMetaOptions;
 import org.springframework.stereotype.Service;
+
+import com.fenglin.cloud.oac.OacAdminDtos.AdminMetaOptions;
 
 /**
  * 行政服务元数据：状态机、餐次、费用类别与服务台优先级的统一字典。

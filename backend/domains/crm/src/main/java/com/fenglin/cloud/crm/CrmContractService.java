@@ -1,6 +1,22 @@
 package com.fenglin.cloud.crm;
 
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 import com.fasterxml.jackson.databind.JsonNode;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -20,19 +36,6 @@ import com.fenglin.cloud.crm.CrmRepository.OpportunityRow;
 import com.fenglin.cloud.crm.CrmRepository.QuoteRow;
 import com.fenglin.cloud.crm.CrmRepository.TermRow;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 销售合同：条款、金额、分期与状态，可选关联 GRC 合同（仅保存 {@code grcContractId}）。
@@ -60,13 +63,13 @@ public class CrmContractService {
                               CrmOpportunityService opportunityService,
                               CrmQuoteService quoteService, DomainEventPublisher eventPublisher,
                               AuditClient auditClient, CrmIntegrationClient integration,
-                              @org.springframework.beans.factory.annotation.Value(
+                              @Value(
                                       "${fl.crm.contract-mode:LOCAL}") String contractMode,
-                              @org.springframework.beans.factory.annotation.Value(
+                              @Value(
                                       "${fl.crm.budget-check-enabled:false}") boolean budgetCheckEnabled,
-                              @org.springframework.beans.factory.annotation.Value(
+                              @Value(
                                       "${fl.crm.budget-account-code:6001}") String budgetAccountCode,
-                              @org.springframework.beans.factory.annotation.Value(
+                              @Value(
                                       "${fl.crm.grc-type-code:SALES}") String grcTypeCode) {
         this.jdbc = jdbc;
         this.accountService = accountService;
@@ -443,7 +446,7 @@ public class CrmContractService {
         body.put("businessId", row.id());
         body.put("businessNo", row.contractNo());
         body.put("accountCode", budgetAccountCode);
-        body.put("periodNo", java.time.YearMonth.now().toString());
+        body.put("periodNo", YearMonth.now().toString());
         body.put("amount", CrmSupport.amount(row.amount()));
         body.put("description", "销售合同提交占用预算 " + row.contractNo());
         integration.commitBudget(tenantId, body);

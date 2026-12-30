@@ -1,14 +1,15 @@
 package com.fenglin.cloud.common.security;
 
-import com.fenglin.cloud.common.tenant.TenantContext;
+import java.util.Arrays;
+import java.util.Map;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
 
-import java.util.Arrays;
-import java.util.Map;
+import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
  * 细粒度权限校验：在网关完成认证之后，域内仍需二次校验（纵深防御）。

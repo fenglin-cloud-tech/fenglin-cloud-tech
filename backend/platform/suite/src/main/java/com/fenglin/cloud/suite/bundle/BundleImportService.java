@@ -1,8 +1,26 @@
 package com.fenglin.cloud.suite.bundle;
 
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.RejectedExecutionException;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+import org.springframework.stereotype.Service;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.SuiteFactoryErrors;
 import com.fenglin.cloud.common.tenant.TenantContext;
@@ -15,21 +33,6 @@ import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.UnitDiff;
 import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.ValidationError;
 import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.ValidationReport;
 import com.fenglin.cloud.suite.market.MarketRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
-import org.springframework.stereotype.Service;
-
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
-import java.util.concurrent.RejectedExecutionException;
 
 /**
  * 套件导入流水线（设计 01 §4.1）：FORMAT → SIGNATURE → SCHEMA → DEPENDENCY → CONFLICT → SANDBOX。
@@ -132,7 +135,7 @@ public class BundleImportService {
             executor.execute(() -> {
                 try {
                     execute(importId);
-                } catch (Exception ex) {
+                } catch (RuntimeException ex) {
                     log.error("套件导入任务异常：{}", importId, ex);
                 }
             });
@@ -164,7 +167,7 @@ public class BundleImportService {
         // 1 FORMAT
         long start = System.currentTimeMillis();
         try {
-            bytes = storage.read(java.nio.file.Path.of(upload.storedPath()));
+            bytes = storage.read(Path.of(upload.storedPath()));
             if (bytes.length != upload.sizeBytes()
                     || !Jcs.sha256Hex(bytes).equals(upload.sha256())) {
                 throw SuiteFactoryErrors.manifestInvalid("上传内容与登记的 size/sha256 不一致");
@@ -472,7 +475,7 @@ public class BundleImportService {
     private static String json(Object value) {
         try {
             return MAPPER.writeValueAsString(value);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw new IllegalStateException("导入任务 JSON 序列化失败", ex);
         }
     }
@@ -484,7 +487,7 @@ public class BundleImportService {
         try {
             return MAPPER.readValue(json, new TypeReference<>() {
             });
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             return initialStages();
         }
     }
@@ -495,7 +498,7 @@ public class BundleImportService {
         }
         try {
             return MAPPER.readValue(json, ValidationReport.class);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             return null;
         }
     }

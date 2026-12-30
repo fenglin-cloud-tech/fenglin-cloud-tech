@@ -1,18 +1,29 @@
 package com.fenglin.cloud.tenant.suite;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import java.util.List;
+import java.util.Map;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.hamcrest.Matchers;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
+import org.mockito.ArgumentMatchers;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import com.fenglin.cloud.tenant.TenantAdminAccountClient;
+import com.fenglin.cloud.tenant.billing.BillingClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -43,32 +54,32 @@ class TenantProvisioningTest {
     private JdbcTemplate jdbc;
 
     /** 统一 Saga 的「计费订阅」步骤：计费服务在单测里以契约桩替代。 */
-    @org.springframework.boot.test.mock.mockito.MockBean
-    private com.fenglin.cloud.tenant.billing.BillingClient billingClient;
+    @MockBean
+    private BillingClient billingClient;
 
     /** 统一 Saga 的「管理员账号」步骤：IAM 内部契约在单测里以桩替代。 */
-    @org.springframework.boot.test.mock.mockito.MockBean
-    private com.fenglin.cloud.tenant.TenantAdminAccountClient adminAccountClient;
+    @MockBean
+    private TenantAdminAccountClient adminAccountClient;
 
-    @org.junit.jupiter.api.BeforeEach
+    @BeforeEach
     void stubBilling() {
-        com.fenglin.cloud.tenant.billing.BillingClient.SubscriptionSnapshot snapshot =
-                new com.fenglin.cloud.tenant.billing.BillingClient.SubscriptionSnapshot(TENANT,
-                        "sub_suiteco_1", "PRO", 1, "ACTIVE", 100, "0.00", java.util.List.of(),
-                        java.util.Map.of(), java.util.Map.of(), null, null, null);
-        org.mockito.Mockito.when(billingClient.createSubscription(
-                org.mockito.ArgumentMatchers.any())).thenReturn(snapshot);
-        org.mockito.Mockito.when(billingClient.snapshot(
-                org.mockito.ArgumentMatchers.anyString())).thenReturn(snapshot);
-        org.mockito.Mockito.when(adminAccountClient.ensureAdmin(
-                        org.mockito.ArgumentMatchers.anyString(),
-                        org.mockito.ArgumentMatchers.anyString(),
-                        org.mockito.ArgumentMatchers.anyString(),
-                        org.mockito.ArgumentMatchers.anyString(),
-                        org.mockito.ArgumentMatchers.anyString(),
-                        org.mockito.ArgumentMatchers.any(),
-                        org.mockito.ArgumentMatchers.any()))
-                .thenReturn(new com.fenglin.cloud.tenant.TenantAdminAccountClient.Result(
+        BillingClient.SubscriptionSnapshot snapshot =
+                new BillingClient.SubscriptionSnapshot(TENANT,
+                        "sub_suiteco_1", "PRO", 1, "ACTIVE", 100, "0.00", List.of(),
+                        Map.of(), Map.of(), null, null, null);
+        Mockito.when(billingClient.createSubscription(
+                ArgumentMatchers.any())).thenReturn(snapshot);
+        Mockito.when(billingClient.snapshot(
+                ArgumentMatchers.anyString())).thenReturn(snapshot);
+        Mockito.when(adminAccountClient.ensureAdmin(
+                        ArgumentMatchers.anyString(),
+                        ArgumentMatchers.anyString(),
+                        ArgumentMatchers.anyString(),
+                        ArgumentMatchers.anyString(),
+                        ArgumentMatchers.anyString(),
+                        ArgumentMatchers.any(),
+                        ArgumentMatchers.any()))
+                .thenReturn(new TenantAdminAccountClient.Result(
                         "usr_suite_admin", "admin", "tenant-admin", "PENDING", "activation-token",
                         "2027-01-01T00:00:00Z", "TENANT_ADMIN"));
     }
@@ -92,9 +103,9 @@ class TenantProvisioningTest {
                 .andExpect(jsonPath("$.data.provisioningId").value(provisioningId))
                 .andExpect(jsonPath("$.data.status").value("SUCCEEDED"))
                 .andExpect(jsonPath("$.data.steps[?(@.stepCode == 'SUITE_INSTALL')].status")
-                        .value(org.hamcrest.Matchers.contains("DONE")))
+                        .value(Matchers.contains("DONE")))
                 .andExpect(jsonPath("$.data.steps[?(@.stepCode == 'ACTIVATE')].status")
-                        .value(org.hamcrest.Matchers.contains("DONE")));
+                        .value(Matchers.contains("DONE")));
 
         assertThat(jdbc.queryForObject("SELECT status FROM tenant WHERE tenant_id = ?",
                 String.class, TENANT)).isEqualTo("ACTIVE");
@@ -106,7 +117,7 @@ class TenantProvisioningTest {
                         .param("tenantId", TENANT)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.units").value(
-                        org.hamcrest.Matchers.contains("P0-1", "P1-4")));
+                        Matchers.contains("P0-1", "P1-4")));
     }
 
     @Test
@@ -151,7 +162,7 @@ class TenantProvisioningTest {
 
     private static org.springframework.test.web.servlet.request
             .MockHttpServletRequestBuilder admin(
-            org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder builder) {
+            MockHttpServletRequestBuilder builder) {
         return builder.header("X-FL-User", "u_admin")
                 .header("X-FL-User-Name", "平台管理员")
                 .header("X-FL-Roles", "PLATFORM_ADMIN");

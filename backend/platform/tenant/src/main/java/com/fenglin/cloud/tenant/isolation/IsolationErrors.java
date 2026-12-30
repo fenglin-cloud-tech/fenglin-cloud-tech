@@ -1,7 +1,8 @@
 package com.fenglin.cloud.tenant.isolation;
 
-import com.fenglin.cloud.common.api.ApiException;
 import org.springframework.http.HttpStatus;
+
+import com.fenglin.cloud.common.api.ApiException;
 
 /**
  * 隔离/路由/迁移错误码（设计 04 §2.1、契约 isolation-license.openapi.yaml）。

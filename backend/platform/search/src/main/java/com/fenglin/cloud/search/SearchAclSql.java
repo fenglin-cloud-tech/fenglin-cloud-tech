@@ -1,5 +1,6 @@
 package com.fenglin.cloud.search;
 
+import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -80,11 +81,11 @@ public final class SearchAclSql {
             }
             if (filters.dateFrom() != null) {
                 where.append(" AND doc_updated_at >= ?");
-                params.add(java.sql.Timestamp.from(filters.dateFrom()));
+                params.add(Timestamp.from(filters.dateFrom()));
             }
             if (filters.dateTo() != null) {
                 where.append(" AND doc_updated_at <= ?");
-                params.add(java.sql.Timestamp.from(filters.dateTo()));
+                params.add(Timestamp.from(filters.dateTo()));
             }
             if (filters.amountMin() != null) {
                 where.append(" AND amount >= ?");

@@ -1,20 +1,21 @@
 package com.fenglin.cloud.cln;
 
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import static com.fenglin.cloud.cln.ClnTestSupport.asAll;
 import static com.fenglin.cloud.cln.ClnTestSupport.idem;
@@ -117,7 +118,7 @@ class ClnRegistrationConcurrencyTest {
                         ClnTestSupport.DEPT).param("slotDate", LocalDate.now().toString()),
                         "u_reg_clerk", "CLN_REG_CLERK"))
                 .andExpect(status().isOk());
-        java.util.Map<String, Object> slot = jdbc.queryForMap("""
+        Map<String, Object> slot = jdbc.queryForMap("""
                 SELECT booked_count, capacity, held_count, status FROM cln_schedule_slot
                 WHERE tenant_id = ? AND id = ?
                 """, ClnTestSupport.TENANT, slotId);
@@ -137,7 +138,7 @@ class ClnRegistrationConcurrencyTest {
         String slotId = ClnTestSupport.createSlot(mockMvc, LocalDate.now().toString(), "AM", 2,
                 "10");
         var result = postJson(mockMvc, "/api/cln/registrations",
-                ClnTestSupport.json(java.util.Map.of("patientId", patientId, "slotId", slotId,
+                ClnTestSupport.json(Map.of("patientId", patientId, "slotId", slotId,
                         "channel", "APP")));
         assertEquals("PENDING_PAYMENT", readPath(result, "status"));
         assertEquals("UNPAID", readPath(result, "paymentStatus"));

@@ -1,8 +1,5 @@
 package com.fenglin.cloud.mom;
 
-import com.fenglin.cloud.common.security.RequirePermission;
-import org.junit.jupiter.api.Test;
-
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -13,6 +10,10 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+
+import org.junit.jupiter.api.Test;
+
+import com.fenglin.cloud.common.security.RequirePermission;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

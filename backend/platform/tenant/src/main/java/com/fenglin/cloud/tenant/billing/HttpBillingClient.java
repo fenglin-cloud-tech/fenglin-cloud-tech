@@ -1,18 +1,22 @@
 package com.fenglin.cloud.tenant.billing;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.common.api.ApiException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import com.fenglin.cloud.common.api.ApiException;
 
 /**
  * 计费服务 HTTP 客户端：服务间调用失败时透传上游错误码，计费不可用返回 FL120701。
@@ -97,7 +101,7 @@ public class HttpBillingClient implements BillingClient {
     private Map<String, Object> post(String path, Object body, String idempotencyKey) {
         try {
             RestClient.RequestBodySpec spec = restClient.post().uri(path)
-                    .contentType(org.springframework.http.MediaType.APPLICATION_JSON);
+                    .contentType(MediaType.APPLICATION_JSON);
             if (idempotencyKey != null && !idempotencyKey.isBlank()) {
                 spec = spec.header("X-FL-Idempotency-Key", idempotencyKey);
             }
@@ -112,10 +116,10 @@ public class HttpBillingClient implements BillingClient {
     private Map<String, Object> parse(String json) {
         try {
             Map<String, Object> node = objectMapper.readValue(json == null ? "{}" : json,
-                    new com.fasterxml.jackson.core.type.TypeReference<LinkedHashMap<String, Object>>() {
+                    new TypeReference<LinkedHashMap<String, Object>>() {
                     });
             return node;
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw new ApiException("FL120701", "计费服务响应格式非法", HttpStatus.SERVICE_UNAVAILABLE);
         }
     }
@@ -131,7 +135,7 @@ public class HttpBillingClient implements BillingClient {
         String message = "计费服务调用失败";
         try {
             Map<String, Object> body = new ObjectMapper().readValue(ex.getResponseBodyAsString(),
-                    new com.fasterxml.jackson.core.type.TypeReference<LinkedHashMap<String, Object>>() {
+                    new TypeReference<LinkedHashMap<String, Object>>() {
                     });
             if (body.get("code") != null) {
                 code = String.valueOf(body.get("code"));
@@ -139,7 +143,7 @@ public class HttpBillingClient implements BillingClient {
             if (body.get("message") != null) {
                 message = String.valueOf(body.get("message"));
             }
-        } catch (Exception ignored) {
+        } catch (JsonProcessingException ignored) {
             // 非标准错误体：保留默认码
         }
         HttpStatus status = HttpStatus.resolve(ex.getStatusCode().value());

@@ -1,15 +1,16 @@
 package com.fenglin.cloud.integration;
 
-import com.fenglin.cloud.common.crypto.KmsProvider;
-import com.fenglin.cloud.common.crypto.KmsProviderFactory;
+import java.net.http.HttpClient;
+import java.time.Clock;
+import java.time.Duration;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
-import java.net.http.HttpClient;
-import java.time.Clock;
-import java.time.Duration;
+import com.fenglin.cloud.common.crypto.KmsProvider;
+import com.fenglin.cloud.common.crypto.KmsProviderFactory;
 
 /**
  * 服务级基础设施：KMS（凭据/密钥信封加密）、时钟（测试可替换）、同步工作线程池。

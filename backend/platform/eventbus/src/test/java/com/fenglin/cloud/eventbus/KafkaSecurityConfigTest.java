@@ -1,9 +1,9 @@
 package com.fenglin.cloud.eventbus;
 
+import java.util.Map;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
-
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

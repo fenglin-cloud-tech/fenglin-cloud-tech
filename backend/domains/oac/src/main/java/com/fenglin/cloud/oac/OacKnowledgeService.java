@@ -1,5 +1,19 @@
 package com.fenglin.cloud.oac;
 
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowCallbackHandler;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
 import com.fenglin.cloud.oac.OacDtos.Attachment;
@@ -18,20 +32,7 @@ import com.fenglin.cloud.oac.OacKnowledgeDtos.KnowledgeSpaceRequest;
 import com.fenglin.cloud.oac.OacKnowledgeDtos.Option;
 import com.fenglin.cloud.oac.OacKnowledgeDtos.RejectRequest;
 import com.fenglin.cloud.oac.OacKnowledgeRepository.ArticleRow;
-import com.fenglin.cloud.oac.OacKnowledgeRepository.ArticleVersionRow;
-import com.fenglin.cloud.oac.OacKnowledgeRepository.CommentRow;
 import com.fenglin.cloud.oac.OacKnowledgeRepository.SpaceRow;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * 知识库：空间、分类、文章与版本、评论、附件元数据、审核发布、全文检索与可见性。
@@ -617,7 +618,7 @@ public class OacKnowledgeService {
         }
         jdbc.query("SELECT status, COUNT(*) AS total FROM oac_knowledge_article"
                         + " WHERE tenant_id = ? GROUP BY status",
-                (org.springframework.jdbc.core.RowCallbackHandler) rs ->
+                (RowCallbackHandler) rs ->
                         counts.put(rs.getString("status"), rs.getInt("total")), tenantId);
         return counts;
     }
@@ -656,7 +657,7 @@ public class OacKnowledgeService {
     }
 
     private static List<Option> options(Set<String> codes,
-                                        java.util.function.Function<String, String> labeler) {
+                                        Function<String, String> labeler) {
         return codes.stream().sorted().map(code -> new Option(code, labeler.apply(code))).toList();
     }
 }

@@ -1,11 +1,11 @@
 package com.fenglin.cloud.grc;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -14,7 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 法务与审计种子覆盖：案件全阶段、律师与费用、审计计划与项目、问题与整改、匿名举报与调查。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:grc_legal_audit_seed;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:grc_legal_audit_seed;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url="
 })
 class GrcLegalAuditSeedTest {

@@ -1,5 +1,19 @@
 package com.fenglin.cloud.workbench;
 
+import java.time.Instant;
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.workbench.WorkbenchDtos.ActivityFeed;
@@ -11,19 +25,12 @@ import com.fenglin.cloud.workbench.WorkbenchDtos.MessageReadResult;
 import com.fenglin.cloud.workbench.WorkbenchDtos.ReadAllResult;
 import com.fenglin.cloud.workbench.WorkbenchDtos.Summary;
 import com.fenglin.cloud.workbench.WorkbenchDtos.Todo;
-import com.fenglin.cloud.workbench.WorkbenchDtos.TodoPage;
 import com.fenglin.cloud.workbench.WorkbenchDtos.TodoReadResult;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 统一工作台对外接口，契约见 ecosystem/contracts/openapi/workbench.yaml。
  */
+@Tag(name = "统一工作台 · Workbench")
 @RestController
 @RequestMapping("/api/workbench")
 public class WorkbenchController {
@@ -60,7 +67,7 @@ public class WorkbenchController {
     @RequirePermission({"workbench:read"})
     public ApiResponse<?> todos(
             @RequestParam(required = false) String type,
-            @RequestParam(required = false) java.util.List<String> status,
+            @RequestParam(required = false) List<String> status,
             @RequestParam(required = false) String priority,
             @RequestParam(required = false) String sourceAppId,
             @RequestParam(required = false) String dueBefore,
@@ -68,17 +75,17 @@ public class WorkbenchController {
             @RequestParam(required = false) String sort,
             @RequestParam(required = false) String page,
             @RequestParam(required = false) String size,
-            jakarta.servlet.http.HttpServletRequest request) {
+            HttpServletRequest request) {
         // 网关注入数据范围时启用「指派人/组织」可见性（契约路径）；历史调用无该头时保持原视图
         if (request.getHeader("X-FL-Data-Scope") != null) {
             int currentPage = Math.max(1, parseInt(page, 1));
             int pageSize = Math.min(100, Math.max(1, parseInt(size, 20)));
-            java.time.Instant due = null;
+            Instant due = null;
             if (dueBefore != null && !dueBefore.isBlank()) {
                 try {
-                    due = java.time.Instant.parse(dueBefore);
+                    due = Instant.parse(dueBefore);
                 } catch (RuntimeException ex) {
-                    throw com.fenglin.cloud.common.api.ApiException.badRequest(
+                    throw ApiException.badRequest(
                             "dueBefore 必须为 ISO-8601 时间");
                 }
             }
@@ -128,7 +135,7 @@ public class WorkbenchController {
     @GetMapping("/messages")
     @RequirePermission({"workbench:read"})
     public ApiResponse<MessagePage> messages(
-            @RequestParam(required = false) java.util.List<String> category,
+            @RequestParam(required = false) List<String> category,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String level,
             @RequestParam(required = false) Boolean unreadOnly,

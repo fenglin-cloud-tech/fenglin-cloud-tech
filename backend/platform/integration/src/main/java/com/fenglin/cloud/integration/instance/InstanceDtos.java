@@ -1,10 +1,10 @@
 package com.fenglin.cloud.integration.instance;
 
-import com.fenglin.cloud.integration.mapping.MappingModels.MappingDocument;
-
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+
+import com.fenglin.cloud.integration.mapping.MappingModels.MappingDocument;
 
 /**
  * 实例 API DTO（contracts/connector.openapi.yaml Instance）。

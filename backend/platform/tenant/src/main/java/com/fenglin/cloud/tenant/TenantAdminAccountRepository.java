@@ -1,11 +1,11 @@
 package com.fenglin.cloud.tenant;
 
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
-
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Optional;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
 
 /**
  * 租户管理员账号与激活链接记录：一个租户一个初始管理员，重试时覆盖为最新链接。

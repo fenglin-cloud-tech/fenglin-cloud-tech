@@ -1,6 +1,8 @@
 package com.fenglin.cloud.grc;
 
-import com.fenglin.cloud.common.api.ApiResponse;
+import java.util.Map;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -8,9 +10,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Map;
+import com.fenglin.cloud.common.api.ApiResponse;
 
 /** 合同内部接口：供 CRM（合同 SoR = GRC）与跨域生效流程调用。 */
+@Tag(name = "治理合规 · GrcInternal")
 @RestController
 @RequestMapping("/api/internal/grc")
 public class GrcInternalController {

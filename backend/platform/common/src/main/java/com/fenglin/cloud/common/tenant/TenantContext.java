@@ -3,10 +3,14 @@ package com.fenglin.cloud.common.tenant;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.concurrent.Callable;
 
 /**
  * 全链路租户上下文。由 TenantContextFilter 写入，业务代码只读。
- * 异步线程与消息消费必须显式透传（P0 仅覆盖同步请求，见 README 待办）。
+ *
+ * <p>异步透传：请求线程之外的执行必须经 {@link #wrap(Runnable)} 或
+ * {@link #wrap(Callable)} 包裹；Spring 线程池由 {@link TenantContextTaskDecorator}
+ * 自动完成该动作，禁止在异步线程里直接读取 ThreadLocal。</p>
  */
 public final class TenantContext {
 
@@ -44,6 +48,54 @@ public final class TenantContext {
     public static String requestId() {
         Holder h = HOLDER.get();
         return h == null ? "" : h.requestId;
+    }
+
+    /**
+     * 捕获当前线程的租户上下文，返回可在其它线程执行的 {@link Runnable}。
+     * 执行结束（含异常）后自动清理目标线程上下文，避免线程池串租户。
+     *
+     * @param task 原任务，不能为空
+     * @return 透传租户上下文的任务
+     */
+    public static Runnable wrap(Runnable task) {
+        Holder captured = HOLDER.get();
+        return () -> {
+            Holder previous = HOLDER.get();
+            HOLDER.set(captured);
+            try {
+                task.run();
+            } finally {
+                restore(previous);
+            }
+        };
+    }
+
+    /**
+     * 捕获当前线程的租户上下文，返回可在其它线程执行的 {@link Callable}。
+     *
+     * @param task 原任务，不能为空
+     * @param <T>  返回值类型
+     * @return 透传租户上下文的调用任务
+     */
+    public static <T> Callable<T> wrap(Callable<T> task) {
+        Holder captured = HOLDER.get();
+        return () -> {
+            Holder previous = HOLDER.get();
+            HOLDER.set(captured);
+            try {
+                return task.call();
+            } finally {
+                restore(previous);
+            }
+        };
+    }
+
+    private static void restore(Holder previous) {
+        if (previous == null) {
+            HOLDER.remove();
+        } else {
+            HOLDER.set(previous);
+        }
     }
 
     public static String tenantId() {

@@ -1,14 +1,9 @@
 package com.fenglin.cloud.tenant.suite;
 
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.audit.AuditClient;
-import com.fenglin.cloud.common.audit.AuditEvent;
-import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.tenant.suite.SuiteDtos.EntitlementView;
-import com.fenglin.cloud.tenant.suite.SuiteDtos.FeatureFlagUpdate;
-import com.fenglin.cloud.tenant.suite.SuiteDtos.FeatureFlagUpdateResult;
+import java.time.Instant;
+import java.util.Map;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -16,8 +11,17 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.Instant;
-import java.util.Map;
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.audit.AuditClient;
+import com.fenglin.cloud.common.audit.AuditEvent;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.tenant.IamSeatClient;
+import com.fenglin.cloud.tenant.billing.BillingClient;
+import com.fenglin.cloud.tenant.suite.SuiteDtos.EntitlementView;
+import com.fenglin.cloud.tenant.suite.SuiteDtos.FeatureFlagUpdate;
+import com.fenglin.cloud.tenant.suite.SuiteDtos.FeatureFlagUpdateResult;
 
 /**
  * 权益快照与功能开关（设计 04 §2.1.4）。
@@ -25,20 +29,21 @@ import java.util.Map;
  * <p>{@code /api/internal/tenant/**} 供网关/IAM/工作台读取快照，服务令牌保护；
  * 用户端只读接口返回当前租户的 unit/features/routes。</p>
  */
+@Tag(name = "租户 · Entitlement")
 @RestController
 public class EntitlementController {
 
     private final SuiteInstallService installService;
     private final TenantStateRepository tenantState;
     private final AuditClient auditClient;
-    private final com.fenglin.cloud.tenant.IamSeatClient iamSeatClient;
-    private final com.fenglin.cloud.tenant.billing.BillingClient billingClient;
+    private final IamSeatClient iamSeatClient;
+    private final BillingClient billingClient;
 
     public EntitlementController(SuiteInstallService installService,
                                  TenantStateRepository tenantState,
                                  AuditClient auditClient,
-                                 com.fenglin.cloud.tenant.IamSeatClient iamSeatClient,
-                                 com.fenglin.cloud.tenant.billing.BillingClient billingClient) {
+                                 IamSeatClient iamSeatClient,
+                                 BillingClient billingClient) {
         this.installService = installService;
         this.tenantState = tenantState;
         this.auditClient = auditClient;

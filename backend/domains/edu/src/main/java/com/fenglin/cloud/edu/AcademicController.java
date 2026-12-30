@@ -1,5 +1,19 @@
 package com.fenglin.cloud.edu;
 
+import java.util.Map;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.common.tenant.TenantContext;
@@ -16,23 +30,12 @@ import com.fenglin.cloud.edu.AcademicDtos.SchedulePublishRequest;
 import com.fenglin.cloud.edu.AcademicDtos.ScheduleRequest;
 import com.fenglin.cloud.edu.AcademicDtos.ScheduleSubstituteRequest;
 import com.fenglin.cloud.edu.AcademicDtos.TeachingPlanRequest;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.Map;
 
 /**
  * 教务排课与考务接口（EDU-V01）：/api/edu/academic/**。
  * 冲突时返回 409 + FL220221，冲突明细放在 data.conflicts（契约要求）。
  */
+@Tag(name = "教育 · Academic")
 @RestController
 @RequestMapping("/api/edu/academic")
 public class AcademicController {

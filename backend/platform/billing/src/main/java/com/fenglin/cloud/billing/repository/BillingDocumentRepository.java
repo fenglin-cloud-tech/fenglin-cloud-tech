@@ -1,8 +1,5 @@
 package com.fenglin.cloud.billing.repository;
 
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
-
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -10,6 +7,9 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
 
 /**
  * 账单、收款、发票与号段仓储。账单号使用独立号段表，禁止应用内 COUNT+1。
@@ -272,7 +272,8 @@ public class BillingDocumentRepository {
 
     public void voidInvoice(String invoiceId) {
         jdbc.update("""
-                UPDATE billing_invoice SET status = 'VOID' WHERE invoice_id = ? AND status IN ('APPLIED','ISSUED','SENT')
+                UPDATE billing_invoice SET status = 'VOID'
+                WHERE invoice_id = ? AND status IN ('APPLIED','ISSUED','SENT')
                 """, invoiceId);
     }
 

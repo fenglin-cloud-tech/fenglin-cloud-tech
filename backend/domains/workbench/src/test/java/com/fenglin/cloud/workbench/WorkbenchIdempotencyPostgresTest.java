@@ -1,6 +1,9 @@
 package com.fenglin.cloud.workbench;
 
-import com.fenglin.cloud.eventbus.ProcessedEventStore;
+import java.time.Instant;
+import java.util.UUID;
+import javax.sql.DataSource;
+
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -8,9 +11,7 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import javax.sql.DataSource;
-import java.time.Instant;
-import java.util.UUID;
+import com.fenglin.cloud.eventbus.ProcessedEventStore;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

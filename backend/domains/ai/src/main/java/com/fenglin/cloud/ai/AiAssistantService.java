@@ -1,8 +1,22 @@
 package com.fenglin.cloud.ai;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.fenglin.cloud.ai.AiDtos.AnomalyPoint;
 import com.fenglin.cloud.ai.AiDtos.AnswerCaliber;
 import com.fenglin.cloud.ai.AiDtos.AnswerSource;
-import com.fenglin.cloud.ai.AiDtos.AnomalyPoint;
 import com.fenglin.cloud.ai.AiDtos.AskRequest;
 import com.fenglin.cloud.ai.AiDtos.AssistantAnswer;
 import com.fenglin.cloud.ai.AiDtos.CatalogEntry;
@@ -20,17 +34,6 @@ import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.Instant;
-import java.time.YearMonth;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 智能问答：检索租户内指标口径与业务数据 → 查询 → 编排答案。
@@ -40,7 +43,7 @@ import java.util.Map;
 @Service
 public class AiAssistantService {
 
-    private static final java.util.regex.Pattern UNKNOWN_ENTITY = java.util.regex.Pattern.compile(
+    private static final Pattern UNKNOWN_ENTITY = Pattern.compile(
             "([\\u4e00-\\u9fa5A-Za-z0-9]{2,10})(基地|工厂|园区|门店|区域|事业部)");
 
     private final AiRepository repository;
@@ -108,7 +111,7 @@ public class AiAssistantService {
         Instant askedAt = Instant.now();
         repository.insertQuestion(tenantId, questionId, questionNo, question, category, intent,
                 status, AiSupport.operatorId(), AiSupport.operatorName(),
-                java.sql.Timestamp.from(askedAt));
+                Timestamp.from(askedAt));
         repository.insertAnswer(tenantId, AiSupport.id("ans"), questionId, answerText, confidence,
                 repository.json(draft.sources()), repository.json(draft.calibers()),
                 repository.json(draft.query()));

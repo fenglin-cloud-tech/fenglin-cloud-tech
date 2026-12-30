@@ -1,7 +1,5 @@
 package com.fenglin.cloud.bi;
 
-import com.fenglin.cloud.common.audit.AuditClient;
-import com.fenglin.cloud.common.audit.AuditEvent;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,6 +7,9 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.web.servlet.MockMvc;
+
+import com.fenglin.cloud.common.audit.AuditClient;
+import com.fenglin.cloud.common.audit.AuditEvent;
 
 import static com.fenglin.cloud.bi.BiTestSupport.as;
 import static org.mockito.ArgumentMatchers.argThat;

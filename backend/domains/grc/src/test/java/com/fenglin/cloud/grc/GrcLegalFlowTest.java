@@ -1,5 +1,8 @@
 package com.fenglin.cloud.grc;
 
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -87,7 +90,7 @@ class GrcLegalFlowTest {
         assertEquals(1, detail.path("fees").size());
         assertEquals(1, detail.path("recoveries").size());
         assertEquals(0, detail.path("legalCase").path("claimAmount").decimalValue()
-                .compareTo(new java.math.BigDecimal("260000")));
+                .compareTo(new BigDecimal("260000")));
 
         mockMvc.perform(as(post("/api/grc/legal/cases/" + caseId + "/close")
                                 .contentType(MediaType.APPLICATION_JSON).content("{}"),
@@ -104,7 +107,7 @@ class GrcLegalFlowTest {
         assertEquals("CLOSED", node.path("stage").asText());
         assertTrue(node.path("closedAt").asText().startsWith("2026-12-15"));
         assertEquals(0, node.path("recoveredAmount").decimalValue()
-                .compareTo(new java.math.BigDecimal("60000")));
+                .compareTo(new BigDecimal("60000")));
     }
 
     @Test
@@ -136,7 +139,7 @@ class GrcLegalFlowTest {
             request.contentType(MediaType.APPLICATION_JSON).content(body);
         }
         String response = mockMvc.perform(request).andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         return MAPPER.readTree(response).path("data");
     }
 }

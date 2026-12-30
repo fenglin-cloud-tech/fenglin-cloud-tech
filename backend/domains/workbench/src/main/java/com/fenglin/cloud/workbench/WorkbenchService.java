@@ -1,5 +1,25 @@
 package com.fenglin.cloud.workbench;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -31,21 +51,6 @@ import com.fenglin.cloud.workbench.WorkbenchRepository.ActivityRow;
 import com.fenglin.cloud.workbench.WorkbenchRepository.AppRow;
 import com.fenglin.cloud.workbench.WorkbenchRepository.MessageRow;
 import com.fenglin.cloud.workbench.WorkbenchRepository.TodoRow;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.time.Duration;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * 工作台聚合服务：统一待办、消息中心、应用中心与首页统计。
@@ -92,17 +97,17 @@ public class WorkbenchService {
     private final long readCacheTtlMillis;
     private static final int READ_CACHE_MAX_ENTRIES = 512;
     private final Map<String, Versioned<WorkbenchRepository.SummaryCounts>> summaryCache =
-            new java.util.concurrent.ConcurrentHashMap<>();
+            new ConcurrentHashMap<>();
     private final Map<String, Versioned<TodoCounts>> todoCountsCache =
-            new java.util.concurrent.ConcurrentHashMap<>();
+            new ConcurrentHashMap<>();
     private final Map<String, Versioned<Integer>> todoTotalCache =
-            new java.util.concurrent.ConcurrentHashMap<>();
+            new ConcurrentHashMap<>();
     private final Map<String, Versioned<Integer>> messageTotalCache =
-            new java.util.concurrent.ConcurrentHashMap<>();
+            new ConcurrentHashMap<>();
     private final Map<String, Versioned<MessageCounts>> messageCountsCache =
-            new java.util.concurrent.ConcurrentHashMap<>();
+            new ConcurrentHashMap<>();
     /** 单飞锁：同一 key 在 TTL 到期瞬间只允许一个请求回源，避免缓存击穿。 */
-    private final Map<String, Object> readLocks = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, Object> readLocks = new ConcurrentHashMap<>();
 
     public WorkbenchService(WorkbenchRepository repository, TenantDirectoryClient tenantDirectoryClient,
                             WorkbenchEntitlementClient entitlementClient, AuditClient auditClient,
@@ -110,12 +115,12 @@ public class WorkbenchService {
         this(repository, tenantDirectoryClient, entitlementClient, auditClient, eventPublisher, 10_000);
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
+    @Autowired
     public WorkbenchService(WorkbenchRepository repository,
                             TenantDirectoryClient tenantDirectoryClient,
                             WorkbenchEntitlementClient entitlementClient,
                             AuditClient auditClient, DomainEventPublisher eventPublisher,
-                            @org.springframework.beans.factory.annotation.Value(
+                            @Value(
                                     "${fl.workbench.read-cache-ttl-ms:10000}")
                             long readCacheTtlMillis) {
         this.repository = repository;
@@ -148,7 +153,7 @@ public class WorkbenchService {
      */
     private <T> T cached(Map<String, Versioned<T>> cache, String key,
                          WorkbenchRepository.DataVersion version,
-                         java.util.function.Supplier<T> loader) {
+                         Supplier<T> loader) {
         if (readCacheTtlMillis <= 0) {
             return loader.get();
         }
@@ -201,7 +206,7 @@ public class WorkbenchService {
         List<String> resolvedStatuses = statuses(statuses);
         String resolvedPriority = validate(priority, TODO_PRIORITIES, "priority", "ALL");
         String resolvedSort = validate(sort, TODO_SORTS, "sort", "SUBMITTED_DESC");
-        java.time.Instant due = parseInstant(dueBefore, "dueBefore");
+        Instant due = parseInstant(dueBefore, "dueBefore");
         int currentPage = page(page);
         int pageSize = size(size);
         int offset = (currentPage - 1) * pageSize;
@@ -367,7 +372,7 @@ public class WorkbenchService {
 
     public AppCatalog apps(String keyword) {
         String tenantId = requireTenant();
-        java.util.Optional<List<String>> units = entitlementClient.units(tenantId);
+        Optional<List<String>> units = entitlementClient.units(tenantId);
         List<App> items = repository.findApps(tenantId, keyword).stream()
                 .filter(row -> units.isEmpty() || row.unitCode() == null
                         || units.get().contains(row.unitCode()))
@@ -498,12 +503,12 @@ public class WorkbenchService {
         return resolved.stream().distinct().toList();
     }
 
-    private static java.time.Instant parseInstant(String value, String field) {
+    private static Instant parseInstant(String value, String field) {
         if (value == null || value.isBlank()) {
             return null;
         }
         try {
-            return java.time.Instant.parse(value.trim());
+            return Instant.parse(value.trim());
         } catch (RuntimeException ex) {
             throw ApiException.badRequest(field + " 必须为 ISO-8601 时间：" + value);
         }

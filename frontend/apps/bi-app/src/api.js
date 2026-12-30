@@ -124,7 +124,10 @@ export function createApi({
       throw error
     }
     if (payload === null && textContent) {
-      throw new Error('数据域接口返回非 JSON 数据，请确认网关与 /api/bi 服务已就绪')
+      const error = new Error('数据域接口返回非 JSON 数据，请确认网关与 /api/bi 服务已就绪')
+      error.status = response.status
+      error.code = 'FL_API_BAD_PAYLOAD'
+      throw error
     }
     return unwrap(payload)
   }

@@ -1,17 +1,22 @@
 package com.fenglin.cloud.oac;
 
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.tenant.TenantContext;
-import org.springframework.http.HttpStatus;
-
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.Timestamp;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+
+import org.springframework.http.HttpStatus;
+
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
  * 协同办公域通用校验与工具方法：租户上下文、状态枚举、时间解析、分页与标签。
@@ -88,9 +93,9 @@ final class OacSupport {
             "PROCESSING", "COMPLETED", "CLOSED", "CANCELLED");
 
     /** 行政服务台餐补标准：按餐次固定上限，早餐 10 元、午晚餐 20 元。 */
-    static final java.math.BigDecimal ADMIN_MEAL_SUBSIDY_BREAKFAST = new java.math.BigDecimal("10");
-    static final java.math.BigDecimal ADMIN_MEAL_SUBSIDY_LUNCH = new java.math.BigDecimal("20");
-    static final java.math.BigDecimal ADMIN_MEAL_SUBSIDY_DINNER = new java.math.BigDecimal("20");
+    static final BigDecimal ADMIN_MEAL_SUBSIDY_BREAKFAST = new BigDecimal("10");
+    static final BigDecimal ADMIN_MEAL_SUBSIDY_LUNCH = new BigDecimal("20");
+    static final BigDecimal ADMIN_MEAL_SUBSIDY_DINNER = new BigDecimal("20");
 
     static final String ARCHIVE_LEVEL_CASE_FILE = "CASE_FILE";
     static final String ARCHIVE_LEVEL_DOCUMENT = "DOCUMENT";
@@ -167,12 +172,12 @@ final class OacSupport {
 
     /** 行政单据编号：前缀-日期-4 位随机数，例如 VR-20261219-0831。 */
     static String docNo(String prefix) {
-        String date = LocalDate.now().format(java.time.format.DateTimeFormatter.BASIC_ISO_DATE);
-        int suffix = java.util.concurrent.ThreadLocalRandom.current().nextInt(1000, 10000);
+        String date = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE);
+        int suffix = ThreadLocalRandom.current().nextInt(1000, 10000);
         return prefix + "-" + date + "-" + suffix;
     }
 
-    static java.math.BigDecimal decimal(java.math.BigDecimal value, String field,
+    static BigDecimal decimal(BigDecimal value, String field,
                                         double min, double max) {
         if (value == null) {
             throw ApiException.badRequest(field + "不能为空");
@@ -180,7 +185,7 @@ final class OacSupport {
         if (value.doubleValue() < min || value.doubleValue() > max) {
             throw ApiException.badRequest(field + " 取值范围为 " + min + "-" + max);
         }
-        return value.setScale(2, java.math.RoundingMode.HALF_UP);
+        return value.setScale(2, RoundingMode.HALF_UP);
     }
 
     static String trimToNull(String value) {
@@ -621,7 +626,7 @@ final class OacSupport {
     }
 
     static long daysUntil(LocalDate target, LocalDate today) {
-        return target == null ? 0 : java.time.temporal.ChronoUnit.DAYS.between(today, target);
+        return target == null ? 0 : ChronoUnit.DAYS.between(today, target);
     }
 
     static ApiException conflict(String message) {

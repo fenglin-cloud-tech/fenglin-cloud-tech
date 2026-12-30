@@ -1,9 +1,9 @@
 package com.fenglin.cloud.tenant.isolation;
 
-import org.springframework.boot.context.properties.ConfigurationProperties;
-
 import java.util.LinkedHashMap;
 import java.util.Map;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
  * 隔离编排配置（前缀 {@code fl.tenancy.isolation}）。

@@ -1,13 +1,14 @@
 package com.fenglin.cloud.crm;
 
+import java.math.BigDecimal;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.math.BigDecimal;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import static com.fenglin.cloud.crm.CrmTestSupport.as;
 import static com.fenglin.cloud.crm.CrmTestSupport.checkoutBody;
@@ -110,7 +111,7 @@ class CrmRetailPosPaymentTest {
                         TENANT, USER, "CASHIER", PERMS))
                 .andExpect(status().isConflict());
 
-        mockMvc.perform(as(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+        mockMvc.perform(as(MockMvcRequestBuilders
                                 .get("/api/crm/pos/orders/" + secondOrder), TENANT, USER, "CASHIER",
                         PERMS))
                 .andExpect(status().isOk())

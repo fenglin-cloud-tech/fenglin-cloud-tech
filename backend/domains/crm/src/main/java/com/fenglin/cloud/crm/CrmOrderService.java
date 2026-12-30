@@ -1,6 +1,22 @@
 package com.fenglin.cloud.crm;
 
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
 import com.fasterxml.jackson.databind.JsonNode;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -38,19 +54,6 @@ import com.fenglin.cloud.crm.CrmRepository.ContractRow;
 import com.fenglin.cloud.crm.CrmRepository.QuoteLineRow;
 import com.fenglin.cloud.crm.CrmRepository.QuoteRow;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 销售订单与履约：订单行、状态机、库存分配、发货签收、退货、回款与发票关联。
@@ -76,9 +79,9 @@ public class CrmOrderService {
     public CrmOrderService(JdbcTemplate jdbc, CrmAccountService accountService,
                            DomainEventPublisher eventPublisher, AuditClient auditClient,
                            CrmIntegrationClient integration,
-                           @org.springframework.beans.factory.annotation.Value(
+                           @Value(
                                    "${fl.crm.order-inventory-sync:false}") boolean inventorySyncEnabled,
-                           @org.springframework.beans.factory.annotation.Value(
+                           @Value(
                                    "${fl.crm.order-finance-sync:false}") boolean financeSyncEnabled) {
         this.jdbc = jdbc;
         this.accountService = accountService;
@@ -1287,8 +1290,8 @@ public class CrmOrderService {
 
     /** 发票状态取值：ISSUED / VOID。 */
     private static final class SetHolder {
-        private static final java.util.Set<String> ORDER_INVOICE_STATUSES =
-                java.util.Set.of("ISSUED", "VOID");
+        private static final Set<String> ORDER_INVOICE_STATUSES =
+                Set.of("ISSUED", "VOID");
 
         private SetHolder() {
         }

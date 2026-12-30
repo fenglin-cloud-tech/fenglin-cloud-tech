@@ -1,5 +1,17 @@
 package com.fenglin.cloud.crm;
 
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.crm.CrmMarketingDtos.Campaign;
@@ -24,21 +36,12 @@ import com.fenglin.cloud.crm.CrmMarketingDtos.PointsLedgerEntry;
 import com.fenglin.cloud.crm.CrmMarketingDtos.PointsRequest;
 import com.fenglin.cloud.crm.CrmMarketingDtos.Segment;
 import com.fenglin.cloud.crm.CrmMarketingDtos.SegmentRequest;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * 会员与营销对外接口，契约见 ecosystem/contracts/openapi/crm.yaml。
  * 权限点：crm:member:read/write、crm:campaign:read/write。
  */
+@Tag(name = "客户关系 · CrmMarketing")
 @RestController
 @RequestMapping("/api/crm")
 public class CrmMarketingController {

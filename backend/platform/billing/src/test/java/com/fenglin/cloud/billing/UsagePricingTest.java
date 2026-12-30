@@ -1,10 +1,12 @@
 package com.fenglin.cloud.billing;
 
-import com.fenglin.cloud.billing.service.UsagePricing;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
-import java.math.BigDecimal;
-import java.util.List;
+import com.fenglin.cloud.billing.service.UsagePricing;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -52,7 +54,7 @@ class UsagePricingTest {
         // 3×0.3333 + 2×0.1111 = 1.2221
         assertEquals(0, result.amount().compareTo(new BigDecimal("1.2221")));
         assertEquals(new BigDecimal("0.2444"), result.amount()
-                .divide(result.overageQty(), 4, java.math.RoundingMode.HALF_UP));
+                .divide(result.overageQty(), 4, RoundingMode.HALF_UP));
     }
 
     @Test

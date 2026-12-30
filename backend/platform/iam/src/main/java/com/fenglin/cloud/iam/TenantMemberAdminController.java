@@ -1,11 +1,15 @@
 package com.fenglin.cloud.iam;
 
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.audit.AuditClient;
-import com.fenglin.cloud.common.audit.AuditEvent;
-import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.common.tenant.TenantContext;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,13 +19,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.audit.AuditClient;
+import com.fenglin.cloud.common.audit.AuditEvent;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
  * 管理端「租户成员与角色」控制台接口（设计 01 §2.2、04 §4.3）。
@@ -30,6 +33,7 @@ import java.util.Set;
  * 套件角色同时维护 {@code iam_tenant_role_binding}。授权变更后自增令牌版本，
  * 旧令牌立即失效，用户端需重新登录才按新权限渲染菜单与按钮。</p>
  */
+@Tag(name = "身份与权限 · TenantMemberAdmin")
 @RestController
 @RequestMapping("/api/admin/console/tenants/{tenantId}/members")
 public class TenantMemberAdminController {
@@ -105,7 +109,7 @@ public class TenantMemberAdminController {
         List<String> roles = request == null || request.roles() == null ? List.of()
                 : request.roles().stream()
                 .filter(role -> role != null && !role.isBlank())
-                .map(String::trim).map(role -> role.toUpperCase(java.util.Locale.ROOT))
+                .map(String::trim).map(role -> role.toUpperCase(Locale.ROOT))
                 .distinct().toList();
         if (roles.isEmpty()) {
             throw ApiException.badRequest("至少保留一个角色；如需停用请使用平台账号停用接口");

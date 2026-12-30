@@ -1,9 +1,9 @@
 package com.fenglin.cloud.integration.instance;
 
-import com.fenglin.cloud.integration.support.IntegrationErrors;
-
 import java.util.Arrays;
 import java.util.Locale;
+
+import com.fenglin.cloud.integration.support.IntegrationErrors;
 
 /**
  * 9 种认证方式 + NONE（契约 AuthType，设计 02 §4.1）。

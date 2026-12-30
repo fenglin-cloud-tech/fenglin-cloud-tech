@@ -1,18 +1,20 @@
 package com.fenglin.cloud.workbench;
 
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.security.RequirePermission;
+import java.util.List;
+import java.util.UUID;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-import java.util.UUID;
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
 
 /**
  * 统一待办接口（契约 todo-message.openapi.yaml）：
@@ -21,6 +23,7 @@ import java.util.UUID;
  * <p>列表 GET /api/workbench/todos 由历史控制器承载，响应已按契约扩展
  * （page 对象、todoId/actions/version/link 字段）。</p>
  */
+@Tag(name = "统一工作台 · WorkbenchUnified")
 @RestController
 public class WorkbenchUnifiedController {
 
@@ -52,7 +55,7 @@ public class WorkbenchUnifiedController {
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @RequestBody(required = false) UnifiedTodoDtos.ActionRequest request) {
         if (request == null) {
-            throw com.fenglin.cloud.common.api.ApiException.badRequest("请求体不能为空");
+            throw ApiException.badRequest("请求体不能为空");
         }
         String key = idempotencyKey == null || idempotencyKey.isBlank()
                 ? "todo-action-" + UUID.randomUUID() : idempotencyKey;
@@ -63,7 +66,7 @@ public class WorkbenchUnifiedController {
     public ApiResponse<UnifiedTodoDtos.TodoView> upsert(
             @RequestBody(required = false) UnifiedTodoDtos.Upsert request) {
         if (request == null) {
-            throw com.fenglin.cloud.common.api.ApiException.badRequest("请求体不能为空");
+            throw ApiException.badRequest("请求体不能为空");
         }
         return ApiResponse.ok(todoService.upsert(request));
     }
@@ -73,7 +76,7 @@ public class WorkbenchUnifiedController {
             @PathVariable String todoId,
             @RequestBody(required = false) UnifiedTodoDtos.SyncRequest request) {
         if (request == null) {
-            throw com.fenglin.cloud.common.api.ApiException.badRequest("请求体不能为空");
+            throw ApiException.badRequest("请求体不能为空");
         }
         return ApiResponse.ok(todoService.syncStatus(todoId, request));
     }

@@ -108,7 +108,10 @@ async function download(path, { token } = {}) {
     headers: token ? { Authorization: `Bearer ${token}` } : {}
   })
   if (!response.ok) {
-    throw new Error(`导出下载失败（HTTP ${response.status}）`)
+    const error = new Error(`导出下载失败（HTTP ${response.status}）`)
+    error.status = response.status
+    error.code = 'FL_API_EXPORT_FAILED'
+    throw error
   }
   return {
     blob: await response.blob(),
@@ -178,7 +181,10 @@ export const api = {
       headers: { Authorization: `Bearer ${token}` }
     })
     if (!response.ok) {
-      throw new Error(`导出失败（HTTP ${response.status}）`)
+      const error = new Error(`导出失败（HTTP ${response.status}）`)
+      error.status = response.status
+      error.code = 'FL_API_EXPORT_FAILED'
+      throw error
     }
     return response.blob()
   },

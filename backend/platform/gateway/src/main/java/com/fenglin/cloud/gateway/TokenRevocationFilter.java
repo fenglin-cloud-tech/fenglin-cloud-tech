@@ -1,5 +1,8 @@
 package com.fenglin.cloud.gateway;
 
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
@@ -11,9 +14,6 @@ import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
-
-import java.nio.charset.StandardCharsets;
-import java.util.UUID;
 
 /**
  * 令牌即时吊销：认证通过后校验账号状态与 token_version。

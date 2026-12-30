@@ -1,5 +1,11 @@
 package com.fenglin.cloud.eam;
 
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Map;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -11,13 +17,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.Map;
-
 import static com.fenglin.cloud.eam.EamTestSupport.as;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -171,7 +172,7 @@ class EamFacilitySmokeFlowTest {
                 "{\"resolution\":\"更换风机轴承\",\"cost\":320.50}");
         assertEquals("COMPLETED", completed.path("status").asText());
         assertEquals(0, completed.path("cost").decimalValue().compareTo(
-                new java.math.BigDecimal("320.50")));
+                new BigDecimal("320.50")));
 
         JsonNode closed = read(post("/api/eam/facility/work-orders/" + orderId + "/close"),
                 "{\"rating\":5,\"remark\":\"处理及时\"}");
@@ -220,7 +221,7 @@ class EamFacilitySmokeFlowTest {
             request.contentType(MediaType.APPLICATION_JSON).content(body);
         }
         String response = mockMvc.perform(request).andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         return MAPPER.readTree(response).path("data");
     }
 }

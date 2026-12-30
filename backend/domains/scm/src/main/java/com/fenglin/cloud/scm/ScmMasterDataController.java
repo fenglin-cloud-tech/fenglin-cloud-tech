@@ -1,17 +1,19 @@
 package com.fenglin.cloud.scm;
 
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.scm.ScmLogisticsDtos.Carrier;
 import com.fenglin.cloud.scm.ScmMasterDataDtos.ScmProductPage;
 import com.fenglin.cloud.scm.ScmMasterDataDtos.TmsDriver;
 import com.fenglin.cloud.scm.ScmMasterDataDtos.TmsMeta;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * SCM 主数据接口（补齐 TMS/POS 前端契约缺口）。
@@ -26,6 +28,7 @@ import java.util.List;
  * 权限采用「任一命中」：TMS 角色持有 scm:tms:*，仓配角色持有 scm:inventory:read，
  * POS 收银角色持有 crm:pos:read，三类角色都能按自身职责读取所需主数据。
  */
+@Tag(name = "供应链 · ScmMasterData")
 @RestController
 @RequestMapping("/api/scm")
 public class ScmMasterDataController {

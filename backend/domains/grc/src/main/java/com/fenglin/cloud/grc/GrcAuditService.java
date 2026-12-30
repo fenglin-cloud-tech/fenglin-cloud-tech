@@ -1,5 +1,23 @@
 package com.fenglin.cloud.grc;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Date;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -32,22 +50,6 @@ import com.fenglin.cloud.grc.GrcLegalAuditDtos.RectificationRequest;
 import com.fenglin.cloud.grc.GrcLegalAuditDtos.RectificationSubmitRequest;
 import com.fenglin.cloud.grc.GrcLegalAuditDtos.RectificationVerifyRequest;
 import com.fenglin.cloud.grc.GrcLegalAuditDtos.WorkpaperReviewRequest;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * 内控与审计（GRC-03）：风险矩阵、内控流程与关键控制点、审计计划与项目、审计底稿、
@@ -1134,7 +1136,7 @@ public class GrcAuditService {
     }
 
     private static String localDate(ResultSet rs, String column) throws SQLException {
-        java.sql.Date value = rs.getDate(column);
+        Date value = rs.getDate(column);
         return value == null ? null : value.toLocalDate().toString();
     }
 

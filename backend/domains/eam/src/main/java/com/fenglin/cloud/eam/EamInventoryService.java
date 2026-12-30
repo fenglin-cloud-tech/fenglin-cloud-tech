@@ -1,5 +1,17 @@
 package com.fenglin.cloud.eam;
 
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -18,17 +30,6 @@ import com.fenglin.cloud.eam.EamRepository.AssetRow;
 import com.fenglin.cloud.eam.EamRepository.LocationRow;
 import com.fenglin.cloud.eam.EamRepository.PlanRow;
 import com.fenglin.cloud.eam.EamRepository.TaskRow;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
 
 /**
  * 固定资产盘点：盘点计划、盘点任务、盘盈登记、盘亏核销与差异处理。
@@ -300,7 +301,8 @@ public class EamInventoryService {
                                 UPDATE eam_inventory_task SET asset_id = ?, asset_no = ?,
                                     asset_name = ?, handled = TRUE, handler = ?, handled_at = ?,
                                     difference_type = 'GAIN',
-                                    remark = CASE WHEN CAST(? AS VARCHAR) IS NULL THEN remark ELSE CAST(? AS VARCHAR) END,
+                                    remark = CASE WHEN CAST(? AS VARCHAR) IS NULL
+                                        THEN remark ELSE CAST(? AS VARCHAR) END,
                                     updated_at = ?
                                 WHERE tenant_id = ? AND id = ?
                                 """,
@@ -401,7 +403,9 @@ public class EamInventoryService {
         jdbc.update("""
                         UPDATE eam_inventory_task SET handled = TRUE, handler = ?, handled_at = ?,
                             difference_type = ?,
-                            remark = CASE WHEN CAST(? AS VARCHAR) IS NULL THEN remark ELSE CAST(? AS VARCHAR) END, updated_at = ?
+                            remark = CASE WHEN CAST(? AS VARCHAR) IS NULL
+                                THEN remark ELSE CAST(? AS VARCHAR) END,
+                            updated_at = ?
                         WHERE tenant_id = ? AND id = ?
                         """,
                 operator, now, differenceType, remark, remark, now, tenantId, taskId);

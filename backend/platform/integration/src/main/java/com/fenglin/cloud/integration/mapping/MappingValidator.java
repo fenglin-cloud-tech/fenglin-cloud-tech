@@ -1,5 +1,12 @@
 package com.fenglin.cloud.integration.mapping;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import org.springframework.stereotype.Component;
+
 import com.fenglin.cloud.integration.catalog.CatalogModels.ConnectorDefinition;
 import com.fenglin.cloud.integration.catalog.CatalogModels.ConnectorObject;
 import com.fenglin.cloud.integration.catalog.CatalogModels.ObjectField;
@@ -10,12 +17,6 @@ import com.fenglin.cloud.integration.mapping.MappingModels.PostCondition;
 import com.fenglin.cloud.integration.mapping.MappingModels.Transform;
 import com.fenglin.cloud.integration.mapping.MappingModels.ValidationError;
 import com.fenglin.cloud.integration.mapping.MappingModels.ValidationResult;
-import org.springframework.stereotype.Component;
-
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
 
 /**
  * 映射静态校验（AC-02-03）：字段存在性、函数白名单、必填/幂等键、后置校验语法、PII 提示。

@@ -1,5 +1,7 @@
 package com.fenglin.cloud.workbench;
 
+import java.nio.charset.StandardCharsets;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.MethodOrderer;
@@ -13,8 +15,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-
-import java.nio.charset.StandardCharsets;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -186,7 +188,7 @@ class WorkbenchMessageCenterTest {
                 .andExpect(jsonPath("$.code").value("FL160105"));
     }
 
-    private org.springframework.test.web.servlet.ResultActions create(String body) throws Exception {
+    private ResultActions create(String body) throws Exception {
         return mockMvc.perform(post("/api/internal/workbench/messages")
                 .header("X-FL-User", "service-sync")
                 .header("X-FL-Tenant", TENANT)
@@ -194,7 +196,7 @@ class WorkbenchMessageCenterTest {
                 .content(body));
     }
 
-    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder list(String user) {
+    private MockHttpServletRequestBuilder list(String user) {
         return get("/api/workbench/messages")                .header("X-FL-User", user)
                 .header("X-FL-Tenant", TENANT)
                 .header("X-FL-Perms", "workbench:read");

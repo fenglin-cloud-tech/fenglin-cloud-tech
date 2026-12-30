@@ -1,5 +1,7 @@
 package com.fenglin.cloud.fin;
 
+import java.nio.charset.StandardCharsets;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -7,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import static com.fenglin.cloud.fin.FinTestSupport.ACCOUNTANT;
 import static com.fenglin.cloud.fin.FinTestSupport.ALL_PERMISSIONS;
@@ -19,7 +22,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 预算与税务跨租户隔离：tnt_second 看不到 tnt_demo 的预算、发票与汇总。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:fin_budget_tax_tenant;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:fin_budget_tax_tenant;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url="
 })
 @AutoConfigureMockMvc
@@ -55,12 +59,12 @@ class FinBudgetTaxTenantIsolationTest {
         assertEquals(16, demoInvoices.path("data").path("total").asInt());
     }
 
-    private JsonNode json(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
+    private JsonNode json(MockHttpServletRequestBuilder
                                   builder, String tenantId) throws Exception {
         String body = mockMvc.perform(as(builder, tenantId, ACCOUNTANT, ALL_PERMISSIONS))
                 .andExpect(status().isOk())
                 .andReturn().getResponse()
-                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+                .getContentAsString(StandardCharsets.UTF_8);
         return MAPPER.readTree(body);
     }
 }

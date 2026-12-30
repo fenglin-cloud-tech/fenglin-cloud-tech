@@ -1,9 +1,9 @@
 package com.fenglin.cloud.bi;
 
-import com.fasterxml.jackson.databind.JsonNode;
-
 import java.util.List;
 import java.util.Map;
+
+import com.fasterxml.jackson.databind.JsonNode;
 
 /**
  * 数据域接口 DTO：字段命名与 ecosystem/contracts/openapi/bi.yaml 保持一致。

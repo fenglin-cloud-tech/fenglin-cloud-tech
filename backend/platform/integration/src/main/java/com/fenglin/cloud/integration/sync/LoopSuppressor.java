@@ -1,12 +1,13 @@
 package com.fenglin.cloud.integration.sync;
 
-import com.fenglin.cloud.integration.support.Ids;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Component;
-
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
+
+import com.fenglin.cloud.integration.support.Ids;
 
 /**
  * 环回抑制（设计 02 §6.3）：平台回写对端时登记 sourceEventId 与内容哈希，

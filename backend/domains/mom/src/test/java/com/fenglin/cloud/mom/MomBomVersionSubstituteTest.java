@@ -1,5 +1,7 @@
 package com.fenglin.cloud.mom;
 
+import java.nio.charset.StandardCharsets;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -94,7 +96,7 @@ class MomBomVersionSubstituteTest {
                         TENANT, USER, "PRODUCTION_PLANNER", PERMS))
                 .andExpect(status().isBadRequest())
                 .andReturn();
-        assertTrue(release.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8)
+        assertTrue(release.getResponse().getContentAsString(StandardCharsets.UTF_8)
                 .contains("缺少主料行"));
     }
 }

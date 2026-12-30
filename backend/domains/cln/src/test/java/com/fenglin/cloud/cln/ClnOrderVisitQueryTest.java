@@ -1,5 +1,11 @@
 package com.fenglin.cloud.cln;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,11 +14,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-
-import java.time.LocalDate;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 import static com.fenglin.cloud.cln.ClnTestSupport.CASHIER;
 import static com.fenglin.cloud.cln.ClnTestSupport.DOCTOR;
@@ -190,7 +191,7 @@ class ClnOrderVisitQueryTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.total").value(1));
         // 时间区间：未来区间无数据，非法区间 400
-        String future = java.time.Instant.now().plusSeconds(86400).toString();
+        String future = Instant.now().plusSeconds(86400).toString();
         mockMvc.perform(asAll(get("/api/cln/visits").queryParam("from", future),
                         DOCTOR, "CLN_DOCTOR"))
                 .andExpect(status().isOk())

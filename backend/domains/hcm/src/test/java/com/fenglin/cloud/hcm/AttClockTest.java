@@ -1,5 +1,7 @@
 package com.fenglin.cloud.hcm;
 
+import java.sql.Date;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -10,7 +12,6 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
-import static com.fenglin.cloud.hcm.AttTestSupport.ALL_PERMISSIONS;
 import static com.fenglin.cloud.hcm.AttTestSupport.as;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -121,7 +122,7 @@ class AttClockTest {
                 SELECT COUNT(*) FROM att_clock_record
                 WHERE tenant_id = 'tnt_demo' AND employee_id = 'emp_demo_001'
                   AND work_date = ? AND clock_type = ?
-                """, Integer.class, java.sql.Date.valueOf(workDate), clockType);
+                """, Integer.class, Date.valueOf(workDate), clockType);
         return count == null ? 0 : count;
     }
 

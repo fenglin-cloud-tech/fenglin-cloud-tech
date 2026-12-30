@@ -1,5 +1,9 @@
 package com.fenglin.cloud.mom;
 
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -9,8 +13,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-
-import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -80,9 +82,9 @@ class MomCapacityApsTest {
 
         // 每道工序的计划窗口必须覆盖其定额工时（有限产能下可能跨多个工作日）
         items.forEach(item -> {
-            java.time.Instant start = java.time.Instant.parse(item.path("plannedStart").asText());
-            java.time.Instant end = java.time.Instant.parse(item.path("plannedEnd").asText());
-            long windowMinutes = java.time.Duration.between(start, end).toMinutes();
+            Instant start = Instant.parse(item.path("plannedStart").asText());
+            Instant end = Instant.parse(item.path("plannedEnd").asText());
+            long windowMinutes = Duration.between(start, end).toMinutes();
             assertTrue(windowMinutes >= item.path("requiredMinutes").decimalValue().longValue(),
                     item.path("operationCode").asText() + " 计划窗口不足定额工时");
         });

@@ -1,16 +1,19 @@
 package com.fenglin.cloud.iam.mfa;
 
-import com.fenglin.cloud.common.crypto.KmsProvider;
-import com.fenglin.cloud.common.security.SecretPolicy;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.Base64;
 import javax.crypto.Cipher;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.util.Base64;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import com.fenglin.cloud.common.crypto.KmsProvider;
+import com.fenglin.cloud.common.security.SecretPolicy;
 
 /**
  * MFA 动态口令种子字段级加密。
@@ -63,7 +66,7 @@ public class TotpSecretCipher {
                     new GCMParameterSpec(TAG_BITS, payload, 0, IV_BYTES));
             byte[] plain = cipher.doFinal(payload, IV_BYTES, payload.length - IV_BYTES);
             return new String(plain, StandardCharsets.UTF_8);
-        } catch (Exception ex) {
+        } catch (GeneralSecurityException ex) {
             throw new IllegalStateException("历史 MFA 种子解密失败：加密盐可能已轮换", ex);
         }
     }
@@ -75,7 +78,7 @@ public class TotpSecretCipher {
     private static byte[] sha256(String value) {
         try {
             return MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
-        } catch (Exception ex) {
+        } catch (NoSuchAlgorithmException ex) {
             throw new IllegalStateException("JVM 缺少 SHA-256", ex);
         }
     }

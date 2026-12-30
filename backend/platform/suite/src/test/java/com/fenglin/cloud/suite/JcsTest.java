@@ -1,8 +1,10 @@
 package com.fenglin.cloud.suite;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fenglin.cloud.suite.bundle.Jcs;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.Test;
+
+import com.fenglin.cloud.suite.bundle.Jcs;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -35,9 +37,9 @@ class JcsTest {
                  "signature":{"keyId":"k","value":"v"}}
                 """);
         String before = Jcs.checksum(manifest);
-        ((com.fasterxml.jackson.databind.node.ObjectNode) manifest).remove("signature");
+        ((ObjectNode) manifest).remove("signature");
         assertThat(Jcs.checksum(manifest)).isEqualTo(before);
-        ((com.fasterxml.jackson.databind.node.ObjectNode) manifest).remove("checksum");
+        ((ObjectNode) manifest).remove("checksum");
         assertThat(Jcs.checksum(manifest)).isEqualTo(before);
     }
 

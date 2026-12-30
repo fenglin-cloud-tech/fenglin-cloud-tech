@@ -150,7 +150,10 @@ export function createApi({ token, apiBase = BASE, mock = isMockEnabled(), trans
       throw error
     }
     if (payload === null && raw) {
-      throw new Error('治理接口返回非 JSON 数据，请确认网关与 /api/grc 服务已就绪')
+      const error = new Error('治理接口返回非 JSON 数据，请确认网关与 /api/grc 服务已就绪')
+      error.status = response.status
+      error.code = 'FL_API_BAD_PAYLOAD'
+      throw error
     }
     return unwrap(payload)
   }
@@ -297,7 +300,9 @@ export function createApi({ token, apiBase = BASE, mock = isMockEnabled(), trans
     createLegalFee: async body => {
       const caseId = body.caseId || (await resolveCaseId(body.caseNo))
       if (!caseId) {
-        throw new Error('未找到案件编号')
+        const error = new Error('未找到案件编号')
+        error.code = 'FL_API_NOT_FOUND'
+        throw error
       }
       return toLegalFee(
         await request(`/api/grc/legal/cases/${caseId}/fees`, {
@@ -405,7 +410,9 @@ export function createApi({ token, apiBase = BASE, mock = isMockEnabled(), trans
         const investigations = listOf(await request('/api/grc/audit/investigations'))
         const open = investigations.find(item => item.reportId === id && item.status !== 'CLOSED')
         if (!open) {
-          throw new Error('未找到该举报的未结案调查，无法结案')
+          const error = new Error('未找到该举报的未结案调查，无法结案')
+          error.code = 'FL_API_NOT_FOUND'
+          throw error
         }
         await request(`/api/grc/audit/investigations/${open.id}/close`, {
           method: 'POST',

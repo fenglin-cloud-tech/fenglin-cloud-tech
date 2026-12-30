@@ -1,5 +1,6 @@
 package com.fenglin.cloud.expense;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -7,6 +8,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -17,7 +19,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 费用域消费 HCM 员工事件：入职/异动/离职投影、重复投递幂等、跨租户隔离。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:expense_hcm_projection;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:expense_hcm_projection;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url=",
         "fl.expense.hcm-base-url="
 })
@@ -91,7 +94,7 @@ class HcmProjectionIdempotencyTest {
     @Autowired
     private JdbcTemplate jdbc;
 
-    @org.junit.jupiter.api.BeforeEach
+    @BeforeEach
     void resetProjection() {
         jdbc.update("DELETE FROM expense_employee_projection");
         jdbc.update("DELETE FROM consumed_event WHERE consumer = 'expense-employee-projection'");
@@ -158,7 +161,7 @@ class HcmProjectionIdempotencyTest {
         assertEquals(0, projectionCount("tnt_demo", "emp_test_001"));
     }
 
-    private org.springframework.test.web.servlet.ResultActions postEvent(String body, String topic,
+    private ResultActions postEvent(String body, String topic,
                                                                         String tenantId)
             throws Exception {
         return mockMvc.perform(post("/internal/events")

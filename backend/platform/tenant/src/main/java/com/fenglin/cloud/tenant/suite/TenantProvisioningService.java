@@ -1,31 +1,36 @@
 package com.fenglin.cloud.tenant.suite;
 
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.audit.AuditClient;
-import com.fenglin.cloud.common.audit.AuditEvent;
-import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import com.fenglin.cloud.tenant.suite.SuiteDtos.CreateTenantRequest;
-import com.fenglin.cloud.tenant.suite.SuiteDtos.InstallRequest;
-import com.fenglin.cloud.tenant.suite.SuiteDtos.InstallView;
-import com.fenglin.cloud.tenant.suite.SuiteDtos.ProvisioningAccepted;
-import com.fenglin.cloud.tenant.suite.SuiteDtos.ProvisioningStepView;
-import com.fenglin.cloud.tenant.suite.SuiteDtos.ProvisioningView;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import java.time.Duration;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.regex.Pattern;
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.audit.AuditClient;
+import com.fenglin.cloud.common.audit.AuditEvent;
+import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.tenant.TenantAdminAccountService;
+import com.fenglin.cloud.tenant.billing.TenantBillingService;
+import com.fenglin.cloud.tenant.suite.SuiteDtos.CreateTenantRequest;
+import com.fenglin.cloud.tenant.suite.SuiteDtos.InstallRequest;
+import com.fenglin.cloud.tenant.suite.SuiteDtos.InstallView;
+import com.fenglin.cloud.tenant.suite.SuiteDtos.ProvisioningAccepted;
+import com.fenglin.cloud.tenant.suite.SuiteDtos.ProvisioningStepView;
+import com.fenglin.cloud.tenant.suite.SuiteDtos.ProvisioningView;
 
 /**
  * 租户开通编排：创建租户记录 → 安装套件 → 聚合权益 → 激活（设计 01 §7）。
@@ -48,8 +53,8 @@ public class TenantProvisioningService {
     private final TenantOperationLockRepository lockRepository;
     private final DomainEventPublisher eventPublisher;
     private final AuditClient auditClient;
-    private final com.fenglin.cloud.tenant.billing.TenantBillingService billingService;
-    private final com.fenglin.cloud.tenant.TenantAdminAccountService adminAccounts;
+    private final TenantBillingService billingService;
+    private final TenantAdminAccountService adminAccounts;
     private final TransactionTemplate transactions;
     private final Duration lockTtl;
 
@@ -60,8 +65,8 @@ public class TenantProvisioningService {
                                      TenantOperationLockRepository lockRepository,
                                      DomainEventPublisher eventPublisher,
                                      AuditClient auditClient,
-                                     com.fenglin.cloud.tenant.billing.TenantBillingService billingService,
-                                     com.fenglin.cloud.tenant.TenantAdminAccountService adminAccounts,
+                                     TenantBillingService billingService,
+                                     TenantAdminAccountService adminAccounts,
                                      TransactionTemplate transactions,
                                      @Value("${fl.suite.lock-ttl-seconds:900}") long lockTtlSeconds) {
         this.catalog = catalog;
@@ -218,7 +223,7 @@ public class TenantProvisioningService {
                     }
                     provisioningRepository.update(provisioningId,
                             TenantProvisioningRepository.PROVISIONING, step, null, null);
-                } catch (Exception ex) {
+                } catch (RuntimeException ex) {
                     String message = ex.getMessage() == null ? ex.getClass().getSimpleName()
                             : ex.getMessage();
                     provisioningRepository.finishStep(provisioningId, step, "FAILED", null, message);
@@ -333,7 +338,7 @@ public class TenantProvisioningService {
         for (String installId : candidates) {
             try {
                 installService.abortInstall(tenantId, installId, "租户开通失败自动回滚");
-            } catch (Exception ex) {
+            } catch (RuntimeException ex) {
                 note.append("；MANUAL_INTERVENTION ").append(installId).append(": ")
                         .append(ex.getMessage());
             }
@@ -345,18 +350,19 @@ public class TenantProvisioningService {
     private CreateTenantRequest requestOf(TenantProvisioningRepository.ProvisioningRow provisioning) {
         try {
             return SuiteJson.MAPPER.readValue(provisioning.requestJson(), CreateTenantRequest.class);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw SuiteErrors.stepFailed("开通请求快照损坏，需人工介入：" + provisioning.tenantId());
         }
     }
 
-    private List<String> installIdsFrom(TenantProvisioningRepository.StepRow stepRow) {        if (stepRow == null) {
+    private List<String> installIdsFrom(TenantProvisioningRepository.StepRow stepRow) {
+        if (stepRow == null) {
             return List.of();
         }
         Map<String, Object> payload = SuiteInstallRepository.readMap(stepRow.payloadJson());
         Object ids = payload.get("installIds");
         if (ids instanceof List<?> list) {
-            return list.stream().filter(java.util.Objects::nonNull).map(String::valueOf).toList();
+            return list.stream().filter(Objects::nonNull).map(String::valueOf).toList();
         }
         return List.of();
     }
@@ -429,7 +435,7 @@ public class TenantProvisioningService {
         if (value == null || value.isBlank()) {
             return List.of();
         }
-        return java.util.Arrays.stream(value.split(",")).map(String::trim)
+        return Arrays.stream(value.split(",")).map(String::trim)
                 .filter(item -> !item.isEmpty()).toList();
     }
 

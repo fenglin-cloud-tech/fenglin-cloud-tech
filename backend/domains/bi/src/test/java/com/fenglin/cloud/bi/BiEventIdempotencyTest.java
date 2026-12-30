@@ -1,13 +1,13 @@
 package com.fenglin.cloud.bi;
 
+import java.time.Instant;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.time.Instant;
 
 import static com.fenglin.cloud.bi.BiTestSupport.as;
 import static org.junit.jupiter.api.Assertions.assertEquals;

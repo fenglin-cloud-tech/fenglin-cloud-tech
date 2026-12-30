@@ -1,5 +1,17 @@
 package com.fenglin.cloud.hcm;
 
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.hcm.AttDtos.AppealRequest;
@@ -8,9 +20,9 @@ import com.fenglin.cloud.hcm.AttDtos.ApplyOvertimeRequest;
 import com.fenglin.cloud.hcm.AttDtos.ApprovalRequest;
 import com.fenglin.cloud.hcm.AttDtos.AttMeta;
 import com.fenglin.cloud.hcm.AttDtos.Calendar;
-import com.fenglin.cloud.hcm.AttDtos.CloseResult;
 import com.fenglin.cloud.hcm.AttDtos.ClockRequest;
 import com.fenglin.cloud.hcm.AttDtos.ClockResult;
+import com.fenglin.cloud.hcm.AttDtos.CloseResult;
 import com.fenglin.cloud.hcm.AttDtos.ExceptionView;
 import com.fenglin.cloud.hcm.AttDtos.LeaveRequestView;
 import com.fenglin.cloud.hcm.AttDtos.Option;
@@ -24,21 +36,12 @@ import com.fenglin.cloud.hcm.AttDtos.ShiftRequest;
 import com.fenglin.cloud.hcm.AttDtos.Summary;
 import com.fenglin.cloud.hcm.AttDtos.Team;
 import com.fenglin.cloud.hcm.AttDtos.Today;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * 丰麟云人力·考勤与排班对外接口，契约见 ecosystem/contracts/openapi/hcm.yaml 的 attendance 部分。
  * 权限点：att:read / att:clock / att:schedule:write / att:leave:approve / att:summary:close。
  */
+@Tag(name = "人力资本 · Att")
 @RestController
 @RequestMapping("/api/hcm/attendance")
 public class AttController {

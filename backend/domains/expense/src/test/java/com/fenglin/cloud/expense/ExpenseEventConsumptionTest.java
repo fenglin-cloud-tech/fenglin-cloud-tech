@@ -7,6 +7,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -69,7 +70,7 @@ class ExpenseEventConsumptionTest {
         assertEquals(1, consumed);
     }
 
-    private org.springframework.test.web.servlet.ResultActions postEvent() throws Exception {
+    private ResultActions postEvent() throws Exception {
         return mockMvc.perform(post("/internal/events")
                 .header("X-FL-User", "event-relay")
                 .header("X-FL-User-Name", "事件中继")

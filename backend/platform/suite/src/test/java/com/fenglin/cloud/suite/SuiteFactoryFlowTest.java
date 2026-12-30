@@ -1,9 +1,11 @@
 package com.fenglin.cloud.suite;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.suite.bundle.FlSuiteArchive;
-import com.fenglin.cloud.suite.bundle.TrustedKeyRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
@@ -17,9 +19,10 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-import java.nio.charset.StandardCharsets;
-import java.util.Map;
+import com.fenglin.cloud.suite.bundle.FlSuiteArchive;
+import com.fenglin.cloud.suite.bundle.TrustedKeyRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -361,10 +364,10 @@ class SuiteFactoryFlowTest {
         return data(result).path("items");
     }
 
-    private static final java.util.concurrent.atomic.AtomicInteger REVIEW_SEQ =
-            new java.util.concurrent.atomic.AtomicInteger();
+    private static final AtomicInteger REVIEW_SEQ =
+            new AtomicInteger();
 
-    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder review(
+    private MockHttpServletRequestBuilder review(
             String entryId, String stage, String decision, Map<String, Boolean> checklist)
             throws Exception {
         String body = MAPPER.writeValueAsString(Map.of("stage", stage, "decision", decision,
@@ -397,8 +400,8 @@ class SuiteFactoryFlowTest {
         return MAPPER.readTree(result.getResponse().getContentAsByteArray()).path("data");
     }
 
-    private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder admin(
-            org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder builder) {
+    private static MockHttpServletRequestBuilder admin(
+            MockHttpServletRequestBuilder builder) {
         return builder.header("X-FL-User", "u_platform")
                 .header("X-FL-User-Name", "平台管理员")
                 .header("X-FL-Roles", "PLATFORM_ADMIN")

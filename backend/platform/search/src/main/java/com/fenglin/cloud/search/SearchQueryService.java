@@ -1,7 +1,16 @@
 package com.fenglin.cloud.search;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.common.api.ApiException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -9,13 +18,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
-import java.time.Duration;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.Set;
-import java.util.regex.Pattern;
+import com.fenglin.cloud.common.api.ApiException;
 
 /**
  * 查询编排：参数校验、深分页保护、超时降级（partial=true）、联想与聚合。
@@ -112,7 +115,7 @@ public class SearchQueryService {
                 }
             }
         } catch (DataAccessException ex) {
-            log.warn("检索失败，降级为标题+近 90 天：{}", ex.toString());
+            log.warn("检索失败，降级为标题+近 90 天", ex);
             partial = true;
             hits = degraded(acl, effectiveTypes, parsedFilters, query, terms,
                     SearchBackend.Sort.valueOf(resolvedSort), pageSize, offset);
@@ -149,7 +152,7 @@ public class SearchQueryService {
                     acl, parseTypes(types), parsedFilters, SearchText.queryTerms(query), fields));
             return new SearchDtos.FacetResult(result.total(), result.facets());
         }
-        java.util.Map<String, List<SearchDtos.FacetItem>> empty = new java.util.LinkedHashMap<>();
+        Map<String, List<SearchDtos.FacetItem>> empty = new LinkedHashMap<>();
         for (String field : fields) {
             empty.put(field, List.of());
         }
@@ -235,7 +238,7 @@ public class SearchQueryService {
                 repository.recordTerm(acl.tenantId(), query.toLowerCase(Locale.ROOT));
             }
         } catch (RuntimeException ex) {
-            log.debug("热词统计失败（不影响检索）：{}", ex.toString());
+            log.debug("热词统计失败（不影响检索）", ex);
         }
     }
 

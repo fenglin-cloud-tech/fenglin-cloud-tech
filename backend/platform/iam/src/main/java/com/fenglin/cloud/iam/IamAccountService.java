@@ -1,21 +1,25 @@
 package com.fenglin.cloud.iam;
 
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.audit.AuditClient;
-import com.fenglin.cloud.common.audit.AuditEvent;
-import com.fenglin.cloud.common.tenant.TenantContext;
-import org.springframework.http.HttpStatus;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.Set;
 import java.util.UUID;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.audit.AuditClient;
+import com.fenglin.cloud.common.audit.AuditEvent;
+import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
  * 员工账号生命周期：HCM 入职时开通账号并绑定 employee_id，离职停用，调岗同步组织归属。
@@ -32,7 +36,7 @@ public class IamAccountService {
     static final String STATUS_DISABLED = "DISABLED";
     static final Duration ACTIVATION_TTL = Duration.ofHours(24);
     /** 内部契约允许开通的角色：员工账号与租户管理员（租户开通自动建号）。 */
-    static final java.util.Set<String> PROVISION_ROLES = java.util.Set.of("EMPLOYEE", "TENANT_ADMIN");
+    static final Set<String> PROVISION_ROLES = Set.of("EMPLOYEE", "TENANT_ADMIN");
 
     private final IamAccountRepository repository;
     private final IamRepository userRepository;
@@ -213,9 +217,9 @@ public class IamAccountService {
     private static String sha256Hex(String value) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256")
-                    .digest(value.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    .digest(value.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
-        } catch (Exception ex) {
+        } catch (NoSuchAlgorithmException ex) {
             throw new IllegalStateException("JVM 缺少 SHA-256", ex);
         }
     }

@@ -1,6 +1,7 @@
 package com.fenglin.cloud.common.api;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -16,7 +17,7 @@ class GlobalExceptionHandlerTest {
     @Test
     void unmatchedApiPathReturns404InsteadOf500() {
         NoResourceFoundException ex = new NoResourceFoundException(
-                org.springframework.http.HttpMethod.GET, "api/hcm/org/departments");
+                HttpMethod.GET, "api/hcm/org/departments");
 
         ResponseEntity<ApiResponse<Void>> response = handler.handleNotFound(ex);
 

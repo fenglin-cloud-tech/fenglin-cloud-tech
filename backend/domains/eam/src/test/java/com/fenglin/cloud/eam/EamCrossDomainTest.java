@@ -1,5 +1,6 @@
 package com.fenglin.cloud.eam;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -45,7 +46,7 @@ class EamCrossDomainTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.duplicated").value(false))
                 .andReturn().getResponse().getContentAsString();
-        String workOrderId = new com.fasterxml.jackson.databind.ObjectMapper().readTree(first)
+        String workOrderId = new ObjectMapper().readTree(first)
                 .path("data").path("id").asText();
         mockMvc.perform(post("/api/internal/eam/work-orders")
                         .header("X-FL-User", "fl-biz-oac").header("X-FL-Tenant", TENANT)

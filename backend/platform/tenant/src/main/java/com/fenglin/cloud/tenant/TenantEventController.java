@@ -1,16 +1,19 @@
 package com.fenglin.cloud.tenant;
 
-import com.fenglin.cloud.common.api.ApiResponse;
+import java.util.Map;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Map;
+import com.fenglin.cloud.common.api.ApiResponse;
 
 /**
  * 内部事件入口（不通过网关暴露）：订阅状态变更驱动租户停用/恢复/过期。
  */
+@Tag(name = "租户 · TenantEvent")
 @RestController
 public class TenantEventController {
 

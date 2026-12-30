@@ -1,12 +1,13 @@
 package com.fenglin.cloud.pm;
 
-import org.springframework.jdbc.core.RowMapper;
-
 import java.math.BigDecimal;
 import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.time.LocalDate;
+
+import org.springframework.jdbc.core.RowMapper;
 
 /**
  * 项目域持久化行模型与结果集映射：字段与 V1__init.sql 一一对应。
@@ -23,20 +24,20 @@ final class PmRepository {
                       LocalDate plannedEnd, BigDecimal contractAmount, BigDecimal budgetAmount,
                       BigDecimal defaultHourlyRate, String revenueMethod, String currency,
                       String description, String approvalNote, String approvedBy,
-                      java.sql.Timestamp approvedAt, String rejectReason, String createdBy,
-                      java.sql.Timestamp createdAt, java.sql.Timestamp updatedAt) {
+                      Timestamp approvedAt, String rejectReason, String createdBy,
+                      Timestamp createdAt, Timestamp updatedAt) {
     }
 
     record CharterRow(String id, String projectId, int version, String background,
                       String objectives, String scope, String deliverables, String successCriteria,
                       String assumptions, String constraints, String status, String confirmedBy,
-                      java.sql.Timestamp confirmedAt, String createdBy,
-                      java.sql.Timestamp createdAt, java.sql.Timestamp updatedAt) {
+                      Timestamp confirmedAt, String createdBy,
+                      Timestamp createdAt, Timestamp updatedAt) {
     }
 
     record WbsRow(String id, String projectId, String parentId, String code, String name,
                   int level, int sortOrder, BigDecimal weight, String description,
-                  java.sql.Timestamp createdAt) {
+                  Timestamp createdAt) {
     }
 
     record TaskRow(String id, String projectId, String wbsId, String taskNo, String name,
@@ -44,26 +45,26 @@ final class PmRepository {
                    int progress, LocalDate plannedStart, LocalDate plannedEnd,
                    LocalDate actualStart, LocalDate actualEnd, BigDecimal estimatedHours,
                    BigDecimal actualHours, String description, String createdBy,
-                   java.sql.Timestamp createdAt, java.sql.Timestamp updatedAt) {
+                   Timestamp createdAt, Timestamp updatedAt) {
     }
 
     record MilestoneRow(String id, String projectId, String name, LocalDate plannedDate,
                         LocalDate actualDate, String status, BigDecimal weight,
                         BigDecimal revenueAmount, String description, String reachedBy,
-                        java.sql.Timestamp reachedAt, java.sql.Timestamp createdAt,
-                        java.sql.Timestamp updatedAt) {
+                        Timestamp reachedAt, Timestamp createdAt,
+                        Timestamp updatedAt) {
     }
 
     record DependencyRow(String id, String projectId, String predecessorType,
                          String predecessorId, String successorType, String successorId,
-                         String dependencyType, int lagDays, java.sql.Timestamp createdAt) {
+                         String dependencyType, int lagDays, Timestamp createdAt) {
     }
 
     record BaselineRow(String id, String projectId, int version, String name,
                        LocalDate baselineDate, String status, BigDecimal totalHours,
                        BigDecimal totalCost, String description, String approvedBy,
-                       java.sql.Timestamp approvedAt, String createdBy,
-                       java.sql.Timestamp createdAt, java.sql.Timestamp updatedAt) {
+                       Timestamp approvedAt, String createdBy,
+                       Timestamp createdAt, Timestamp updatedAt) {
     }
 
     record BaselineItemRow(String id, String baselineId, String itemType, String itemId,
@@ -74,19 +75,19 @@ final class PmRepository {
     record ResourceRow(String id, String projectId, String roleName, String userId,
                        String userName, BigDecimal plannedHours, BigDecimal hourlyRate,
                        BigDecimal plannedCost, LocalDate startDate, LocalDate endDate,
-                       String remark, java.sql.Timestamp createdAt) {
+                       String remark, Timestamp createdAt) {
     }
 
     record BudgetRow(String id, String projectId, String category, BigDecimal budgetAmount,
-                     String remark, java.sql.Timestamp updatedAt) {
+                     String remark, Timestamp updatedAt) {
     }
 
     record TimesheetRow(String id, String projectId, String timesheetNo, String userId,
                         String userName, LocalDate weekStart, LocalDate weekEnd, String status,
                         BigDecimal totalHours, BigDecimal laborCost, String approver,
-                        java.sql.Timestamp submittedAt, java.sql.Timestamp approvedAt,
+                        Timestamp submittedAt, Timestamp approvedAt,
                         String rejectReason, String remark, String createdBy,
-                        java.sql.Timestamp createdAt, java.sql.Timestamp updatedAt) {
+                        Timestamp createdAt, Timestamp updatedAt) {
     }
 
     record TimesheetEntryRow(String id, String taskId, String taskName, LocalDate workDate,
@@ -97,33 +98,33 @@ final class PmRepository {
     record CostRow(String id, String projectId, String costNo, String costType, String sourceType,
                    String sourceId, BigDecimal amount, BigDecimal hours, LocalDate incurredOn,
                    String vendor, String description, String createdBy,
-                   java.sql.Timestamp createdAt) {
+                   Timestamp createdAt) {
     }
 
     record RevenueRow(String id, String projectId, String revenueNo, String method,
                       String milestoneId, BigDecimal percent, BigDecimal amount,
                       LocalDate recognizedOn, String remark, String createdBy,
-                      java.sql.Timestamp createdAt) {
+                      Timestamp createdAt) {
     }
 
     record InvoiceRow(String id, String projectId, String milestoneId, int seqNo, String name,
                       BigDecimal amount, LocalDate planDate, String status, String invoiceNo,
-                      java.sql.Timestamp invoicedAt, String remark,
-                      java.sql.Timestamp createdAt, java.sql.Timestamp updatedAt) {
+                      Timestamp invoicedAt, String remark,
+                      Timestamp createdAt, Timestamp updatedAt) {
     }
 
     record IssueRow(String id, String projectId, String taskId, String issueNo, String itemType,
                     String title, String description, String severity, String status,
                     String ownerId, String ownerName, LocalDate dueDate, LocalDate raisedOn,
                     LocalDate resolvedOn, String resolution, String createdBy,
-                    java.sql.Timestamp createdAt, java.sql.Timestamp updatedAt) {
+                    Timestamp createdAt, Timestamp updatedAt) {
     }
 
     record ChangeRow(String id, String projectId, String crNo, String title, String description,
                      String impactScope, BigDecimal impactCost, int impactDays, String status,
                      String requesterId, String requesterName, String approver,
-                     java.sql.Timestamp decidedAt, String decisionNote,
-                     java.sql.Timestamp createdAt, java.sql.Timestamp updatedAt) {
+                     Timestamp decidedAt, String decisionNote,
+                     Timestamp createdAt, Timestamp updatedAt) {
     }
 
     static final RowMapper<ProjectRow> PROJECT_MAPPER = (rs, i) -> new ProjectRow(

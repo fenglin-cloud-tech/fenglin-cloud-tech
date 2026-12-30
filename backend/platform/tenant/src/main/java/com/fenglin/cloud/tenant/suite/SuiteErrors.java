@@ -1,7 +1,8 @@
 package com.fenglin.cloud.tenant.suite;
 
-import com.fenglin.cloud.common.api.ApiException;
 import org.springframework.http.HttpStatus;
+
+import com.fenglin.cloud.common.api.ApiException;
 
 /**
  * 行业套件错误码（设计 04 §3.2，模块 11）。

@@ -1,7 +1,11 @@
 package com.fenglin.cloud.eam;
 
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -11,8 +15,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.math.BigDecimal;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import static com.fenglin.cloud.eam.EamTestSupport.as;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -109,7 +112,7 @@ class EamDepreciationTest {
                         .content("{\"period\":\"2026-11\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value(
-                        org.hamcrest.Matchers.containsString("2026-11 已计提折旧")));
+                        Matchers.containsString("2026-11 已计提折旧")));
     }
 
     @Test
@@ -144,12 +147,12 @@ class EamDepreciationTest {
         throw new AssertionError("折旧明细缺少资产：" + assetId);
     }
 
-    private JsonNode read(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
+    private JsonNode read(MockHttpServletRequestBuilder
                                   builder) throws Exception {
         String response = mockMvc.perform(as(builder, "tnt_demo", "u_eam", "TENANT_ADMIN",
                         EamTestSupport.ALL_PERMISSIONS))
                 .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         return MAPPER.readTree(response).path("data");
     }
 }

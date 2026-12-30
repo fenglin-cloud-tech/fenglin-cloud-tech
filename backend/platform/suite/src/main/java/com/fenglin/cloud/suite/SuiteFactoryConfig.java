@@ -1,6 +1,8 @@
 package com.fenglin.cloud.suite;
 
-import com.fenglin.cloud.suite.bundle.TrustedKeyRepository;
+import java.time.Clock;
+import java.util.concurrent.ThreadPoolExecutor;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -9,8 +11,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
-import java.time.Clock;
-import java.util.concurrent.ThreadPoolExecutor;
+import com.fenglin.cloud.suite.bundle.TrustedKeyRepository;
 
 /**
  * 套件工厂装配：时钟、导入线程池、信任密钥引导。

@@ -1,5 +1,17 @@
 package com.fenglin.cloud.oac;
 
+import java.sql.Timestamp;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.oac.OacAdminDtos.AdminPage;
 import com.fenglin.cloud.oac.OacAdminDtos.ServiceCatalog;
@@ -14,13 +26,6 @@ import com.fenglin.cloud.oac.OacAdminDtos.TicketProcessRequest;
 import com.fenglin.cloud.oac.OacAdminRepository.CatalogRow;
 import com.fenglin.cloud.oac.OacAdminRepository.TicketLogRow;
 import com.fenglin.cloud.oac.OacAdminRepository.TicketRow;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.sql.Timestamp;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * 行政服务台：服务目录维护、行政工单提交、受理、处理与完成，全过程留痕。
@@ -43,10 +48,10 @@ public class OacAdminTicketService {
 
     public OacAdminTicketService(JdbcTemplate jdbc, OacAudit audit,
                                  OacEamFacilityClient eamClient,
-                                 @org.springframework.beans.factory.annotation.Value(
+                                 @Value(
                                          "${fl.oac.eam-repair-linkage-enabled:false}")
                                  boolean repairLinkageEnabled,
-                                 @org.springframework.beans.factory.annotation.Value(
+                                 @Value(
                                          "${fl.oac.eam-repair-catalogs:报修,维修}")
                                  String repairCatalogKeywords) {
         this.jdbc = jdbc;
@@ -322,7 +327,7 @@ public class OacAdminTicketService {
     private void createEamWorkOrder(String tenantId, String ticketId, String ticketNo,
                                     String catalogName, String title, String description,
                                     String location, String priority) {
-        java.util.Map<String, Object> body = new java.util.LinkedHashMap<>();
+        Map<String, Object> body = new LinkedHashMap<>();
         body.put("sourceType", "OAC_REPAIR");
         body.put("sourceRef", ticketId);
         body.put("orderType", "REPAIR");
@@ -334,7 +339,7 @@ public class OacAdminTicketService {
         body.put("reporterId", OacSupport.operatorId());
         body.put("reporterName", OacSupport.operatorName());
         body.put("remark", "来源 OAC 行政工单 " + ticketNo);
-        com.fasterxml.jackson.databind.JsonNode data = eamClient.createWorkOrder(tenantId, body);
+        JsonNode data = eamClient.createWorkOrder(tenantId, body);
         String workOrderId = data.path("id").asText(null);
         jdbc.update("""
                 UPDATE oac_admin_ticket SET eam_work_order_id = ?, eam_work_order_no = ?,
@@ -345,7 +350,7 @@ public class OacAdminTicketService {
     }
 
     private void closeEamWorkOrder(String tenantId, String ticketId) {
-        List<java.util.Map<String, Object>> rows = jdbc.queryForList("""
+        List<Map<String, Object>> rows = jdbc.queryForList("""
                 SELECT eam_work_order_id FROM oac_admin_ticket
                 WHERE tenant_id = ? AND id = ?
                 """, tenantId, ticketId);

@@ -1,5 +1,23 @@
 package com.fenglin.cloud.bi;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.bi.BiDtos.Asset;
 import com.fenglin.cloud.bi.BiDtos.CsvExport;
 import com.fenglin.cloud.bi.BiDtos.Dashboard;
@@ -32,28 +50,17 @@ import com.fenglin.cloud.bi.BiDtos.ScheduleRequest;
 import com.fenglin.cloud.bi.BiDtos.SemanticModel;
 import com.fenglin.cloud.bi.BiDtos.SemanticModelRequest;
 import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.audit.AuditClient;
+import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.security.RequirePermission;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
-import java.util.List;
+import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
  * 数据域对外接口，契约见 ecosystem/contracts/openapi/bi.yaml。
  * 权限点：bi:dashboard:read/write/publish、bi:report:read/write、bi:metric:read/write、
  * bi:asset:read。
  */
+@Tag(name = "商业智能 · Bi")
 @RestController
 @RequestMapping("/api/bi")
 public class BiController {
@@ -61,11 +68,11 @@ public class BiController {
     private final BiDashboardService dashboardService;
     private final BiAnalysisService analysisService;
     private final BiMetricService metricService;
-    private final com.fenglin.cloud.common.audit.AuditClient auditClient;
+    private final AuditClient auditClient;
 
     public BiController(BiDashboardService dashboardService, BiAnalysisService analysisService,
                         BiMetricService metricService,
-                        com.fenglin.cloud.common.audit.AuditClient auditClient) {
+                        AuditClient auditClient) {
         this.dashboardService = dashboardService;
         this.analysisService = analysisService;
         this.metricService = metricService;
@@ -154,15 +161,15 @@ public class BiController {
     public ResponseEntity<byte[]> exportReport(@PathVariable String reportId) {
         CsvExport export = analysisService.exportCsv(reportId);
         // 报表导出属于数据出境类操作，必须留痕（BI 查询实现不改动，仅在控制层记录）
-        auditClient.record(new com.fenglin.cloud.common.audit.AuditEvent(null,
-                com.fenglin.cloud.common.tenant.TenantContext.tenantId(),
-                com.fenglin.cloud.common.tenant.TenantContext.userId(),
-                com.fenglin.cloud.common.tenant.TenantContext.userName(),
-                com.fenglin.cloud.common.tenant.TenantContext.clientId(),
+        auditClient.record(new AuditEvent(null,
+                TenantContext.tenantId(),
+                TenantContext.userId(),
+                TenantContext.userName(),
+                TenantContext.clientId(),
                 "BI_REPORT_EXPORT", "bi_report", reportId, "SUCCESS",
                 "导出报表 CSV：" + export.fileName() + "，字节数="
                         + export.content().getBytes(StandardCharsets.UTF_8).length,
-                null, null, java.time.Instant.now()));
+                null, null, Instant.now()));
         String encoded = URLEncoder.encode(export.fileName(), StandardCharsets.UTF_8)
                 .replace("+", "%20");
         return ResponseEntity.ok()

@@ -1,13 +1,8 @@
 package com.fenglin.cloud.cln;
 
-import com.fenglin.cloud.cln.ClnDtos.EmrAmendRequest;
-import com.fenglin.cloud.cln.ClnDtos.EmrCreateRequest;
-import com.fenglin.cloud.cln.ClnDtos.EmrDocumentView;
-import com.fenglin.cloud.cln.ClnDtos.EmrSignRequest;
-import com.fenglin.cloud.cln.ClnDtos.EmrTemplateView;
-import com.fenglin.cloud.cln.ClnDtos.EmrUpdateRequest;
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.security.RequirePermission;
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -18,11 +13,19 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
+import com.fenglin.cloud.cln.ClnDtos.EmrAmendRequest;
+import com.fenglin.cloud.cln.ClnDtos.EmrCreateRequest;
+import com.fenglin.cloud.cln.ClnDtos.EmrDocumentView;
+import com.fenglin.cloud.cln.ClnDtos.EmrSignRequest;
+import com.fenglin.cloud.cln.ClnDtos.EmrTemplateView;
+import com.fenglin.cloud.cln.ClnDtos.EmrUpdateRequest;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
 
 /**
  * 门诊电子病历接口（/api/cln/emr）。
  */
+@Tag(name = "连锁医疗 · ClnEmr")
 @RestController
 @RequestMapping("/api/cln/emr")
 public class ClnEmrController {

@@ -1,12 +1,13 @@
 package com.fenglin.cloud.crm;
 
-import org.springframework.jdbc.core.RowMapper;
-
 import java.math.BigDecimal;
 import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.time.LocalDate;
+
+import org.springframework.jdbc.core.RowMapper;
 
 /**
  * 会员与营销持久化行模型与结果集映射：字段与 V4__order_member.sql 一一对应。
@@ -24,35 +25,35 @@ final class CrmMarketingRepository {
                      String gender, LocalDate birthday, String accountId, String accountName,
                      String levelCode, int pointsBalance, int totalPoints, String status,
                      LocalDate joinDate, String tags, String remark, String createdBy,
-                     java.sql.Timestamp createdAt, java.sql.Timestamp updatedAt) {
+                     Timestamp createdAt, Timestamp updatedAt) {
     }
 
     record PointsRow(String id, String memberId, String changeType, int points, int balanceAfter,
                      String source, String businessNo, String remark, String operator,
-                     java.sql.Timestamp occurredAt, java.sql.Timestamp createdAt) {
+                     Timestamp occurredAt, Timestamp createdAt) {
     }
 
     record CouponRow(String id, String couponCode, String name, String type, BigDecimal faceValue,
                      BigDecimal discountRate, BigDecimal minAmount, String memberId,
                      String campaignId, String status, LocalDate validFrom, LocalDate validTo,
-                     java.sql.Timestamp issuedAt, java.sql.Timestamp usedAt, String remark,
-                     java.sql.Timestamp createdAt) {
+                     Timestamp issuedAt, Timestamp usedAt, String remark,
+                     Timestamp createdAt) {
     }
 
     record SegmentRow(String id, String segmentNo, String name, String criteria, int memberCount,
-                      String status, String createdBy, java.sql.Timestamp createdAt,
-                      java.sql.Timestamp updatedAt) {
+                      String status, String createdBy, Timestamp createdAt,
+                      Timestamp updatedAt) {
     }
 
     record CampaignRow(String id, String campaignNo, String name, String type, String channel,
                        String segmentId, String status, BigDecimal budget, LocalDate startDate,
                        LocalDate endDate, Integer goal, String description,
-                       java.sql.Timestamp launchedAt, String launchedBy, String createdBy,
-                       java.sql.Timestamp createdAt, java.sql.Timestamp updatedAt) {
+                       Timestamp launchedAt, String launchedBy, String createdBy,
+                       Timestamp createdAt, Timestamp updatedAt) {
     }
 
     record CampaignMemberRow(String id, String campaignId, String memberId, String memberNo,
-                             String memberName, String status, java.sql.Timestamp joinedAt,
+                             String memberName, String status, Timestamp joinedAt,
                              String remark) {
     }
 
@@ -61,8 +62,8 @@ final class CrmMarketingRepository {
     }
 
     record MarketingEventRow(String id, String memberId, String campaignId, String eventType,
-                             String channel, java.sql.Timestamp occurredAt, String payload,
-                             java.sql.Timestamp createdAt) {
+                             String channel, Timestamp occurredAt, String payload,
+                             Timestamp createdAt) {
     }
 
     static final RowMapper<MemberLevelRow> LEVEL_MAPPER = (rs, i) -> new MemberLevelRow(

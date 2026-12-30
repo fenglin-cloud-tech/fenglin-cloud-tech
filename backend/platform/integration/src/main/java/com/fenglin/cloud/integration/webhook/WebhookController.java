@@ -1,14 +1,9 @@
 package com.fenglin.cloud.integration.webhook;
 
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.integration.support.IdempotencyService;
-import com.fenglin.cloud.integration.support.Json;
-import com.fenglin.cloud.integration.support.Pages;
-import com.fenglin.cloud.integration.support.Pages.Paged;
-import com.fenglin.cloud.integration.webhook.WebhookDtos.DeliveryView;
-import com.fenglin.cloud.integration.webhook.WebhookDtos.SubscriptionRequest;
-import com.fenglin.cloud.integration.webhook.WebhookDtos.SubscriptionView;
+import java.util.List;
+import java.util.Map;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,12 +15,20 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-import java.util.Map;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.integration.support.IdempotencyService;
+import com.fenglin.cloud.integration.support.Json;
+import com.fenglin.cloud.integration.support.Pages;
+import com.fenglin.cloud.integration.support.Pages.Paged;
+import com.fenglin.cloud.integration.webhook.WebhookDtos.DeliveryView;
+import com.fenglin.cloud.integration.webhook.WebhookDtos.SubscriptionRequest;
+import com.fenglin.cloud.integration.webhook.WebhookDtos.SubscriptionView;
 
 /**
  * Webhook 订阅与投递 API（契约 Webhook 3 个 operation）。
  */
+@Tag(name = "集成中台 · Webhook")
 @RestController
 @RequestMapping("/api/admin/connectors")
 public class WebhookController {

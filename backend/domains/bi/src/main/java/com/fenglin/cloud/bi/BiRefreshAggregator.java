@@ -1,5 +1,18 @@
 package com.fenglin.cloud.bi;
 
+import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
+import javax.sql.DataSource;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
+
 import com.fenglin.cloud.bi.BiDtos.Dataset;
 import com.fenglin.cloud.bi.BiDtos.DatasetField;
 import com.fenglin.cloud.bi.BiDtos.QueryFilter;
@@ -7,17 +20,6 @@ import com.fenglin.cloud.bi.BiDtos.QueryMeasure;
 import com.fenglin.cloud.bi.BiDtos.QueryResult;
 import com.fenglin.cloud.bi.BiDtos.QuerySpec;
 import com.fenglin.cloud.common.api.ApiException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Component;
-
-import javax.sql.DataSource;
-import java.math.BigDecimal;
-import java.sql.Connection;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.regex.Pattern;
 
 /**
  * 驾驶舱刷新聚合：避免把数据集全量行载入堆内存。
@@ -265,7 +267,7 @@ public class BiRefreshAggregator {
         try (Connection connection = dataSource.getConnection()) {
             return connection.getMetaData().getDatabaseProductName().toLowerCase()
                     .contains("postgresql");
-        } catch (Exception ex) {
+        } catch (SQLException ex) {
             return false;
         }
     }

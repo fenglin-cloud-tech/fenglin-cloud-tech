@@ -1,11 +1,13 @@
 package com.fenglin.cloud.billing;
 
+import java.time.Clock;
+
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-
-import java.time.Clock;
-
+/**
+ * billing 装配配置：注册本模块运行时 Bean 与属性绑定。
+ */
 @Configuration
 @EnableConfigurationProperties(BillingProperties.class)
 public class BillingConfig {

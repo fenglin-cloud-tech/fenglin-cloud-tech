@@ -1,7 +1,11 @@
 package com.fenglin.cloud.workbench;
 
+import java.net.http.HttpClient;
+import java.time.Duration;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fenglin.cloud.common.tenant.TenantContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -9,10 +13,8 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
-import java.net.http.HttpClient;
-import java.time.Duration;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
+import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
  * 租户名称查询：工作台只保存租户 ID，页面展示所需名称从租户中台读取并做短时缓存。
@@ -30,7 +32,7 @@ public class TenantDirectoryClient {
     public TenantDirectoryClient(
             @Value("${fl.workbench.tenant-base-url:}") String baseUrl,
             @Value("${fl.workbench.tenant-lookup-timeout-ms:800}") long timeoutMillis,
-            com.fenglin.cloud.common.serviceauth.ServiceTokenService serviceTokenService) {
+            ServiceTokenService serviceTokenService) {
         if (baseUrl == null || baseUrl.isBlank()) {
             this.restClient = null;
         } else {
@@ -74,8 +76,8 @@ public class TenantDirectoryClient {
                     .body(JsonNode.class);
             String name = body == null ? null : body.path("data").path("tenantName").asText(null);
             return name == null || name.isBlank() ? tenantId : name;
-        } catch (Exception ex) {
-            log.debug("租户名称查询失败，降级为租户 ID：tenant={}, error={}", tenantId, ex.toString());
+        } catch (RuntimeException ex) {
+            log.debug("租户名称查询失败，降级为租户 ID：tenant={}, error={}", tenantId, ex);
             return tenantId;
         }
     }

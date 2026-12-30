@@ -1,16 +1,19 @@
 package com.fenglin.cloud.gateway;
 
+import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
+
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
 
-import java.time.Duration;
-import java.util.LinkedHashSet;
-import java.util.Set;
+import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
 
 /**
  * 租户权益快照客户端：读取 {@code /api/internal/tenant/entitlements}。
@@ -57,7 +60,7 @@ public class EntitlementClient {
                     JsonNode data = body.path("data");
                     Set<String> units = new LinkedHashSet<>();
                     data.path("units").forEach(node -> units.add(node.asText()));
-                    java.util.Map<String, String> quotas = new java.util.LinkedHashMap<>();
+                    Map<String, String> quotas = new LinkedHashMap<>();
                     data.path("quotas").fields().forEachRemaining(entry ->
                             quotas.put(entry.getKey(), entry.getValue().asText()));
                     return new Snapshot(data.path("version").asInt(0), units, quotas);
@@ -68,6 +71,6 @@ public class EntitlementClient {
                 });
     }
 
-    public record Snapshot(int version, Set<String> units, java.util.Map<String, String> quotas) {
+    public record Snapshot(int version, Set<String> units, Map<String, String> quotas) {
     }
 }

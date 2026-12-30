@@ -16,7 +16,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 事件幂等：工单重复关闭、返利重复结算均返回 409，且 Outbox 中对应 topic 只有一条记录。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:crm_service_channel_event;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:crm_service_channel_event;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url="
 })
 @AutoConfigureMockMvc

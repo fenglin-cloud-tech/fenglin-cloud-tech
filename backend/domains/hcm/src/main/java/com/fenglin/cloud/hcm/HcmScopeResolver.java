@@ -1,11 +1,12 @@
 package com.fenglin.cloud.hcm;
 
-import com.fenglin.cloud.common.tenant.TenantContext;
-import org.springframework.stereotype.Component;
-
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+
+import org.springframework.stereotype.Component;
+
+import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
  * 由登录态角色解析数据范围：平台/租户管理员与 HR 管理员为全部；

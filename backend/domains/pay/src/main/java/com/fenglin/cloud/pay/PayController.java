@@ -1,5 +1,18 @@
 package com.fenglin.cloud.pay;
 
+import java.util.List;
+import java.util.Map;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.pay.PayDtos.ActionRequest;
@@ -26,22 +39,13 @@ import com.fenglin.cloud.pay.PayDtos.SpecialDeduction;
 import com.fenglin.cloud.pay.PayDtos.SpecialDeductionRequest;
 import com.fenglin.cloud.pay.PayDtos.SubmitRequest;
 import com.fenglin.cloud.pay.PayDtos.TaxRecord;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * 丰麟云人力·薪酬与个税对外接口，契约见 ecosystem/contracts/openapi/pay.yaml。
  * 权限点：pay:read / pay:salary:write / pay:payroll:run / pay:payroll:approve /
  * pay:payslip:read / pay:tax:read。
  */
+@Tag(name = "薪酬 · Pay")
 @RestController
 @RequestMapping("/api/pay")
 public class PayController {
@@ -269,7 +273,7 @@ public class PayController {
     @RequirePermission({"pay:payroll:run"})
     public ApiResponse<AttendanceSyncResult> syncAttendance(
             @RequestParam(required = false) String month,
-            @RequestBody(required = false) java.util.Map<String, String> body) {
+            @RequestBody(required = false) Map<String, String> body) {
         String resolved = month != null && !month.isBlank() ? month
                 : body == null ? null : body.get("month");
         return ApiResponse.ok(attendanceService.sync(resolved));

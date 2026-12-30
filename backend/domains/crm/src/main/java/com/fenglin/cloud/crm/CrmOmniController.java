@@ -1,5 +1,16 @@
 package com.fenglin.cloud.crm;
 
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.crm.CrmRetailDtos.Channel;
@@ -9,20 +20,12 @@ import com.fenglin.cloud.crm.CrmRetailDtos.OmniOrder;
 import com.fenglin.cloud.crm.CrmRetailDtos.OmniOrderRequest;
 import com.fenglin.cloud.crm.CrmRetailDtos.OmniRouteRequest;
 import com.fenglin.cloud.crm.CrmRetailDtos.OmniSplitRequest;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * 全渠道订单接口：渠道、接入、路由、拆单、发货与自提核销。
  * 权限点：crm:omni:read/write/split/fulfill。
  */
+@Tag(name = "客户关系 · CrmOmni")
 @RestController
 @RequestMapping("/api/crm/omni")
 public class CrmOmniController {

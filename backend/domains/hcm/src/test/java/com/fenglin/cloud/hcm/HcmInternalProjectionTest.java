@@ -1,7 +1,10 @@
 package com.fenglin.cloud.hcm;
 
+import java.nio.charset.StandardCharsets;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -17,7 +20,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 服务间员工组织投影：部门成本中心、直属上级与在职状态可供费用域同步。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:hcm_internal_projection;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:hcm_internal_projection;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url="
 })
 @AutoConfigureMockMvc
@@ -37,7 +41,7 @@ class HcmInternalProjectionTest {
                         .header("X-FL-Client", "fl-biz-expense"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.length()").value(10))
-                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         JsonNode data = MAPPER.readTree(body).path("data");
         JsonNode zhangsan = null;
         for (JsonNode node : data) {
@@ -46,7 +50,7 @@ class HcmInternalProjectionTest {
                 break;
             }
         }
-        org.junit.jupiter.api.Assertions.assertNotNull(zhangsan);
+        Assertions.assertNotNull(zhangsan);
         assertEquals("研发中心", zhangsan.path("departmentName").asText());
         assertEquals("CC-RD-001", zhangsan.path("costCenter").asText());
         assertEquals("李雷", zhangsan.path("managerName").asText());

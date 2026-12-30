@@ -1,5 +1,16 @@
 package com.fenglin.cloud.hcm;
 
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -20,16 +31,6 @@ import com.fenglin.cloud.hcm.HcmDtos.Position;
 import com.fenglin.cloud.hcm.HcmDtos.Ref;
 import com.fenglin.cloud.hcm.HcmDtos.UpdateDepartmentRequest;
 import com.fenglin.cloud.hcm.HcmDtos.UpdatePositionRequest;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * 组织架构服务：法人、部门树、岗位、编制与组织变更事件。

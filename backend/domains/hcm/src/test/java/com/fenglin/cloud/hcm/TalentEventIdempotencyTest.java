@@ -1,6 +1,5 @@
 package com.fenglin.cloud.hcm;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,7 +18,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 招聘与绩效事件幂等：重复的状态流转不得重复写入 Outbox，同一业务动作只发布一条领域事件。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:talent_event_idempotency;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:talent_event_idempotency;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url=",
         "fl.hcm.iam-base-url="
 })

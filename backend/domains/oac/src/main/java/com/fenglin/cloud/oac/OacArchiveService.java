@@ -1,5 +1,22 @@
 package com.fenglin.cloud.oac;
 
+import java.sql.Date;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.Function;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
 import com.fenglin.cloud.oac.OacArchiveDtos.AccessLog;
@@ -18,23 +35,9 @@ import com.fenglin.cloud.oac.OacArchiveDtos.BorrowRequest;
 import com.fenglin.cloud.oac.OacArchiveDtos.Option;
 import com.fenglin.cloud.oac.OacArchiveDtos.RetentionReminder;
 import com.fenglin.cloud.oac.OacArchiveDtos.RetentionRenewRequest;
-import com.fenglin.cloud.oac.OacArchiveRepository.AccessLogRow;
 import com.fenglin.cloud.oac.OacArchiveRepository.ArchiveCategoryRow;
 import com.fenglin.cloud.oac.OacArchiveRepository.ArchiveRecordRow;
-import com.fenglin.cloud.oac.OacArchiveRepository.ArchiveVersionRow;
 import com.fenglin.cloud.oac.OacArchiveRepository.BorrowRow;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * 档案管理：分类、案卷/文件元数据、版本、保管期限与到期提醒、借阅审批与归还、
@@ -237,14 +240,14 @@ public class OacArchiveService {
                 && retentionYears != current.retentionYears()) {
             LocalDate base = current.archivedAt() == null ? LocalDate.now()
                     : Instant.parse(current.archivedAt())
-                    .atZone(java.time.ZoneOffset.UTC).toLocalDate();
+                    .atZone(ZoneOffset.UTC).toLocalDate();
             retentionUntil = base.plusYears(retentionYears);
         }
         int version = current.currentVersion();
         Timestamp now = Timestamp.from(Instant.now());
         String changeNote = OacSupport.optionalText(request.changeNote(), 500, "变更说明");
         boolean contentChanged = !title.equals(current.title())
-                || !java.util.Objects.equals(description, current.description());
+                || !Objects.equals(description, current.description());
         if (contentChanged) {
             version = version + 1;
             insertVersion(tenantId, recordId, version, title, description, changeNote, now);
@@ -264,7 +267,7 @@ public class OacArchiveService {
                         : OacSupport.optionalText(request.custodianName(), 64, "custodianName"),
                 request.storageLocation() == null ? current.storageLocation()
                         : OacSupport.optionalText(request.storageLocation(), 200, "存放位置"),
-                retentionYears, retentionUntil == null ? null : java.sql.Date.valueOf(retentionUntil),
+                retentionYears, retentionUntil == null ? null : Date.valueOf(retentionUntil),
                 version, now, tenantId, recordId);
         log(recordId, "UPDATE", contentChanged ? "更新元数据并升版至 v" + version : "更新档案元数据");
         audit.record("OAC_ARCHIVE_RECORD_UPDATE", "oac_archive_record", recordId,
@@ -284,13 +287,13 @@ public class OacArchiveService {
                     current.status()));
         }
         Timestamp now = Timestamp.from(Instant.now());
-        LocalDate retentionUntil = now.toInstant().atZone(java.time.ZoneOffset.UTC).toLocalDate()
+        LocalDate retentionUntil = now.toInstant().atZone(ZoneOffset.UTC).toLocalDate()
                 .plusYears(current.retentionYears());
         jdbc.update("""
                 UPDATE oac_archive_record
                    SET status = 'ARCHIVED', archived_at = ?, retention_until = ?, updated_at = ?
                  WHERE tenant_id = ? AND id = ? AND status = 'DRAFT'
-                """, now, java.sql.Date.valueOf(retentionUntil), now, tenantId, recordId);
+                """, now, Date.valueOf(retentionUntil), now, tenantId, recordId);
         log(recordId, "ARCHIVE", "归档，保管期 " + current.retentionYears() + " 年至 "
                 + retentionUntil);
         publishArchived(tenantId, current, retentionUntil, now);
@@ -316,7 +319,7 @@ public class OacArchiveService {
                 UPDATE oac_archive_record
                    SET retention_years = retention_years + ?, retention_until = ?, updated_at = ?
                  WHERE tenant_id = ? AND id = ?
-                """, additionalYears, java.sql.Date.valueOf(retentionUntil), now, tenantId,
+                """, additionalYears, Date.valueOf(retentionUntil), now, tenantId,
                 recordId);
         log(recordId, "RENEW", "保管期续期 " + additionalYears + " 年至 " + retentionUntil
                 + (OacSupport.trimToNull(request.reason()) == null ? ""
@@ -338,7 +341,7 @@ public class OacArchiveService {
                         + " WHERE r.tenant_id = ? AND r.status = 'ARCHIVED'"
                         + " AND r.retention_until IS NOT NULL AND r.retention_until <= ?"
                         + " ORDER BY r.retention_until",
-                OacArchiveRepository.RECORD_MAPPER, tenantId, java.sql.Date.valueOf(threshold))
+                OacArchiveRepository.RECORD_MAPPER, tenantId, Date.valueOf(threshold))
                 .stream()
                 .map(row -> new RetentionReminder(row.id(), row.archiveNo(), row.title(),
                         row.categoryName(), OacSupport.text(row.retentionUntil()),
@@ -469,7 +472,7 @@ public class OacArchiveService {
                        due_date = ?
                  WHERE tenant_id = ? AND id = ? AND status = 'PENDING'
                 """, OacSupport.operatorId(), OacSupport.operatorName(), now,
-                java.sql.Date.valueOf(dueDate), tenantId, borrowId);
+                Date.valueOf(dueDate), tenantId, borrowId);
         log(current.recordId(), "BORROW_APPROVE", "批准借阅，约定 " + dueDate + " 前归还");
         publishBorrowed(tenantId, current, dueDate, now);
         audit.record("OAC_ARCHIVE_BORROW_APPROVE", "oac_archive_borrow", borrowId,
@@ -694,7 +697,7 @@ public class OacArchiveService {
     }
 
     private static List<Option> options(Set<String> codes,
-                                        java.util.function.Function<String, String> labeler) {
+                                        Function<String, String> labeler) {
         return codes.stream().sorted().map(code -> new Option(code, labeler.apply(code))).toList();
     }
 }

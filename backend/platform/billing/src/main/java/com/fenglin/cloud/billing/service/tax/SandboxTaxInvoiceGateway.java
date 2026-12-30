@@ -1,13 +1,14 @@
 package com.fenglin.cloud.billing.service.tax;
 
-import com.fenglin.cloud.billing.repository.BillingDocumentRepository;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
-
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Component;
+
+import com.fenglin.cloud.billing.repository.BillingDocumentRepository;
 
 /**
  * 沙箱税控：本地生成票号/发票代码，用于联调与演示；不产生真实税务数据。

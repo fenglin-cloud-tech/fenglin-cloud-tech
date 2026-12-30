@@ -1,5 +1,7 @@
 package com.fenglin.cloud.scm;
 
+import java.util.Map;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,8 +10,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.Map;
 
 import static com.fenglin.cloud.scm.ScmTestSupport.ALL_PERMISSIONS;
 import static com.fenglin.cloud.scm.ScmTestSupport.as;

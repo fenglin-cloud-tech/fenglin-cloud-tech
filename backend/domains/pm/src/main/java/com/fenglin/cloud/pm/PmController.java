@@ -1,5 +1,17 @@
 package com.fenglin.cloud.pm;
 
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.pm.PmDtos.ActionRequest;
@@ -40,22 +52,13 @@ import com.fenglin.cloud.pm.PmDtos.TimesheetPage;
 import com.fenglin.cloud.pm.PmDtos.TimesheetRequest;
 import com.fenglin.cloud.pm.PmDtos.WbsNode;
 import com.fenglin.cloud.pm.PmDtos.WbsRequest;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * 丰麟云项目域对外接口，契约见 ecosystem/contracts/openapi/pm.yaml。
  * 权限点：pm:project:read/write/approve、pm:task:write、pm:timesheet:read/write/approve、
  * pm:cost:write、pm:revenue:write。
  */
+@Tag(name = "项目管理 · Pm")
 @RestController
 @RequestMapping("/api/pm")
 public class PmController {

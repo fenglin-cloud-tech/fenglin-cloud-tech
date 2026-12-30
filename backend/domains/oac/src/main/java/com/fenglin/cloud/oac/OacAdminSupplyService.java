@@ -1,5 +1,15 @@
 package com.fenglin.cloud.oac;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Timestamp;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
 import com.fenglin.cloud.oac.OacAdminDtos.AdminPage;
@@ -16,14 +26,6 @@ import com.fenglin.cloud.oac.OacAdminRepository.SupplyIssueRow;
 import com.fenglin.cloud.oac.OacAdminRepository.SupplyItemRow;
 import com.fenglin.cloud.oac.OacAdminRepository.SupplyLineRow;
 import com.fenglin.cloud.oac.OacAdminRepository.SupplyRequestRow;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.sql.Timestamp;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * 行政办公用品：用品目录、领用申请审批与出库登记。
@@ -167,7 +169,7 @@ public class OacAdminSupplyService {
             }
             int quantity = OacAdminSupport.requirePositive(line.quantity(), "quantity", 10000);
             BigDecimal amount = item.unitPrice().multiply(BigDecimal.valueOf(quantity))
-                    .setScale(2, java.math.RoundingMode.HALF_UP);
+                    .setScale(2, RoundingMode.HALF_UP);
             String lineWarehouse = OacSupport.optionalText(line.warehouseId(), 64, "warehouseId");
             totalQuantity += quantity;
             totalAmount = totalAmount.add(amount);

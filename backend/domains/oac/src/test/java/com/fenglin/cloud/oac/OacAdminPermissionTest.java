@@ -17,7 +17,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 行政服务权限点：查询、提交办理与审批三权分离；缺身份或租户上下文拒绝。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:oac_admin_permission;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:oac_admin_permission;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url="
 })
 @AutoConfigureMockMvc

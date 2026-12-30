@@ -1,7 +1,8 @@
 package com.fenglin.cloud.edu;
 
-import com.fenglin.cloud.common.api.ApiException;
 import org.springframework.http.HttpStatus;
+
+import com.fenglin.cloud.common.api.ApiException;
 
 /**
  * 教育域错误码：类别位 1 参数、2 状态、3 并发、4 权限、5 不存在、6 前置、7 依赖、8 容量。

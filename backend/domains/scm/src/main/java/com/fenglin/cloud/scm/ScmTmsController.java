@@ -1,5 +1,22 @@
 package com.fenglin.cloud.scm;
 
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.scm.ScmTmsDtos.TmsAdjustRequest;
@@ -34,26 +51,12 @@ import com.fenglin.cloud.scm.ScmTmsDtos.TmsTrackResponse;
 import com.fenglin.cloud.scm.ScmTmsDtos.TmsVehicle;
 import com.fenglin.cloud.scm.ScmTmsDtos.TmsVehicleRequest;
 import com.fenglin.cloud.scm.ScmTmsDtos.TmsVersionRequest;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.nio.charset.StandardCharsets;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 物流运输闭环 MVP 接口：SCM-V01a 订单、SCM-V01b 调度派车、SCM-V02 轨迹围栏温控。
  * 路径与 docs/vertical-prd/contracts/logistics.openapi.yaml 保持一致。
  */
+@Tag(name = "供应链 · ScmTms")
 @RestController
 @RequestMapping("/api/scm")
 public class ScmTmsController {

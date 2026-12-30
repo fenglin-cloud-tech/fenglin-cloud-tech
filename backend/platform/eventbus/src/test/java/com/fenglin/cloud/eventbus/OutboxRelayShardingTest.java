@@ -1,13 +1,5 @@
 package com.fenglin.cloud.eventbus;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import org.h2.jdbcx.JdbcDataSource;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.jdbc.core.JdbcTemplate;
-
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -16,6 +8,15 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import org.h2.jdbcx.JdbcDataSource;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -138,7 +139,7 @@ class OutboxRelayShardingTest {
         assertEquals(samples, jdbc.queryForObject(
                 "SELECT COUNT(*) FROM outbox_event WHERE tenant_id = 'tnt_app'", Integer.class),
                 "积压期间业务写入不得丢失");
-        assertTrue(total / samples < 100, "积压期间平均写入耗时应保持在百毫秒内，实测均值=" 
+        assertTrue(total / samples < 100, "积压期间平均写入耗时应保持在百毫秒内，实测均值="
                 + (total / samples) + "ms");
         assertTrue(worst < 2_000, "积压期间单次写入不应被排空长时间阻塞，实测最差=" + worst + "ms");
     }
@@ -169,7 +170,7 @@ class OutboxRelayShardingTest {
         return count == null ? 0 : count;
     }
 
-    private static void waitUntil(java.util.function.BooleanSupplier condition, long timeoutMillis) {
+    private static void waitUntil(BooleanSupplier condition, long timeoutMillis) {
         long deadline = System.currentTimeMillis() + timeoutMillis;
         while (System.currentTimeMillis() < deadline) {
             if (condition.getAsBoolean()) {

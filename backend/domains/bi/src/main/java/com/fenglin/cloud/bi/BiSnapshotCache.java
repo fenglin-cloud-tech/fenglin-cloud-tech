@@ -1,13 +1,14 @@
 package com.fenglin.cloud.bi;
 
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.stereotype.Component;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.stereotype.Component;
 
 /**
  * 刷新期数据集快照：同一数据集在短 TTL 内只解析一次，多个并发刷新共享同一份只读快照。
@@ -61,7 +62,7 @@ public class BiSnapshotCache {
         for (String json : repository.findRowJson(tenantId, datasetId, MAX_ROWS)) {
             try {
                 rows.add(objectMapper.readValue(json, Map.class));
-            } catch (Exception ex) {
+            } catch (JsonProcessingException ex) {
                 throw new IllegalStateException("分析快照行解析失败", ex);
             }
         }

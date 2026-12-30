@@ -1,6 +1,25 @@
 package com.fenglin.cloud.cln;
 
+import java.sql.Date;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.Period;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.cln.ClnDtos.Address;
 import com.fenglin.cloud.cln.ClnDtos.Affected;
 import com.fenglin.cloud.cln.ClnDtos.PatientCreateRequest;
@@ -19,22 +38,9 @@ import com.fenglin.cloud.cln.ClnDtos.TimelineEntry;
 import com.fenglin.cloud.cln.ClnRows.PatientRow;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
+import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
 import com.fenglin.cloud.eventbus.SearchIndexEvents;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.Period;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 患者主索引（EMPI）：建档查重、强弱匹配、合并/拆分与标识管理。
@@ -107,7 +113,7 @@ public class PatientService {
                     SELECT p.id FROM cln_patient p
                     WHERE p.tenant_id = ? AND p.id_no_hash = ? AND p.name = ?
                       AND p.gender = ? AND p.birth_date = ? AND p.status <> 'MERGED'
-                    """, String.class, tenantId, idNoHash, name, gender, java.sql.Date.valueOf(birthDate));
+                    """, String.class, tenantId, idNoHash, name, gender, Date.valueOf(birthDate));
             if (!duplicates.isEmpty()) {
                 throw ClnErrors.patientDuplicate(duplicates.get(0));
             }
@@ -129,7 +135,7 @@ public class PatientService {
                     VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                         'ACTIVE', NULL, ?, ?, NULL, NULL, 0, ?, ?, ?)
                     """, patientId, tenantId, patientNo, name, gender,
-                    java.sql.Date.valueOf(birthDate), idType,
+                    Date.valueOf(birthDate), idType,
                     crypto.encrypt(idNo), idNoHash,
                     crypto.encrypt(phone), crypto.blindIndex(phone),
                     insuranceType, crypto.encrypt(ClnSupport.trimToNull(request.insuranceNo())),
@@ -247,7 +253,7 @@ public class PatientService {
         if (nameCriteria) {
             where.append(" OR (name = ? AND birth_date = ?)");
             args.add(name);
-            args.add(java.sql.Date.valueOf(birthDate));
+            args.add(Date.valueOf(birthDate));
         }
         where.append(")");
         appendCampusScope(where, args);
@@ -326,7 +332,7 @@ public class PatientService {
                     allergy_summary = COALESCE(?, allergy_summary),
                     version = version + 1
                 WHERE tenant_id = ? AND id = ? AND version = ?
-                """, name, gender, java.sql.Date.valueOf(birthDate), insuranceType,
+                """, name, gender, Date.valueOf(birthDate), insuranceType,
                 crypto.encrypt(phone), phone == null ? null : crypto.blindIndex(phone),
                 address == null ? null : ClnSupport.trimToNull(address.province()),
                 address == null ? null : ClnSupport.trimToNull(address.city()),
@@ -664,16 +670,16 @@ public class PatientService {
             return;
         }
         where.append(" AND (p.primary_campus_id IS NULL OR p.primary_campus_id IN (");
-        where.append(String.join(",", java.util.Collections.nCopies(campuses.size(), "?")));
+        where.append(String.join(",", Collections.nCopies(campuses.size(), "?")));
         where.append("))");
         args.addAll(campuses);
     }
 
     private Map<String, Object> parseFieldDiff(String json) {
         try {
-            return objectMapper.readValue(json, new com.fasterxml.jackson.core.type.TypeReference<>() {
+            return objectMapper.readValue(json, new TypeReference<>() {
             });
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             return Map.of();
         }
     }
@@ -681,7 +687,7 @@ public class PatientService {
     private String toJson(Object value) {
         try {
             return objectMapper.writeValueAsString(value);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw new IllegalStateException("JSON 序列化失败", ex);
         }
     }
@@ -718,9 +724,9 @@ public class PatientService {
                 String.class);
         int count = 0;
         for (String tenant : tenants) {
-            com.fenglin.cloud.common.tenant.TenantContext.set("search-backfill", tenant,
-                    "search-backfill", "搜索索引回填", java.util.Set.of("PLATFORM_ADMIN"),
-                    java.util.Set.of(), "fl-biz-cln");
+            TenantContext.set("search-backfill", tenant,
+                    "search-backfill", "搜索索引回填", Set.of("PLATFORM_ADMIN"),
+                    Set.of(), "fl-biz-cln");
             try {
                 for (PatientRow row : jdbc.query(SELECT + "WHERE tenant_id = ?", ClnRows::patient,
                         tenant)) {
@@ -728,7 +734,7 @@ public class PatientService {
                     count++;
                 }
             } finally {
-                com.fenglin.cloud.common.tenant.TenantContext.clear();
+                TenantContext.clear();
             }
         }
         return count;
@@ -748,7 +754,7 @@ public class PatientService {
         }
 
         static boolean allCampus() {
-            var roles = com.fenglin.cloud.common.tenant.TenantContext.roles();
+            var roles = TenantContext.roles();
             return roles.contains("TENANT_ADMIN") || roles.contains("PLATFORM_ADMIN")
                     || roles.contains("CLN_DATA_STEWARD") || roles.contains("FINANCE_MANAGER")
                     || roles.contains("FINANCE_AUDITOR") || roles.contains("CLN_INSURANCE_OFFICER")

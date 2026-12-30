@@ -1,21 +1,23 @@
 package com.fenglin.cloud.cln;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Map;
 
 import static com.fenglin.cloud.cln.ClnTestSupport.asAll;
 import static com.fenglin.cloud.cln.ClnTestSupport.idem;
 import static com.fenglin.cloud.cln.ClnTestSupport.json;
 import static com.fenglin.cloud.cln.ClnTestSupport.postJson;
-import static com.fenglin.cloud.cln.ClnTestSupport.readId;
 import static com.fenglin.cloud.cln.ClnTestSupport.readPath;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -40,7 +42,7 @@ class ClnOutpatientFlowTest {
     private MockMvc mockMvc;
 
     @Autowired
-    private org.springframework.jdbc.core.JdbcTemplate jdbc;
+    private JdbcTemplate jdbc;
 
     @Test
     void appRegistrationCheckInAllowedAfterRegistrationFeePaid() throws Exception {
@@ -53,7 +55,7 @@ class ClnOutpatientFlowTest {
                         "insuranceType", "URBAN_EMPLOYEE")));
         String registrationId = ClnTestSupport.readField(registration, "registrationId");
         String chargeId = ClnTestSupport.readField(registration, "chargeId");
-        org.junit.jupiter.api.Assertions.assertEquals("UNPAID",
+        Assertions.assertEquals("UNPAID",
                 readPath(registration, "paymentStatus"));
 
         mockMvc.perform(asAll(post("/api/cln/registrations/" + registrationId + "/check-in")
@@ -64,7 +66,7 @@ class ClnOutpatientFlowTest {
         mockMvc.perform(asAll(post("/api/fin/medical/charges/" + chargeId + "/pay")
                                 .contentType("application/json")
                                 .content(json(Map.of("payments", List.of(Map.of("method", "CASH",
-                                        "amount", new java.math.BigDecimal("20"),
+                                        "amount", new BigDecimal("20"),
                                         "transactionNo", "TXN-" + chargeId)))))
                                 .header("Idempotency-Key", idem()),
                         ClnTestSupport.CASHIER, "CLN_CASHIER"))
@@ -94,11 +96,11 @@ class ClnOutpatientFlowTest {
         MvcResult registration = postJson(mockMvc, "/api/cln/registrations",
                 ClnTestSupport.registrationBody(patientId, slotId));
         String registrationId = ClnTestSupport.readField(registration, "registrationId");
-        org.junit.jupiter.api.Assertions.assertEquals("REGISTERED",
+        Assertions.assertEquals("REGISTERED",
                 readPath(registration, "status"));
-        org.junit.jupiter.api.Assertions.assertEquals("PAID",
+        Assertions.assertEquals("PAID",
                 readPath(registration, "paymentStatus"));
-        org.junit.jupiter.api.Assertions.assertFalse(readPath(registration, "chargeId").isBlank(),
+        Assertions.assertFalse(readPath(registration, "chargeId").isBlank(),
                 "窗口挂号应生成已收款收费单");
 
         MvcResult checkIn = mockMvc.perform(asAll(
@@ -110,7 +112,7 @@ class ClnOutpatientFlowTest {
                 .andReturn();
         String visitId = readPath(checkIn, "visitId");
         String ticketId = readPath(checkIn, "queueTicketId");
-        org.junit.jupiter.api.Assertions.assertFalse(ticketId.isBlank());
+        Assertions.assertFalse(ticketId.isBlank());
 
         mockMvc.perform(asAll(post("/api/cln/queue-tickets/" + ticketId + "/call")
                         .header("Idempotency-Key", idem()), ClnTestSupport.DOCTOR, "CLN_NURSE"))
@@ -173,7 +175,7 @@ class ClnOutpatientFlowTest {
                 json(Map.of("diagnosisSummary", "急性上呼吸道感染", "needFollowUp", true,
                         "followUpDays", 3)));
         String chargeId = readPath(finish, "charge", "chargeId");
-        org.junit.jupiter.api.Assertions.assertEquals("FINISHED", readPath(finish, "status"));
+        Assertions.assertEquals("FINISHED", readPath(finish, "status"));
 
         MvcResult charge = mockMvc.perform(asAll(get("/api/fin/medical/charges/" + chargeId),
                         ClnTestSupport.CASHIER, "CLN_CASHIER"))
@@ -186,7 +188,7 @@ class ClnOutpatientFlowTest {
         mockMvc.perform(asAll(post("/api/fin/medical/charges/" + chargeId + "/pay")
                                 .contentType("application/json")
                                 .content(json(Map.of("payments", List.of(Map.of("method", "CASH",
-                                        "amount", new java.math.BigDecimal(totalAmount),
+                                        "amount", new BigDecimal(totalAmount),
                                         "transactionNo", "TXN-" + chargeId)),
                                         "invoiceRequested", true)))
                                 .header("Idempotency-Key", idem()),
@@ -206,7 +208,7 @@ class ClnOutpatientFlowTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.preview").value(true))
                 .andReturn();
-        org.junit.jupiter.api.Assertions.assertEquals("LOCAL_RULE",
+        Assertions.assertEquals("LOCAL_RULE",
                 readPath(preview, "source"));
 
         MvcResult settlement = postJson(mockMvc, "/api/fin/medical/insurance/settlements",
@@ -235,7 +237,7 @@ class ClnOutpatientFlowTest {
         mockMvc.perform(asAll(post("/api/fin/medical/insurance/receipts")
                                 .contentType("application/json")
                                 .content(json(Map.of("claimId", claimId, "amount",
-                                        new java.math.BigDecimal(fundAmount), "receivedDate",
+                                        new BigDecimal(fundAmount), "receivedDate",
                                         LocalDate.now().toString(), "bankReference", "BANK-001")))
                                 .header("Idempotency-Key", idem()),
                         ClnTestSupport.CASHIER, "CLN_INSURANCE_OFFICER"))

@@ -1,5 +1,22 @@
 package com.fenglin.cloud.hcm;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -11,20 +28,6 @@ import com.fenglin.cloud.hcm.AttDtos.LeaveBalance;
 import com.fenglin.cloud.hcm.AttDtos.LeaveRequestView;
 import com.fenglin.cloud.hcm.AttDtos.LeaveType;
 import com.fenglin.cloud.hcm.AttDtos.OvertimeView;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.YearMonth;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * 请假与加班：假期类型与额度、请假申请与审批（自动路由直属上级，缺省转 HR）、
@@ -340,7 +343,7 @@ public class AttLeaveService {
     private Set<String> visibleEmployeeIds(String tenantId, HcmScope scope) {
         return AttSupport.visibleEmployees(hcmRepository, scope, tenantId, null).stream()
                 .map(HcmRepository.EmployeeRow::id)
-                .collect(java.util.stream.Collectors.toCollection(java.util.LinkedHashSet::new));
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     private AttRepository.LeaveRow requireLeave(String tenantId, String id) {

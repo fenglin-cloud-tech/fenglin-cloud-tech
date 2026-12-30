@@ -1,15 +1,20 @@
 package com.fenglin.cloud.search;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Component;
-
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
 
 /**
  * 默认检索后端：PostgreSQL 全文检索。
@@ -47,7 +52,7 @@ public class PostgresSearchBackend implements SearchBackend {
         params.addAll(acl.params());
         if (criteria.updatedAfter() != null) {
             where.append(" AND doc_updated_at >= ?");
-            params.add(java.sql.Timestamp.from(criteria.updatedAfter()));
+            params.add(Timestamp.from(criteria.updatedAfter()));
         }
         String queryText = criteria.query() == null ? "" : criteria.query().trim();
         List<String> terms = criteria.terms() == null ? List.of() : criteria.terms();
@@ -136,7 +141,7 @@ public class PostgresSearchBackend implements SearchBackend {
                 + " AND title IS NOT NULL GROUP BY title, doc_type"
                 + " ORDER BY cnt DESC, title LIMIT ?");
         List<SearchDtos.SuggestItem> items = new ArrayList<>();
-        java.util.Set<String> seen = new java.util.LinkedHashSet<>();
+        Set<String> seen = new LinkedHashSet<>();
         jdbc.query(sql.toString(), rs -> {
             String text = rs.getString("text");
             if (text != null && seen.add(text)) {
@@ -294,10 +299,10 @@ public class PostgresSearchBackend implements SearchBackend {
         Boolean cached = postgres;
         if (cached == null) {
             boolean detected = false;
-            try (java.sql.Connection connection = jdbc.getDataSource().getConnection()) {
+            try (Connection connection = jdbc.getDataSource().getConnection()) {
                 detected = connection.getMetaData().getDatabaseProductName()
                         .toLowerCase(Locale.ROOT).contains("postgresql");
-            } catch (Exception ignored) {
+            } catch (SQLException ignored) {
                 // 探测失败按通用 LIKE 处理，保证可用性
             }
             cached = detected;
@@ -306,7 +311,7 @@ public class PostgresSearchBackend implements SearchBackend {
         return cached;
     }
 
-    private static String iso(java.sql.Timestamp timestamp) {
+    private static String iso(Timestamp timestamp) {
         Instant instant = timestamp == null ? null : timestamp.toInstant();
         return instant == null ? null : instant.toString();
     }

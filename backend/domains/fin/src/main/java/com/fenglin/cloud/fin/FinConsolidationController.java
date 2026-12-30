@@ -1,5 +1,17 @@
 package com.fenglin.cloud.fin;
 
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.fin.FinConsolidationDtos.ConsolidationRun;
@@ -14,16 +26,6 @@ import com.fenglin.cloud.fin.FinConsolidationDtos.InternalTransaction;
 import com.fenglin.cloud.fin.FinConsolidationDtos.InternalTransactionCreate;
 import com.fenglin.cloud.fin.FinConsolidationDtos.InternalTransactionPage;
 import com.fenglin.cloud.fin.FinConsolidationDtos.ReconciliationReport;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * 集团合并接口：合并架构与持股比例、主体报表数、内部交易与往来对账、抵消分录、
@@ -32,6 +34,7 @@ import java.util.List;
  * <p>权限点：{@code fin:consolidation:read/write/run}；合并批次完成发布
  * {@code fl.fin.consolidation.completed.v1}。</p>
  */
+@Tag(name = "财务 · FinConsolidation")
 @RestController
 @RequestMapping("/api/fin/consolidation")
 public class FinConsolidationController {

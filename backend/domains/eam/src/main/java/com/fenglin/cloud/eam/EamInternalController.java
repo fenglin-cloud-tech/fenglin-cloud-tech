@@ -1,11 +1,12 @@
 package com.fenglin.cloud.eam;
 
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.eam.EamDtos.IssueRequest;
-import com.fenglin.cloud.eam.EamFacilityDtos.WorkOrderRequest;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -14,16 +15,18 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.eam.EamDtos.IssueRequest;
+import com.fenglin.cloud.eam.EamFacilityDtos.WorkOrderRequest;
+import com.fenglin.cloud.eventbus.DomainEventPublisher;
 
 /**
  * 资产内部接口：供 OAC 把「报修」转为 EAM 工单、把「资产领用」转为 EAM 领用。
  * 均以 {@code (sourceType, sourceRef)} 幂等。
  */
+@Tag(name = "设备资产 · EamInternal")
 @RestController
 @RequestMapping("/api/internal/eam")
 public class EamInternalController {

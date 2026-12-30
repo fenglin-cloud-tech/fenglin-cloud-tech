@@ -1,11 +1,25 @@
 package com.fenglin.cloud.hcm;
 
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import com.fenglin.cloud.hcm.TrainingDtos.Course;import com.fenglin.cloud.hcm.TrainingDtos.CourseDetail;
+import com.fenglin.cloud.hcm.TrainingDtos.Course;
+import com.fenglin.cloud.hcm.TrainingDtos.CourseDetail;
 import com.fenglin.cloud.hcm.TrainingDtos.CourseMaterial;
 import com.fenglin.cloud.hcm.TrainingDtos.CoursePage;
 import com.fenglin.cloud.hcm.TrainingDtos.CourseRequest;
@@ -21,17 +35,6 @@ import com.fenglin.cloud.hcm.TrainingDtos.SessionPage;
 import com.fenglin.cloud.hcm.TrainingDtos.SessionRequest;
 import com.fenglin.cloud.hcm.TrainingDtos.SessionStatusRequest;
 import com.fenglin.cloud.hcm.TrainingDtos.TrainingPlan;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 培训与学习：课程与课件元数据、内外部讲师、培训计划与预算、班次与排课。
@@ -401,7 +404,7 @@ public class TrainingCatalogService {
         TrainingRepository.PlanRow row = new TrainingRepository.PlanRow(
                 HcmSupport.newId("plan_"), tenantId, planNo, name, year, periodStart, periodEnd,
                 departmentId, ownerEmployeeId, budget, BigDecimal.ZERO,
-                TrainingSupport.requireEnum(request.currency(), java.util.Set.of("CNY", "USD", "EUR"),
+                TrainingSupport.requireEnum(request.currency(), Set.of("CNY", "USD", "EUR"),
                         "currency", "CNY"), "DRAFT", null, null, null,
                 HcmSupport.operator(), Instant.now(), department.name());
         repository.insertPlan(row);
@@ -441,7 +444,7 @@ public class TrainingCatalogService {
         TrainingRepository.PlanRow row = repository.findPlan(tenantId, planId)
                 .orElseThrow(() -> ApiException.notFound("培训计划不存在：" + planId));
         if (!scope.isAll()) {
-            java.util.Map<String, String> paths = scope.departmentPaths();
+            Map<String, String> paths = scope.departmentPaths();
             if (!scope.canAccessDepartment(paths.get(row.departmentId()))) {
                 throw ApiException.forbidden("无权访问该培训计划");
             }

@@ -1,12 +1,13 @@
 package com.fenglin.cloud.hcm;
 
-import com.fenglin.cloud.common.api.ApiException;
-
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.Map;
 import java.util.Set;
+
+import com.fenglin.cloud.common.api.ApiException;
 
 /**
  * 招聘与人才状态机与通用校验：需求 DRAFT/OPEN/PAUSED/CLOSED、
@@ -101,7 +102,7 @@ final class RecruitSupport {
         return value == null ? null : value.toString();
     }
 
-    static String iso(java.time.Instant value) {
+    static String iso(Instant value) {
         return value == null ? null : value.toString();
     }
 

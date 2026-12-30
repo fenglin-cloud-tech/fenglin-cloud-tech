@@ -1,7 +1,8 @@
 package com.fenglin.cloud.integration.support;
 
-import com.fenglin.cloud.common.api.ApiException;
 import org.springframework.http.HttpStatus;
+
+import com.fenglin.cloud.common.api.ApiException;
 
 /**
  * 连接器域错误码（14 段，设计 02 §11.4 / contracts/README §2.4）。

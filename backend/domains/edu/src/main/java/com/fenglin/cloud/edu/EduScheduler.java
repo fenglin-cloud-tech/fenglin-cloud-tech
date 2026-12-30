@@ -1,6 +1,8 @@
 package com.fenglin.cloud.edu;
 
-import com.fenglin.cloud.common.tenant.TenantContext;
+import java.util.List;
+import java.util.Set;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -8,8 +10,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
-import java.util.Set;
+import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
  * 教育域定时任务：录取逾期失效（15 分钟）、未来生效异动到点生效（1 小时）、账单逾期（每日）。

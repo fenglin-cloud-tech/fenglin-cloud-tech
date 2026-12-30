@@ -1,5 +1,7 @@
 package com.fenglin.cloud.common.crypto;
 
+import java.util.List;
+
 /**
  * 密钥管理抽象：所有需要"密钥托管 + 轮换"的字段加密与签名统一走本接口，
  * 便于从本地文件/环境变量平滑替换为云 KMS 或私有化 HSM。
@@ -25,7 +27,7 @@ public interface KmsProvider {
     KmsKeyRef activeKey();
 
     /** 已加载（含退役但未删除）的密钥，用于轮换审计与运维核对。 */
-    java.util.List<KmsKeyRef> keys();
+    List<KmsKeyRef> keys();
 
     /**
      * 加密明文。

@@ -1,9 +1,9 @@
 package com.fenglin.cloud.common.serviceauth;
 
-import org.springframework.boot.context.properties.ConfigurationProperties;
-
 import java.util.Arrays;
 import java.util.List;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
  * 服务间认证配置。

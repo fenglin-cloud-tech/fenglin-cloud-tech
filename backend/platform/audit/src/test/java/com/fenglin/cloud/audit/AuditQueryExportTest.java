@@ -1,5 +1,8 @@
 package com.fenglin.cloud.audit;
 
+import java.nio.charset.StandardCharsets;
+
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -56,9 +59,9 @@ class AuditQueryExportTest {
                         .header("X-FL-Perms", "audit.read"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Type",
-                        org.hamcrest.Matchers.containsString("text/csv")))
+                        Matchers.containsString("text/csv")))
                 .andExpect(header().string("X-FL-Audit-Rows", "2"))
-                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
 
         assertTrue(csv.startsWith("\uFEFF"), "CSV 应带 UTF-8 BOM");
         assertTrue(csv.contains("prevHash"), "CSV 表头应包含哈希列");

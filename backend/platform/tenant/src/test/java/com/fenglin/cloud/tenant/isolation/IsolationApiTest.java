@@ -1,7 +1,16 @@
 package com.fenglin.cloud.tenant.isolation;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import java.sql.SQLException;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import javax.sql.DataSource;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zaxxer.hikari.HikariDataSource;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
@@ -20,11 +29,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.ZoneOffset;
+import com.fenglin.cloud.rls.TenantDataSourceRegistry;
+import com.fenglin.cloud.rls.TenantRoute;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -66,7 +72,7 @@ class IsolationApiTest {
     private JdbcTemplate jdbc;
 
     @Autowired
-    private com.fenglin.cloud.rls.TenantDataSourceRegistry l2Registry;
+    private TenantDataSourceRegistry l2Registry;
 
     @TestConfiguration
     static class ClockConfig {
@@ -79,16 +85,16 @@ class IsolationApiTest {
         /** L2 独立实例用独立 H2 库模拟；生产由 L2DataSourceRegistry 解析 KMS 引用。 */
         @Bean(destroyMethod = "close")
         @Primary
-        com.fenglin.cloud.rls.TenantDataSourceRegistry testL2Registry() {
-            com.zaxxer.hikari.HikariDataSource dataSource =
-                    new com.zaxxer.hikari.HikariDataSource();
+        TenantDataSourceRegistry testL2Registry() {
+            HikariDataSource dataSource =
+                    new HikariDataSource();
             dataSource.setJdbcUrl("jdbc:h2:mem:isolation_l2;MODE=PostgreSQL;"
                     + "DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE");
             dataSource.setMaximumPoolSize(5);
             dataSource.setPoolName("test-l2");
-            return new com.fenglin.cloud.rls.TenantDataSourceRegistry() {
+            return new TenantDataSourceRegistry() {
                 @Override
-                public javax.sql.DataSource resolve(com.fenglin.cloud.rls.TenantRoute route) {
+                public DataSource resolve(TenantRoute route) {
                     return dataSource;
                 }
 
@@ -122,13 +128,13 @@ class IsolationApiTest {
                     'ACTIVE', '测试初始 L0 路由', 'cn-east-1', 1, CURRENT_TIMESTAMP)
                 """, TENANT);
         jdbc.update("DROP TABLE IF EXISTS public.iso_doc");
-        try (var connection = l2Registry.resolve(new com.fenglin.cloud.rls.TenantRoute(
+        try (var connection = l2Registry.resolve(new TenantRoute(
                 "stub", TENANT, 2, "dedicated-east", "fl_tenant_iso", null, 0,
                 "secret://fl/l2/dedicated-east", 20, "ACTIVE", 1)).getConnection();
              var statement = connection.createStatement()) {
             assertThat(connection.getMetaData().getURL()).contains("isolation_l2");
             statement.execute("DROP TABLE IF EXISTS public.iso_doc");
-        } catch (Exception ex) {
+        } catch (SQLException ex) {
             throw new IllegalStateException("初始化 L2 测试库失败", ex);
         }
         jdbc.update("""
@@ -219,7 +225,7 @@ class IsolationApiTest {
         mockMvc.perform(admin(get("/api/admin/tenants/" + TENANT + "/isolation")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.level").value("L0"))
-                .andExpect(jsonPath("$.data.schemaName").value(org.hamcrest.Matchers.nullValue()));
+                .andExpect(jsonPath("$.data.schemaName").value(Matchers.nullValue()));
     }
 
     @Test
@@ -303,10 +309,10 @@ class IsolationApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.level").value("L2"))
                 .andExpect(jsonPath("$.data.dedicatedInstance").value("dbi_l2s_east"))
-                .andExpect(jsonPath("$.data.schemaName").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.data.schemaName").value(Matchers.nullValue()))
                 .andExpect(jsonPath("$.data.backup.policy").value("PHYSICAL_PITR"));
 
-        try (var connection = l2Registry.resolve(new com.fenglin.cloud.rls.TenantRoute(
+        try (var connection = l2Registry.resolve(new TenantRoute(
                 "stub", TENANT, 2, "dedicated-east", "fl_tenant_iso", null, 0,
                 "secret://fl/l2/dedicated-east", 20, "ACTIVE", 1)).getConnection();
              var statement = connection.createStatement();

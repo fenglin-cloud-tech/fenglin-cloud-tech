@@ -1,5 +1,6 @@
 package com.fenglin.cloud.scm;
 
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -29,7 +30,7 @@ class ScmInternalStockSnapshotTest {
                         "tnt_demo", "fl-biz-mom", "SERVICE", "scm:inventory:read"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.length()").value(
-                        org.hamcrest.Matchers.greaterThan(0)))
+                        Matchers.greaterThan(0)))
                 .andExpect(jsonPath("$.data[0].materialCode").isNotEmpty())
                 .andExpect(jsonPath("$.data[0].quantity").isNumber());
     }

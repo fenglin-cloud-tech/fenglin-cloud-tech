@@ -1,5 +1,7 @@
 package com.fenglin.cloud.fin;
 
+import java.nio.charset.StandardCharsets;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -20,7 +22,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 商旅、资金与合并跨租户隔离：tnt_second 看不到 tnt_demo 的差旅单、账户、资金计划与合并数据。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:fin_travel_treasury_tenant;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:fin_travel_treasury_tenant;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url="
 })
 @AutoConfigureMockMvc
@@ -69,7 +72,7 @@ class FinTravelTreasuryTenantIsolationTest {
         String body = mockMvc.perform(as(builder, tenantId, ACCOUNTANT, ALL_PERMISSIONS))
                 .andExpect(status().isOk())
                 .andReturn().getResponse()
-                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+                .getContentAsString(StandardCharsets.UTF_8);
         return MAPPER.readTree(body);
     }
 }

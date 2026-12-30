@@ -1,5 +1,16 @@
 package com.fenglin.cloud.fin;
 
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.fin.FinDtos.ActionRequest;
@@ -17,19 +28,11 @@ import com.fenglin.cloud.fin.FinTaxDtos.TaxSummary;
 import com.fenglin.cloud.fin.FinTaxDtos.TaxSummaryPage;
 import com.fenglin.cloud.fin.FinTaxDtos.TaxVerification;
 import com.fenglin.cloud.fin.FinTaxDtos.VerifyInvoiceRequest;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * 税务与发票接口：税率税码、发票池、发票查验、增值税汇总与申报、税款缴纳与税务台账。
  */
+@Tag(name = "财务 · FinTax")
 @RestController
 @RequestMapping("/api/fin/tax")
 public class FinTaxController {

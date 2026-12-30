@@ -1,18 +1,20 @@
 package com.fenglin.cloud.common.tenant;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Base64;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.MDC;
 import org.springframework.web.filter.OncePerRequestFilter;
-
-import java.io.IOException;
-import java.util.Arrays;
-import java.util.LinkedHashSet;
-import java.util.Set;
-import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * 从网关注入的受信头恢复租户上下文，缺失身份直接拒绝（fail-closed）。
@@ -100,8 +102,8 @@ public class TenantContextFilter extends OncePerRequestFilter {
             return null;
         }
         if (value.startsWith("b64:")) {
-            return new String(java.util.Base64.getDecoder().decode(value.substring(4)),
-                    java.nio.charset.StandardCharsets.UTF_8);
+            return new String(Base64.getDecoder().decode(value.substring(4)),
+                    StandardCharsets.UTF_8);
         }
         return value;
     }

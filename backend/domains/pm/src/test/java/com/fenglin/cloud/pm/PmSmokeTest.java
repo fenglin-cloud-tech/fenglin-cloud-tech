@@ -6,6 +6,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import static com.fenglin.cloud.pm.PmTestSupport.as;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -154,7 +155,7 @@ class PmSmokeTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("INVOICED"));
 
-        mockMvc.perform(as(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+        mockMvc.perform(as(MockMvcRequestBuilders
                                 .get("/api/pm/projects/" + projectId + "/profit-loss"),
                         TENANT, USER, "PROJECT_MANAGER", PERMS))
                 .andExpect(status().isOk())

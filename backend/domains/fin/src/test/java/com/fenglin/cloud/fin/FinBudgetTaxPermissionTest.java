@@ -1,6 +1,7 @@
 package com.fenglin.cloud.fin;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import java.nio.charset.StandardCharsets;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,7 +22,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 预算与税务最小权限：查询、维护、审批、申报分别由独立权限点控制。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:fin_budget_tax_permission;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:fin_budget_tax_permission;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url="
 })
 @AutoConfigureMockMvc
@@ -55,7 +57,7 @@ class FinBudgetTaxPermissionTest {
                                         "2026-08", 1000))))
                 .andExpect(status().isOk())
                 .andReturn().getResponse()
-                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+                .getContentAsString(StandardCharsets.UTF_8);
         String budgetId = MAPPER.readTree(created).path("data").path("id").asText();
         mockMvc.perform(as(post("/api/fin/budget/budgets/" + budgetId + "/submit"), "tnt_demo",
                         ACCOUNTANT, "fin:budget:write"))

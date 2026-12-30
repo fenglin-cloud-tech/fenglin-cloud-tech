@@ -1,10 +1,13 @@
 package com.fenglin.cloud.fin;
 
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Set;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.fin.FinDtos.Voucher;
-import com.fenglin.cloud.fin.FinVoucherService.SubledgerLine;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,12 +18,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Set;
+import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.fin.FinDtos.Voucher;
+import com.fenglin.cloud.fin.FinVoucherService.SubledgerLine;
 
-import static com.fenglin.cloud.fin.FinArapTestSupport.allocationBody;
 import static com.fenglin.cloud.fin.FinArapTestSupport.arInvoiceBody;
 import static com.fenglin.cloud.fin.FinArapTestSupport.paymentBody;
 import static com.fenglin.cloud.fin.FinArapTestSupport.receiptBody;
@@ -35,7 +36,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 事件与凭证幂等：重复状态动作与重复自动凭证调用都不会产生第二条事件/凭证。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:fin_arap_idempotent;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:fin_arap_idempotent;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url="
 })
 @AutoConfigureMockMvc
@@ -141,7 +143,7 @@ class FinArapEventIdempotencyTest {
         String body = mockMvc.perform(builder)
                 .andExpect(status().is(expectedStatus))
                 .andReturn().getResponse()
-                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+                .getContentAsString(StandardCharsets.UTF_8);
         return MAPPER.readTree(body);
     }
 }

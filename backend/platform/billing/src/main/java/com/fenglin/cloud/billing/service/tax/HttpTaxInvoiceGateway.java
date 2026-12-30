@@ -1,9 +1,19 @@
 package com.fenglin.cloud.billing.service.tax;
 
+import java.nio.charset.StandardCharsets;
+import java.security.InvalidKeyException;
+import java.security.NoSuchAlgorithmException;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.billing.BillingProperties;
-import com.fenglin.cloud.billing.service.BillingErrors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -11,14 +21,9 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
-import java.nio.charset.StandardCharsets;
-import java.time.Clock;
-import java.time.Instant;
-import java.util.HexFormat;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import com.fenglin.cloud.billing.BillingProperties;
+import com.fenglin.cloud.billing.service.BillingErrors;
+import com.fenglin.cloud.common.api.ApiException;
 
 /**
  * HTTP 税控网关适配（可替换）：POST /api/tax/invoices 开蓝票、/api/tax/invoices/red 红冲，
@@ -98,9 +103,9 @@ public class HttpTaxInvoiceGateway implements TaxInvoiceGateway {
                     data.path("fileRef").asText(null),
                     data.hasNonNull("issuedAt") ? Instant.parse(data.path("issuedAt").asText())
                             : Instant.now(clock));
-        } catch (com.fenglin.cloud.common.api.ApiException ex) {
+        } catch (ApiException ex) {
             throw ex;
-        } catch (Exception ex) {
+        } catch (JsonProcessingException | RuntimeException ex) {
             log.warn("税控接口调用失败：{}", ex.getMessage());
             throw BillingErrors.gatewayUnavailable("税控接口调用失败：" + ex.getMessage());
         }
@@ -128,7 +133,7 @@ public class HttpTaxInvoiceGateway implements TaxInvoiceGateway {
                     .getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
             return HexFormat.of().formatHex(mac.doFinal(
                     (properties.getTax().getAppId() + body).getBytes(StandardCharsets.UTF_8)));
-        } catch (Exception ex) {
+        } catch (InvalidKeyException | NoSuchAlgorithmException ex) {
             throw BillingErrors.gatewayUnavailable("税控签名失败");
         }
     }

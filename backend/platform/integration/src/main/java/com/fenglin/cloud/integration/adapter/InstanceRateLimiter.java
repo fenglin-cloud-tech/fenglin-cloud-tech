@@ -1,10 +1,10 @@
 package com.fenglin.cloud.integration.adapter;
 
-import org.springframework.stereotype.Component;
-
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.LockSupport;
+
+import org.springframework.stereotype.Component;
 
 /**
  * 单实例限流（设计 02 §9.2）：默认 20 rps，上限 5000 rps，保护对端生产。

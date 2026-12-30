@@ -1,18 +1,10 @@
 package com.fenglin.cloud.workbench;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.workbench.MessageCenterRepository.MessageViewRow;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -20,6 +12,17 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.workbench.MessageCenterRepository.MessageViewRow;
 
 /**
  * 消息中心（设计 03 §8）：投递去重、用户维度已读/归档、订阅偏好与频控。
@@ -54,7 +57,7 @@ public class MessageCenterService {
         String tenantId = requireTenant();
         String userId = requireUser();
         List<String> resolvedCategories = categories == null ? List.of()
-                : categories.stream().flatMap(item -> java.util.Arrays.stream(item.split(",")))
+                : categories.stream().flatMap(item -> Arrays.stream(item.split(",")))
                 .map(String::trim).filter(item -> !item.isEmpty())
                 .map(item -> item.toUpperCase(Locale.ROOT)).toList();
         int currentPage = Math.max(1, parseInt(page, 1));
@@ -124,7 +127,7 @@ public class MessageCenterService {
             return objectMapper.readValue(json, new com.fasterxml.jackson.core.type
                     .TypeReference<Map<String, Object>>() {
             });
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             return objectMapper.convertValue(readTree(DEFAULT_PREFERENCES), Map.class);
         }
     }
@@ -138,7 +141,7 @@ public class MessageCenterService {
         String json;
         try {
             json = objectMapper.writeValueAsString(preferences);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw ApiException.badRequest("偏好序列化失败");
         }
         if (json.length() > 4000) {
@@ -332,7 +335,7 @@ public class MessageCenterService {
     private JsonNode readTree(String json) {
         try {
             return objectMapper.readTree(json);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             return objectMapper.createObjectNode();
         }
     }
@@ -341,7 +344,7 @@ public class MessageCenterService {
         try {
             return variables == null || variables.isEmpty() ? null
                     : objectMapper.writeValueAsString(variables);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             return null;
         }
     }

@@ -1,5 +1,6 @@
 package com.fenglin.cloud.crm;
 
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -117,7 +118,7 @@ class CrmLeadConversionTest {
         mockMvc.perform(as(get("/api/crm/accounts/" + accountId), TENANT, USER, "SALES_REP",
                         "crm:account:read"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.code").value(org.hamcrest.Matchers.startsWith("ACC-")))
+                .andExpect(jsonPath("$.data.code").value(Matchers.startsWith("ACC-")))
                 .andExpect(jsonPath("$.data.source").value("WEBSITE"));
 
         assertEquals(2, eventCount("fl.crm.lead.converted.v1"));

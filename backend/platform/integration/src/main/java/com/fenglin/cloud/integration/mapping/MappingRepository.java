@@ -1,16 +1,17 @@
 package com.fenglin.cloud.integration.mapping;
 
-import com.fenglin.cloud.integration.mapping.MappingModels.MappingDocument;
-import com.fenglin.cloud.integration.support.Ids;
-import com.fenglin.cloud.integration.support.Json;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
-
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Optional;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+import com.fenglin.cloud.integration.mapping.MappingModels.MappingDocument;
+import com.fenglin.cloud.integration.support.Ids;
+import com.fenglin.cloud.integration.support.Json;
 
 /**
  * 映射版本化存储：保存即生成草稿版本，校验通过后置 ACTIVE，旧版本保留（设计 02 §5.4）。

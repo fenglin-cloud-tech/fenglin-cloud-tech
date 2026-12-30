@@ -1,5 +1,8 @@
 package com.fenglin.cloud.oac;
 
+import java.util.HashSet;
+import java.util.Set;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,7 +21,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * 种子数据：档案借阅（待审批/借阅中/已归还/逾期）与知识文章版本可被接口直接读取。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:oac_archive_knowledge_seed;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:oac_archive_knowledge_seed;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url="
 })
 @AutoConfigureMockMvc
@@ -41,7 +45,7 @@ class OacArchiveKnowledgeSeedDataTest {
 
         JsonNode borrows = read(mockMvc, get("/api/oac/archive-borrows"), null);
         assertEquals(4, borrows.path("total").asInt());
-        java.util.Set<String> statuses = new java.util.HashSet<>();
+        Set<String> statuses = new HashSet<>();
         for (JsonNode item : borrows.path("items")) {
             statuses.add(item.path("status").asText());
         }

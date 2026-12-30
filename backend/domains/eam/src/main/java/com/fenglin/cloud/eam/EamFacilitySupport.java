@@ -1,7 +1,5 @@
 package com.fenglin.cloud.eam;
 
-import com.fenglin.cloud.common.api.ApiException;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.Timestamp;
@@ -9,7 +7,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
+import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
+
+import com.fenglin.cloud.common.api.ApiException;
 
 /**
  * 设施与空间通用校验与展示工具：日期时间/时间点解析、文本长度、金额精度与枚举标签。
@@ -32,10 +33,10 @@ final class EamFacilitySupport {
         }
     }
 
-    static java.time.YearMonth period(String value, String field) {
+    static YearMonth period(String value, String field) {
         String trimmed = EamSupport.requireText(value, field);
         try {
-            return java.time.YearMonth.parse(trimmed);
+            return YearMonth.parse(trimmed);
         } catch (DateTimeParseException ex) {
             throw ApiException.badRequest(field + " 必须为 yyyy-MM 格式：" + value);
         }

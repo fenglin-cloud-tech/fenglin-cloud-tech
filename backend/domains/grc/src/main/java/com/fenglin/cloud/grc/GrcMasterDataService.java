@@ -1,5 +1,15 @@
 package com.fenglin.cloud.grc;
 
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -18,15 +28,6 @@ import com.fenglin.cloud.grc.GrcRepository.ClauseRow;
 import com.fenglin.cloud.grc.GrcRepository.ContractTypeRow;
 import com.fenglin.cloud.grc.GrcRepository.CounterpartyRow;
 import com.fenglin.cloud.grc.GrcRepository.TemplateRow;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * 合同主数据：合同类型、条款库、合同模板（含模板条款）与相对方（客户/供应商/其他）。

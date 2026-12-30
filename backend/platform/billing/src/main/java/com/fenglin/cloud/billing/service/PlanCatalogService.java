@@ -1,12 +1,5 @@
 package com.fenglin.cloud.billing.service;
 
-import com.fenglin.cloud.billing.BillingProperties;
-import com.fenglin.cloud.billing.api.BillingDtos;
-import com.fenglin.cloud.billing.repository.PlanRepository;
-import com.fenglin.cloud.billing.repository.SubscriptionRepository;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -15,8 +8,17 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.fenglin.cloud.billing.BillingProperties;
+import com.fenglin.cloud.billing.api.BillingDtos;
+import com.fenglin.cloud.billing.repository.PlanRepository;
+import com.fenglin.cloud.billing.repository.SubscriptionRepository;
 
 /**
  * 套餐与版本目录：版本发布后不可变；价格、配额、权益均来自 plan_version 快照，不写死在代码。
@@ -237,7 +239,7 @@ public class PlanCatalogService {
 
     /** 套餐配额上限：优先 plan_quota，缺失时回退 quota_json（兼容历史版本）。 */
     public Map<String, Long> quotaLimits(PlanRepository.VersionRow version) {
-        Map<String, Long> limits = new java.util.LinkedHashMap<>(
+        Map<String, Long> limits = new LinkedHashMap<>(
                 plans.quotas(version.planCode(), version.version()));
         Map<String, Object> legacy = quota(version);
         QUOTA_KEYS.keySet().forEach(key -> {
@@ -324,7 +326,7 @@ public class PlanCatalogService {
         return plans.units(planCode, version);
     }
 
-    public java.util.Optional<PlanRepository.UnitRow> findUnit(String planCode, int version,
+    public Optional<PlanRepository.UnitRow> findUnit(String planCode, int version,
                                                                String unitCode) {
         return plans.findUnit(planCode, version, unitCode);
     }

@@ -1,13 +1,15 @@
 package com.fenglin.cloud.eventbus;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.serialization.StringSerializer;
-
-import java.util.HashMap;
-import java.util.Map;
-import java.util.concurrent.TimeUnit;
 
 /**
  * Kafka 事件总线适配器。同步等待 broker ack，失败抛出异常交给 Outbox 重试，
@@ -56,9 +58,16 @@ public class KafkaEventTransport implements EventTransport, AutoCloseable {
     }
 
     @Override
-    public void send(OutboxMessage message) throws Exception {
-        producer.send(new ProducerRecord<>(message.topic(), message.tenantId(), message.payload()))
-                .get(timeoutMillis, TimeUnit.MILLISECONDS);
+    public void send(OutboxMessage message) {
+        try {
+            producer.send(new ProducerRecord<>(message.topic(), message.tenantId(), message.payload()))
+                    .get(timeoutMillis, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new EventDeliveryException("Kafka 投递被中断：eventId=" + message.id(), ex);
+        } catch (ExecutionException | TimeoutException ex) {
+            throw new EventDeliveryException("Kafka 投递失败：eventId=" + message.id(), ex);
+        }
     }
 
     @Override

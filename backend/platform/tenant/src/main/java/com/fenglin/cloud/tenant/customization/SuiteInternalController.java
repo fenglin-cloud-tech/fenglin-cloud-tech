@@ -1,11 +1,12 @@
 package com.fenglin.cloud.tenant.customization;
 
+import java.time.Instant;
+import java.util.Map;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.api.SuiteFactoryErrors;
-import com.fenglin.cloud.tenant.customization.CustomizationDtos.EffectiveConfig;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,13 +15,16 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.Instant;
-import java.util.Map;
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.api.SuiteFactoryErrors;
+import com.fenglin.cloud.tenant.customization.CustomizationDtos.EffectiveConfig;
 
 /**
  * 服务间内部 API（/api/internal/**，仅 mTLS + 服务令牌调用）：
  * 有效配置解析、租户覆盖读取、套件目录投影同步。
  */
+@Tag(name = "租户 · SuiteInternal")
 @RestController
 public class SuiteInternalController {
 
@@ -76,7 +80,7 @@ public class SuiteInternalController {
     private static String json(JsonNode node) {
         try {
             return MAPPER.writeValueAsString(node);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw ApiException.badRequest("投影 JSON 序列化失败");
         }
     }

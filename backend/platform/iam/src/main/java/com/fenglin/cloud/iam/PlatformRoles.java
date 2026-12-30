@@ -1,10 +1,15 @@
 package com.fenglin.cloud.iam;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+
+import org.springframework.http.HttpStatus;
+
+import com.fenglin.cloud.common.api.ApiException;
 
 /**
  * 平台三员角色与职责分离策略。
@@ -63,7 +68,7 @@ public final class PlatformRoles {
 
     /** 管理端控制台入口：按权限点返回，前端据此渲染独立入口。 */
     public static List<String> consoleEntries(Set<String> permissions) {
-        List<String> entries = new java.util.ArrayList<>(3);
+        List<String> entries = new ArrayList<>(3);
         if (permissions.contains("admin.console.users")) {
             entries.add("users");
         }
@@ -102,8 +107,8 @@ public final class PlatformRoles {
     public static void requireAssignable(Set<String> resultingPermissions) {
         String violation = separationViolation(resultingPermissions);
         if (violation != null) {
-            throw new com.fenglin.cloud.common.api.ApiException("FL100409", violation,
-                    org.springframework.http.HttpStatus.CONFLICT);
+            throw new ApiException("FL100409", violation,
+                    HttpStatus.CONFLICT);
         }
     }
 }

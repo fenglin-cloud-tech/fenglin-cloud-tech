@@ -1,5 +1,19 @@
 package com.fenglin.cloud.tenant.suite;
 
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
@@ -15,21 +29,11 @@ import com.fenglin.cloud.tenant.suite.SuiteDtos.SuiteDetail;
 import com.fenglin.cloud.tenant.suite.SuiteDtos.SuiteSummary;
 import com.fenglin.cloud.tenant.suite.SuiteDtos.UnitView;
 import com.fenglin.cloud.tenant.suite.SuiteDtos.VersionView;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
 
 /**
  * 套件目录 API：列表、详情与单元矩阵（设计 04 §2.1.2）。
  */
+@Tag(name = "租户 · SuiteCatalog")
 @RestController
 @RequestMapping("/api/admin/suites")
 public class SuiteCatalogController {
@@ -83,7 +87,7 @@ public class SuiteCatalogController {
             @RequestParam(required = false) String suiteCodes) {
         List<String> codes = suiteCodes == null || suiteCodes.isBlank()
                 ? List.of()
-                : java.util.Arrays.stream(suiteCodes.split(","))
+                : Arrays.stream(suiteCodes.split(","))
                 .map(String::trim).filter(item -> !item.isEmpty()).toList();
         return ApiResponse.ok(catalog.matrix(codes));
     }

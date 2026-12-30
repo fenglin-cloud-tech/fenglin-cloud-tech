@@ -1,10 +1,5 @@
 package com.fenglin.cloud.workbench;
 
-import com.fenglin.cloud.workbench.WorkbenchDtos.MessageCounts;
-import com.fenglin.cloud.workbench.WorkbenchDtos.TodoCounts;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
-
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -15,6 +10,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+import com.fenglin.cloud.workbench.WorkbenchDtos.MessageCounts;
+import com.fenglin.cloud.workbench.WorkbenchDtos.TodoCounts;
 
 /**
  * 工作台数据访问：所有查询显式带 tenant_id，与 PostgreSQL RLS 形成双保险。
@@ -41,7 +42,7 @@ public class WorkbenchRepository {
     // ---------------------------------------------------------------- 待办
 
     public List<TodoRow> findTodos(String tenantId, String type, List<String> statuses,
-                                   String priority, String sourceAppId, java.time.Instant dueBefore,
+                                   String priority, String sourceAppId, Instant dueBefore,
                                    String keyword, String sort, int limit, int offset) {
         List<Object> params = new ArrayList<>();
         String where = todoWhere(tenantId, type, statuses, priority, sourceAppId, dueBefore,
@@ -54,7 +55,7 @@ public class WorkbenchRepository {
     }
 
     public int countTodos(String tenantId, String type, List<String> statuses, String priority,
-                          String sourceAppId, java.time.Instant dueBefore, String keyword) {
+                          String sourceAppId, Instant dueBefore, String keyword) {
         List<Object> params = new ArrayList<>();
         String where = todoWhere(tenantId, type, statuses, priority, sourceAppId, dueBefore,
                 keyword, params);
@@ -64,7 +65,7 @@ public class WorkbenchRepository {
     }
 
     private String todoWhere(String tenantId, String type, List<String> statuses, String priority,
-                             String sourceAppId, java.time.Instant dueBefore, String keyword,
+                             String sourceAppId, Instant dueBefore, String keyword,
                              List<Object> params) {
         StringBuilder where = new StringBuilder(" WHERE tenant_id = ?");
         params.add(tenantId);

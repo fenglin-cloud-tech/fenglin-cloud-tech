@@ -1,10 +1,10 @@
 package com.fenglin.cloud.eventbus;
 
+import java.util.function.Consumer;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import java.util.function.Consumer;
 
 /**
  * 幂等消费处理器：先查重，再按配置重试执行，成功后落消费记录。
@@ -28,6 +28,8 @@ public class IdempotentEventHandler {
     }
 
     /**
+     * 以消费组为粒度去重执行处理器，重复事件直接跳过。
+     *
      * @return true 表示本次真正处理，false 表示重复事件已跳过
      */
     public <T> boolean handle(String consumer, EventEnvelope envelope, Class<T> payloadType,

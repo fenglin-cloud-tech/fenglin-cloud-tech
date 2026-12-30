@@ -1,10 +1,16 @@
 package com.fenglin.cloud.iam;
 
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.audit.AuditClient;
-import com.fenglin.cloud.common.audit.AuditEvent;
-import com.fenglin.cloud.common.tenant.TenantContext;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -13,13 +19,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.audit.AuditClient;
+import com.fenglin.cloud.common.audit.AuditEvent;
+import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
  * 套件角色下发内部接口（设计 04 §2.3.1、01 §2.2）。
@@ -27,6 +31,7 @@ import java.util.Set;
  * <p>GLOBAL 角色模板只做存在性与绑定校验；TENANT 角色写入 {@code iam_tenant_role} 三表，
  * 并在登录/切租户时与全局角色权限合并。租户角色禁止持有 {@code admin.*} 平台权限。</p>
  */
+@Tag(name = "身份与权限 · IamTenantRole")
 @RestController
 @RequestMapping("/api/internal/iam/tenants/{tenantId}/roles")
 public class IamTenantRoleController {
@@ -66,7 +71,7 @@ public class IamTenantRoleController {
                 throw ApiException.badRequest("roleCode 不能为空");
             }
             String roleType = role.roleType() == null
-                    ? "GLOBAL" : role.roleType().toUpperCase(java.util.Locale.ROOT);
+                    ? "GLOBAL" : role.roleType().toUpperCase(Locale.ROOT);
             List<String> permissions = role.permissions() == null ? List.of() : role.permissions();
             if ("GLOBAL".equals(roleType)) {
                 Integer exist = jdbc.queryForObject(
@@ -174,14 +179,15 @@ public class IamTenantRoleController {
             return null;
         }
         try {
-            return new com.fasterxml.jackson.databind.ObjectMapper()
+            return new ObjectMapper()
                     .writeValueAsString(role.dataScope());
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw ApiException.badRequest("dataScope 序列化失败：" + ex.getMessage());
         }
     }
 
-    private static void requireTenant(String tenantId) {        String contextTenant = TenantContext.tenantId();
+    private static void requireTenant(String tenantId) {
+        String contextTenant = TenantContext.tenantId();
         if (tenantId == null || tenantId.isBlank()) {
             throw ApiException.badRequest("tenantId 不能为空");
         }

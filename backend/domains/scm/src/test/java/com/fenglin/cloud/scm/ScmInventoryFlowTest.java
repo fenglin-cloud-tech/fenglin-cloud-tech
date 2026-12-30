@@ -1,5 +1,8 @@
 package com.fenglin.cloud.scm;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -7,8 +10,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-
-import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -256,6 +257,6 @@ class ScmInventoryFlowTest {
                         + " / NULLIF(SUM(quantity), 0), 0) FROM scm_stock"
                         + " WHERE tenant_id = ? AND material_id = ? AND warehouse_id = ?",
                 BigDecimal.class, TENANT, materialId, warehouseId);
-        return value == null ? BigDecimal.ZERO : value.setScale(4, java.math.RoundingMode.HALF_UP);
+        return value == null ? BigDecimal.ZERO : value.setScale(4, RoundingMode.HALF_UP);
     }
 }

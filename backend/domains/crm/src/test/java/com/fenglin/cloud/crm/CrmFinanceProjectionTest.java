@@ -1,6 +1,7 @@
 package com.fenglin.cloud.crm;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -9,6 +10,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
 
 import static com.fenglin.cloud.crm.CrmTestSupport.as;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -125,7 +127,7 @@ class CrmFinanceProjectionTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.orders.length()").value(1))
                 .andExpect(jsonPath("$.data.orders[0].orderNo").value(
-                        org.hamcrest.Matchers.startsWith("SO-")))
+                        Matchers.startsWith("SO-")))
                 .andExpect(jsonPath("$.data.orders[0].sourceSystem").value("CRM"))
                 .andExpect(jsonPath("$.data.orders[0].amount").value(1500.0));
     }
@@ -153,7 +155,7 @@ class CrmFinanceProjectionTest {
         assertTrue(events != null && events >= 2, "创建与更新都应发布客户变更事件");
     }
 
-    private org.springframework.test.web.servlet.ResultActions postEvent(String topic,
+    private ResultActions postEvent(String topic,
                                                                          String body)
             throws Exception {
         return mockMvc.perform(as(post("/internal/events"), TENANT, USER, "SALES_MANAGER", PERMS)

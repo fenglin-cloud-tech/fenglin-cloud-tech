@@ -1,15 +1,9 @@
 package com.fenglin.cloud.edu;
 
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.edu.StudentDtos.ApprovalRequest;
-import com.fenglin.cloud.edu.StudentDtos.GraduationRequest;
-import com.fenglin.cloud.edu.StudentDtos.StatusChangeRequest;
-import com.fenglin.cloud.edu.StudentDtos.StudentImportRequest;
-import com.fenglin.cloud.edu.StudentDtos.StudentRequest;
-import com.fenglin.cloud.edu.StudentDtos.StudentUpdateRequest;
-import com.fenglin.cloud.edu.StudentDtos.TermRegisterBatchRequest;
-import com.fenglin.cloud.edu.StudentDtos.TermRegisterRequest;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ContentDisposition;
@@ -26,12 +20,22 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.nio.charset.StandardCharsets;
-import java.util.Map;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.edu.StudentDtos.ApprovalRequest;
+import com.fenglin.cloud.edu.StudentDtos.GraduationRequest;
+import com.fenglin.cloud.edu.StudentDtos.StatusChangeRequest;
+import com.fenglin.cloud.edu.StudentDtos.StudentImportRequest;
+import com.fenglin.cloud.edu.StudentDtos.StudentRequest;
+import com.fenglin.cloud.edu.StudentDtos.StudentUpdateRequest;
+import com.fenglin.cloud.edu.StudentDtos.TermRegisterBatchRequest;
+import com.fenglin.cloud.edu.StudentDtos.TermRegisterRequest;
 
 /**
  * 学籍与异动接口（EDU-V02）：/api/edu/students/**。
  */
+@Tag(name = "教育 · Student")
 @RestController
 @RequestMapping("/api/edu/students")
 public class StudentController {
@@ -217,7 +221,7 @@ public class StudentController {
     public ResponseEntity<byte[]> card(@PathVariable String studentId) {
         Map<String, Object> student = studentService.get(studentId);
         log.info("学籍卡下载审计 studentId={} operator={} requestId={}", studentId,
-                EduSupport.operatorId(), com.fenglin.cloud.common.tenant.TenantContext.requestId());
+                EduSupport.operatorId(), TenantContext.requestId());
         byte[] content = studentCardPdf(student);
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_PDF);

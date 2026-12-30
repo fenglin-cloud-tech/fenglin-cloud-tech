@@ -1,9 +1,10 @@
 package com.fenglin.cloud.iam;
 
+import java.time.Instant;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.common.audit.AuditClient;
-import com.fenglin.cloud.iam.mfa.TotpService;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,7 +16,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.time.Instant;
+import com.fenglin.cloud.common.audit.AuditClient;
+import com.fenglin.cloud.iam.mfa.TotpService;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -73,9 +75,9 @@ class PlatformAdminMfaEnforcementTest {
     @Test
     void platformAdminMustEnrollAndCompleteMfa() throws Exception {
         JsonNode first = login();
-        org.junit.jupiter.api.Assertions.assertTrue(first.path("mfaEnrollmentRequired").asBoolean());
-        org.junit.jupiter.api.Assertions.assertTrue(first.path("mfaRequired").asBoolean());
-        org.junit.jupiter.api.Assertions.assertTrue(first.path("token").isNull());
+        Assertions.assertTrue(first.path("mfaEnrollmentRequired").asBoolean());
+        Assertions.assertTrue(first.path("mfaRequired").asBoolean());
+        Assertions.assertTrue(first.path("token").isNull());
         String enrollToken = first.path("mfaToken").asText();
 
         JsonNode enroll = MAPPER.readTree(mockMvc.perform(post("/api/auth/mfa/enroll")
@@ -92,8 +94,8 @@ class PlatformAdminMfaEnforcementTest {
                 .andExpect(status().isOk());
 
         JsonNode challenge = login();
-        org.junit.jupiter.api.Assertions.assertTrue(challenge.path("mfaRequired").asBoolean());
-        org.junit.jupiter.api.Assertions.assertTrue(challenge.path("token").isNull());
+        Assertions.assertTrue(challenge.path("mfaRequired").asBoolean());
+        Assertions.assertTrue(challenge.path("token").isNull());
 
         mockMvc.perform(post("/api/auth/mfa/verify")
                         .contentType(MediaType.APPLICATION_JSON)

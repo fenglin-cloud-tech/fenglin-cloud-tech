@@ -1,8 +1,14 @@
 package com.fenglin.cloud.billing;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.billing.service.payment.AlipayChannel;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -11,10 +17,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import com.fenglin.cloud.billing.service.payment.AlipayChannel;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -92,7 +95,7 @@ class PaymentChannelIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("BALANCED"))
                 .andExpect(jsonPath("$.data.matchedCount").value(
-                        org.hamcrest.Matchers.greaterThanOrEqualTo(1)));
+                        Matchers.greaterThanOrEqualTo(1)));
     }
 
     @Test
@@ -173,7 +176,7 @@ class PaymentChannelIntegrationTest {
         payload.put("paidAt", Instant.now().toString());
         try {
             return MAPPER.writeValueAsString(payload);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw new IllegalStateException(ex);
         }
     }

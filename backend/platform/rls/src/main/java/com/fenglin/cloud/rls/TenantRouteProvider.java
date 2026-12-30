@@ -8,6 +8,8 @@ package com.fenglin.cloud.rls;
 public interface TenantRouteProvider {
 
     /**
+     * 查询租户的数据库路由信息。
+     *
      * @return 租户路由；返回 null 表示控制面确认无路由（调用方必须 fail-closed）
      */
     TenantRoute resolve(String tenantId);

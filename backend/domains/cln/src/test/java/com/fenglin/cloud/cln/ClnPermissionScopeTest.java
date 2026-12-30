@@ -1,5 +1,8 @@
 package com.fenglin.cloud.cln;
 
+import java.time.LocalDate;
+
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -7,14 +10,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
-import java.time.LocalDate;
-import java.util.Map;
-
 import static com.fenglin.cloud.cln.ClnTestSupport.as;
 import static com.fenglin.cloud.cln.ClnTestSupport.asAll;
 import static com.fenglin.cloud.cln.ClnTestSupport.asTenant;
 import static com.fenglin.cloud.cln.ClnTestSupport.idem;
-import static com.fenglin.cloud.cln.ClnTestSupport.json;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -116,6 +115,6 @@ class ClnPermissionScopeTest {
                 .andExpect(jsonPath("$.data.total").value(0));
         mockMvc.perform(asAll(get("/api/cln/patients"), "u_admin", "TENANT_ADMIN"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.total").value(org.hamcrest.Matchers.greaterThan(0)));
+                .andExpect(jsonPath("$.data.total").value(Matchers.greaterThan(0)));
     }
 }

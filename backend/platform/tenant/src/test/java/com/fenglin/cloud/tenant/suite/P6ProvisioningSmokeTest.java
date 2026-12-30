@@ -1,8 +1,10 @@
 package com.fenglin.cloud.tenant.suite;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import java.util.List;
+import java.util.Map;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.tenant.billing.BillingClient;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,9 +15,10 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-import java.util.List;
-import java.util.Map;
+import com.fenglin.cloud.tenant.TenantAdminAccountClient;
+import com.fenglin.cloud.tenant.billing.BillingClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -58,7 +61,7 @@ class P6ProvisioningSmokeTest {
     private BillingClient billingClient;
 
     @MockBean
-    private com.fenglin.cloud.tenant.TenantAdminAccountClient adminAccountClient;
+    private TenantAdminAccountClient adminAccountClient;
 
     @BeforeEach
     void stubBilling() {
@@ -69,7 +72,7 @@ class P6ProvisioningSmokeTest {
         when(billingClient.createSubscription(any())).thenReturn(snapshot);
         when(billingClient.snapshot(anyString())).thenReturn(snapshot);
         when(adminAccountClient.ensureAdmin(anyString(), anyString(), anyString(), anyString(), anyString(),
-                any(), any())).thenReturn(new com.fenglin.cloud.tenant.TenantAdminAccountClient.Result(
+                any(), any())).thenReturn(new TenantAdminAccountClient.Result(
                 "usr_p6_admin", "admin", "tenant-admin", "PENDING", "activation-token",
                 "2027-01-01T00:00:00Z", "TENANT_ADMIN"));
     }
@@ -90,11 +93,11 @@ class P6ProvisioningSmokeTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.provisioningId").value(provisioningId))
                 .andExpect(jsonPath("$.data.status").value("SUCCEEDED"))
-                .andExpect(jsonPath("$.data.steps[*].stepCode").value(org.hamcrest.Matchers.contains(
+                .andExpect(jsonPath("$.data.steps[*].stepCode").value(Matchers.contains(
                         "TENANT_RECORD", "BILLING_SUBSCRIBE", "ENTITLEMENT_SNAPSHOT", "SUITE_INSTALL",
                         "ADMIN_ACCOUNT", "ACTIVATE")))
-                .andExpect(jsonPath("$.data.steps[*].status").value(org.hamcrest.Matchers.everyItem(
-                        org.hamcrest.Matchers.is("DONE"))));
+                .andExpect(jsonPath("$.data.steps[*].status").value(Matchers.everyItem(
+                        Matchers.is("DONE"))));
 
         // 租户行：激活 + 订阅号/套餐/席位以计费快照为准
         Map<String, Object> tenant = jdbc.queryForMap("""
@@ -118,7 +121,7 @@ class P6ProvisioningSmokeTest {
                 .andExpect(jsonPath("$.data.planCode").value("PRO"))
                 .andExpect(jsonPath("$.data.seatQuota").value(120))
                 .andExpect(jsonPath("$.data.units").value(
-                        org.hamcrest.Matchers.hasItems("P0-1", "P1-4")));
+                        Matchers.hasItems("P0-1", "P1-4")));
 
         // 计费订阅只创建一次（重试语义由失败用例覆盖）
         verify(billingClient, times(1)).createSubscription(any());
@@ -135,8 +138,8 @@ class P6ProvisioningSmokeTest {
                 """;
     }
 
-    private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder admin(
-            org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder builder) {
+    private static MockHttpServletRequestBuilder admin(
+            MockHttpServletRequestBuilder builder) {
         return builder.header("X-FL-User", "u_admin")
                 .header("X-FL-User-Name", "平台管理员")
                 .header("X-FL-Roles", "PLATFORM_ADMIN");

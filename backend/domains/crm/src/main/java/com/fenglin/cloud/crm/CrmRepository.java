@@ -1,12 +1,13 @@
 package com.fenglin.cloud.crm;
 
-import org.springframework.jdbc.core.RowMapper;
-
 import java.math.BigDecimal;
 import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.time.LocalDate;
+
+import org.springframework.jdbc.core.RowMapper;
 
 /**
  * 客户域持久化行模型与结果集映射：字段与 V1__init.sql 一一对应。
@@ -23,39 +24,39 @@ final class CrmRepository {
                       String tags, String phone, String website, String taxNo, String province,
                       String city, String address, String bankName, String bankAccount,
                       String bankBranch, String source, String remark, String createdBy,
-                      java.sql.Timestamp createdAt, java.sql.Timestamp updatedAt) {
+                      Timestamp createdAt, Timestamp updatedAt) {
     }
 
     record ContactRow(String id, String accountId, String name, String title, String department,
                       String phone, String mobile, String email, String wechat, boolean primary,
-                      String status, String remark, java.sql.Timestamp createdAt,
-                      java.sql.Timestamp updatedAt) {
+                      String status, String remark, Timestamp createdAt,
+                      Timestamp updatedAt) {
     }
 
     record ActivityRow(String id, String accountId, String contactId, String contactName,
                        String opportunityId, String type, String subject, String content,
-                       java.sql.Timestamp occurredAt, String operator,
-                       java.sql.Timestamp createdAt) {
+                       Timestamp occurredAt, String operator,
+                       Timestamp createdAt) {
     }
 
     record InvoiceSnapshotRow(String id, String invoiceNo, LocalDate invoiceDate,
                               BigDecimal amount, BigDecimal paidAmount, String currency,
                               String status, String sourceSystem,
-                              java.sql.Timestamp syncedAt) {
+                              Timestamp syncedAt) {
     }
 
     record OrderSnapshotRow(String id, String orderNo, LocalDate orderDate, BigDecimal amount,
                             String currency, String status, String sourceSystem,
-                            java.sql.Timestamp syncedAt) {
+                            Timestamp syncedAt) {
     }
 
     record LeadRow(String id, String leadNo, String name, String contactName, String contactPhone,
                    String contactEmail, String source, String status, String ownerId,
                    String ownerName, String industry, String region, String scale,
                    BigDecimal estimatedAmount, String accountId, String opportunityId,
-                   java.sql.Timestamp convertedAt, String convertedBy, String invalidReason,
-                   String remark, String createdBy, java.sql.Timestamp createdAt,
-                   java.sql.Timestamp updatedAt) {
+                   Timestamp convertedAt, String convertedBy, String invalidReason,
+                   String remark, String createdBy, Timestamp createdAt,
+                   Timestamp updatedAt) {
     }
 
     record OpportunityRow(String id, String opportunityNo, String name, String accountId,
@@ -63,8 +64,8 @@ final class CrmRepository {
                           int probability, BigDecimal forecastAmount, String currency,
                           LocalDate expectedCloseDate, String ownerId, String ownerName,
                           String competitor, String winReason, String lossReason,
-                          java.sql.Timestamp closedAt, String remark, String createdBy,
-                          java.sql.Timestamp createdAt, java.sql.Timestamp updatedAt) {
+                          Timestamp closedAt, String remark, String createdBy,
+                          Timestamp createdAt, Timestamp updatedAt) {
     }
 
     record QuoteRow(String id, String quoteNo, int quoteVersion, boolean latest, String name,
@@ -72,9 +73,9 @@ final class CrmRepository {
                     String opportunityName, String status, String currency,
                     BigDecimal subtotalAmount, BigDecimal discountRate, BigDecimal discountAmount,
                     BigDecimal totalAmount, LocalDate validUntil, String ownerId, String ownerName,
-                    String approvalNote, String approvedBy, java.sql.Timestamp approvedAt,
+                    String approvalNote, String approvedBy, Timestamp approvedAt,
                     String rejectReason, String convertedContractId, String remark,
-                    String createdBy, java.sql.Timestamp createdAt, java.sql.Timestamp updatedAt) {
+                    String createdBy, Timestamp createdAt, Timestamp updatedAt) {
     }
 
     record QuoteLineRow(String id, int lineNo, String productCode, String productName, String spec,
@@ -86,16 +87,16 @@ final class CrmRepository {
                        String accountName, String opportunityId, String quoteId,
                        String grcContractId, BigDecimal amount, String currency, String status,
                        String ownerId, String ownerName, LocalDate signDate, LocalDate startDate,
-                       LocalDate endDate, String signedBy, java.sql.Timestamp signedAt,
+                       LocalDate endDate, String signedBy, Timestamp signedAt,
                        String terminatedReason, String remark, String createdBy,
-                       java.sql.Timestamp createdAt, java.sql.Timestamp updatedAt) {
+                       Timestamp createdAt, Timestamp updatedAt) {
     }
 
     record TermRow(String id, int termNo, String title, String content) {
     }
 
     record InstallmentRow(String id, int seqNo, String name, BigDecimal amount, LocalDate dueDate,
-                          String status, java.sql.Timestamp paidAt, String remark) {
+                          String status, Timestamp paidAt, String remark) {
     }
 
     static final RowMapper<AccountRow> ACCOUNT_MAPPER = (rs, i) -> new AccountRow(

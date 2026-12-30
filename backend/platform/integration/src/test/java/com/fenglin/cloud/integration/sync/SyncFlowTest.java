@@ -1,21 +1,24 @@
 package com.fenglin.cloud.integration.sync;
 
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fenglin.cloud.integration.IntegrationApiTestSupport;
-import com.fenglin.cloud.integration.mapping.MappingEngine;
-import com.fenglin.cloud.integration.mapping.MappingModels.MappingDocument;
-import com.fenglin.cloud.integration.mapping.MappingModels.MappingResult;
-import com.fenglin.cloud.integration.mapping.MappingRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 
-import java.math.BigDecimal;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import com.fenglin.cloud.integration.IntegrationApiTestSupport;
+import com.fenglin.cloud.integration.mapping.MappingEngine;
+import com.fenglin.cloud.integration.mapping.MappingModels.MappingDocument;
+import com.fenglin.cloud.integration.mapping.MappingModels.MappingResult;
+import com.fenglin.cloud.integration.mapping.MappingRepository;
+import com.fenglin.cloud.integration.support.Hashing;
+import com.fenglin.cloud.integration.support.Json;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -43,7 +46,7 @@ class SyncFlowTest extends IntegrationApiTestSupport {
     @Autowired
     private LoopSuppressor loopSuppressor;
     @Autowired
-    private com.fenglin.cloud.integration.support.Json json;
+    private Json json;
 
     private static Map<String, Object> order(String externalId, String amount, int version) {
         Map<String, Object> record = new LinkedHashMap<>();
@@ -181,7 +184,7 @@ class SyncFlowTest extends IntegrationApiTestSupport {
                     .orElseThrow().document();
             MappingResult mapped = mappingEngine.apply(document, record, tenant);
             loopSuppressor.register(tenant, instanceId, "sales_order", "SO-LOOP",
-                    "evt-echo", com.fenglin.cloud.integration.support.Hashing.sha256(
+                    "evt-echo", Hashing.sha256(
                             json.canonical(mapped.target())), 10);
 
             String jobId = createSyncJob(tenant, instanceId, "sales_order", "INBOUND",
@@ -272,7 +275,7 @@ class SyncFlowTest extends IntegrationApiTestSupport {
     private String recordsJson(Map<String, Object>... records) {
         try {
             return objectMapper.writeValueAsString(List.of(records));
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw new IllegalStateException(ex);
         }
     }

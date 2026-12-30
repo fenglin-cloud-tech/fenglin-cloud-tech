@@ -1,10 +1,14 @@
 package com.fenglin.cloud.workbench;
 
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.audit.AuditClient;
-import com.fenglin.cloud.common.audit.AuditEvent;
-import com.fenglin.cloud.common.tenant.TenantContext;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -12,12 +16,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.audit.AuditClient;
+import com.fenglin.cloud.common.audit.AuditEvent;
+import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
  * 套件安装内部接口：按套件清单物化/停用工作台应用（设计 04 §2.3.1）。
@@ -25,6 +28,7 @@ import java.util.Objects;
  * <p>只由租户中台通过服务令牌调用；{@code X-FL-Tenant} 与请求体 tenantId 必须一致。
  * 物化按 {@code (tenant_id, app_id)} upsert，重复调用返回 created/updated/skipped 统计。</p>
  */
+@Tag(name = "统一工作台 · WorkbenchSuiteInternal")
 @RestController
 @RequestMapping("/api/internal/workbench/apps")
 public class WorkbenchSuiteInternalController {
@@ -159,7 +163,7 @@ public class WorkbenchSuiteInternalController {
         }
         String placeholders = String.join(",", request.appIds().stream()
                 .map(id -> "?").toList());
-        List<Object> params = new java.util.ArrayList<>();
+        List<Object> params = new ArrayList<>();
         params.addAll(request.appIds());
         params.add(tenantId);
         params.add(request.suiteCode());

@@ -1,18 +1,21 @@
 package com.fenglin.cloud.ai;
 
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.Map;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.ai.AiDtos.EventIngestResult;
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.eventbus.EventEnvelope;
-import com.fenglin.cloud.eventbus.IdempotentEventHandler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.sql.Timestamp;
-import java.time.Instant;
+import com.fenglin.cloud.ai.AiDtos.EventIngestResult;
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.eventbus.EventEnvelope;
+import com.fenglin.cloud.eventbus.IdempotentEventHandler;
 
 /**
  * 智能应用域事件消费：把数据域指标口径变更投影为指标引用（编码/版本），
@@ -42,7 +45,7 @@ public class AiEventConsumer {
         EventEnvelope envelope;
         try {
             envelope = objectMapper.readValue(body, EventEnvelope.class);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw ApiException.badRequest("事件信封解析失败");
         }
         String tenantId = TenantContext.requireTenantId();
@@ -54,7 +57,7 @@ public class AiEventConsumer {
                 ? topic : envelope.eventType();
         boolean handled = false;
         if ("fl.bi.metric.changed.v1".equals(eventType)) {
-            handled = idempotentEventHandler.handle(CONSUMER, envelope, java.util.Map.class,
+            handled = idempotentEventHandler.handle(CONSUMER, envelope, Map.class,
                     payload -> onMetricChanged(envelope, payload));
         } else {
             log.debug("忽略非智能应用域关心的事件：{}", eventType);
@@ -62,7 +65,7 @@ public class AiEventConsumer {
         return new EventIngestResult(envelope.eventId(), eventType, handled, !handled);
     }
 
-    private void onMetricChanged(EventEnvelope envelope, java.util.Map<String, Object> payload) {
+    private void onMetricChanged(EventEnvelope envelope, Map<String, Object> payload) {
         if (repository.projectionExists(envelope.eventId())) {
             return;
         }

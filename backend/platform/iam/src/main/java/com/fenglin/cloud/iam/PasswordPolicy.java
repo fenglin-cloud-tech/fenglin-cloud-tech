@@ -1,9 +1,9 @@
 package com.fenglin.cloud.iam;
 
-import com.fenglin.cloud.common.api.ApiException;
-
 import java.util.List;
 import java.util.Locale;
+
+import com.fenglin.cloud.common.api.ApiException;
 
 /**
  * 口令强度基线（等保 CE-02/CE-03 的工程落地部分）：

@@ -1,8 +1,5 @@
 package com.fenglin.cloud.tenant.suite;
 
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
-
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -11,6 +8,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+import com.fenglin.cloud.tenant.isolation.SchemaNaming;
 
 /**
  * 租户状态、权益快照与功能开关。
@@ -77,7 +79,7 @@ public class TenantStateRepository {
                             '新租户默认 L0 路由', 'cn-east-1', 1, ?)
                         """,
                 "rte_l0_" + tenantId, tenantId,
-                com.fenglin.cloud.tenant.isolation.SchemaNaming.shardKey(tenantId),
+                SchemaNaming.shardKey(tenantId),
                 Timestamp.from(now));
     }
 

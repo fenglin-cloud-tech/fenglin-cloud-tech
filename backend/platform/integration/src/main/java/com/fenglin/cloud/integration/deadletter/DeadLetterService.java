@@ -1,5 +1,12 @@
 package com.fenglin.cloud.integration.deadletter;
 
+import java.time.Instant;
+import java.util.Map;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
@@ -9,11 +16,6 @@ import com.fenglin.cloud.integration.support.IntegrationErrors;
 import com.fenglin.cloud.integration.support.Json;
 import com.fenglin.cloud.integration.sync.SyncRecordRepository;
 import com.fenglin.cloud.integration.webhook.WebhookRepository;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.time.Instant;
-import java.util.Map;
 
 /**
  * 死信处置（设计 02 §8）：创建去重、人工重放（幂等）、丢弃（必填原因）、全量审计。
@@ -62,7 +64,7 @@ public class DeadLetterService {
     public DeadLetterRepository.DeadLetterRow replay(String deadLetterId) {
         String tenantId = TenantContext.requireTenantId();
         DeadLetterRepository.DeadLetterRow row = repository.find(tenantId, deadLetterId)
-                .orElseThrow(() -> com.fenglin.cloud.common.api.ApiException.notFound(
+                .orElseThrow(() -> ApiException.notFound(
                         "死信不存在：" + deadLetterId));
         if (!"OPEN".equals(row.status())) {
             throw IntegrationErrors.replayRejected("死信已重放或已丢弃：" + row.status());
@@ -89,13 +91,13 @@ public class DeadLetterService {
     public DeadLetterRepository.DeadLetterRow discard(String deadLetterId, String reason) {
         String tenantId = TenantContext.requireTenantId();
         if (reason == null || reason.isBlank()) {
-            throw com.fenglin.cloud.common.api.ApiException.badRequest("丢弃死信必须填写原因");
+            throw ApiException.badRequest("丢弃死信必须填写原因");
         }
         if (reason.length() > 500) {
-            throw com.fenglin.cloud.common.api.ApiException.badRequest("原因长度不能超过 500");
+            throw ApiException.badRequest("原因长度不能超过 500");
         }
         DeadLetterRepository.DeadLetterRow row = repository.find(tenantId, deadLetterId)
-                .orElseThrow(() -> com.fenglin.cloud.common.api.ApiException.notFound(
+                .orElseThrow(() -> ApiException.notFound(
                         "死信不存在：" + deadLetterId));
         if (!"OPEN".equals(row.status())) {
             throw IntegrationErrors.replayRejected("死信已处置：" + row.status());

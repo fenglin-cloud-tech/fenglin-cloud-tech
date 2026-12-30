@@ -1,16 +1,19 @@
 package com.fenglin.cloud.cln;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -127,7 +130,7 @@ final class ClnTestSupport {
         body.put("slotDate", date == null ? LocalDate.now().toString() : date);
         body.put("period", period);
         body.put("regType", regType);
-        body.put("feeAmount", new java.math.BigDecimal(fee));
+        body.put("feeAmount", new BigDecimal(fee));
         body.put("capacity", capacity);
         return json(body);
     }
@@ -164,7 +167,7 @@ final class ClnTestSupport {
 
     static MvcResult putJson(MockMvc mockMvc, String url, String body) throws Exception {
         return mockMvc.perform(asAll(
-                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(url)
+                        MockMvcRequestBuilders.put(url)
                                 .contentType("application/json").content(body)
                                 .header("Idempotency-Key", idem()),
                         DOCTOR, "CLN_DOCTOR"))
@@ -218,7 +221,7 @@ final class ClnTestSupport {
         String chargeId = readPath(finish, "charge", "chargeId");
         MvcResult charge = mockMvc.perform(asAll(get("/api/fin/medical/charges/" + chargeId),
                 CASHIER, "CLN_CASHIER")).andExpect(status().isOk()).andReturn();
-        java.math.BigDecimal total = new java.math.BigDecimal(readPath(charge, "totalAmount"));
+        BigDecimal total = new BigDecimal(readPath(charge, "totalAmount"));
         mockMvc.perform(asAll(post("/api/fin/medical/charges/" + chargeId + "/pay")
                                 .contentType("application/json")
                                 .content(json(Map.of("payments", List.of(Map.of("method", "CASH",
@@ -266,10 +269,10 @@ final class ClnTestSupport {
         Map<String, Object> line = new LinkedHashMap<>();
         line.put("orderType", type);
         line.put("chargeItemId", itemId);
-        line.put("quantity", new java.math.BigDecimal(quantity));
+        line.put("quantity", new BigDecimal(quantity));
         line.put("priority", "ROUTINE");
         if ("PRESCRIPTION".equals(type)) {
-            line.put("dosage", new java.math.BigDecimal("1"));
+            line.put("dosage", new BigDecimal("1"));
             line.put("frequency", "TID");
             line.put("route", "ORAL");
             line.put("days", 3);
@@ -310,7 +313,7 @@ final class ClnTestSupport {
     static String json(Object value) {
         try {
             return MAPPER.writeValueAsString(value);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw new IllegalStateException(ex);
         }
     }

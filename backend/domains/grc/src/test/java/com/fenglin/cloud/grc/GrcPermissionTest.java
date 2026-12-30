@@ -1,5 +1,6 @@
 package com.fenglin.cloud.grc;
 
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -37,7 +38,7 @@ class GrcPermissionTest {
                         "grc:read"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.total")
-                        .value(org.hamcrest.Matchers.greaterThanOrEqualTo(10)));
+                        .value(Matchers.greaterThanOrEqualTo(10)));
     }
 
     @Test

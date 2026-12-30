@@ -1,10 +1,7 @@
 package com.fenglin.cloud.common.crypto;
 
-import org.bouncycastle.jce.provider.BouncyCastleProvider;
-
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
@@ -18,6 +15,11 @@ import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.Base64;
 import java.util.HexFormat;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
+import org.bouncycastle.crypto.digests.SM3Digest;
+import org.bouncycastle.jce.provider.BouncyCastleProvider;
 
 /**
  * 国密算法工具（SM3 摘要 / HMAC-SM3 / SM2 签名验签）。
@@ -44,7 +46,7 @@ public final class SmCrypto {
 
     public static String sm3Hex(byte[] data) {
         try {
-            var digest = new org.bouncycastle.crypto.digests.SM3Digest();
+            var digest = new SM3Digest();
             digest.update(data, 0, data.length);
             byte[] out = new byte[digest.getDigestSize()];
             digest.doFinal(out, 0);
@@ -59,7 +61,7 @@ public final class SmCrypto {
             Mac mac = Mac.getInstance("HMac-SM3", BC);
             mac.init(new SecretKeySpec(key, "HMac-SM3"));
             return HexFormat.of().formatHex(mac.doFinal(data));
-        } catch (Exception ex) {
+        } catch (GeneralSecurityException ex) {
             throw new IllegalStateException("HMAC-SM3 计算失败", ex);
         }
     }
@@ -73,7 +75,7 @@ public final class SmCrypto {
             return new Sm2KeyPair(
                     Base64.getEncoder().encodeToString(pair.getPrivate().getEncoded()),
                     Base64.getEncoder().encodeToString(pair.getPublic().getEncoded()));
-        } catch (Exception ex) {
+        } catch (GeneralSecurityException ex) {
             throw new IllegalStateException("SM2 密钥对生成失败", ex);
         }
     }
@@ -85,7 +87,7 @@ public final class SmCrypto {
             signature.initSign(privateKey(privateKeyBase64));
             signature.update(data);
             return Base64.getEncoder().encodeToString(signature.sign());
-        } catch (Exception ex) {
+        } catch (GeneralSecurityException ex) {
             throw new IllegalStateException("SM2 签名失败", ex);
         }
     }
@@ -96,17 +98,18 @@ public final class SmCrypto {
             signature.initVerify(publicKey(publicKeyBase64));
             signature.update(data);
             return signature.verify(Base64.getDecoder().decode(signatureBase64));
-        } catch (Exception ex) {
+        } catch (GeneralSecurityException ex) {
+            // 验签异常一律按验签不通过处理，异常细节不入日志（避免泄露密钥信息）
             return false;
         }
     }
 
-    private static PrivateKey privateKey(String base64) throws Exception {
+    private static PrivateKey privateKey(String base64) throws GeneralSecurityException {
         KeyFactory factory = KeyFactory.getInstance("EC", BC);
         return factory.generatePrivate(new PKCS8EncodedKeySpec(Base64.getDecoder().decode(base64)));
     }
 
-    private static PublicKey publicKey(String base64) throws Exception {
+    private static PublicKey publicKey(String base64) throws GeneralSecurityException {
         KeyFactory factory = KeyFactory.getInstance("EC", BC);
         return factory.generatePublic(new X509EncodedKeySpec(Base64.getDecoder().decode(base64)));
     }

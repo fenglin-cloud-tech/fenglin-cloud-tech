@@ -27,6 +27,8 @@ public final class UsagePricing {
     }
 
     /**
+     * 构造用量计费结果。
+     *
      * @param quantity    账期累计用量
      * @param includedQty 套餐包含量（不计费）
      * @param overagePrice 单一超额单价（未配置阶梯时使用）

@@ -1,14 +1,15 @@
 package com.fenglin.cloud.tenant.isolation;
 
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
-
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
 
 /**
  * 隔离路由、迁移任务与备份的持久化。
@@ -133,7 +134,7 @@ public class IsolationRepository {
     public List<RouteRow> listRoutes(Integer level, String clusterCode, int offset, int limit) {
         StringBuilder sql = new StringBuilder("SELECT ").append(ROUTE_COLUMNS)
                 .append(" FROM tenant_db_route WHERE 1 = 1");
-        java.util.List<Object> args = new java.util.ArrayList<>();
+        List<Object> args = new ArrayList<>();
         if (level != null) {
             sql.append(" AND level = ?");
             args.add(level);
@@ -150,7 +151,7 @@ public class IsolationRepository {
 
     public long countRoutes(Integer level, String clusterCode) {
         StringBuilder sql = new StringBuilder("SELECT COUNT(*) FROM tenant_db_route WHERE 1 = 1");
-        java.util.List<Object> args = new java.util.ArrayList<>();
+        List<Object> args = new ArrayList<>();
         if (level != null) {
             sql.append(" AND level = ?");
             args.add(level);
@@ -269,7 +270,7 @@ public class IsolationRepository {
     public List<MigrationRow> listMigrations(String tenantId, String status, int offset, int limit) {
         StringBuilder sql = new StringBuilder("SELECT ").append(MIGRATION_COLUMNS)
                 .append(" FROM tenant_isolation_migration WHERE 1 = 1");
-        java.util.List<Object> args = new java.util.ArrayList<>();
+        List<Object> args = new ArrayList<>();
         if (tenantId != null && !tenantId.isBlank()) {
             sql.append(" AND tenant_id = ?");
             args.add(tenantId);
@@ -287,7 +288,7 @@ public class IsolationRepository {
     public long countMigrations(String tenantId, String status) {
         StringBuilder sql = new StringBuilder(
                 "SELECT COUNT(*) FROM tenant_isolation_migration WHERE 1 = 1");
-        java.util.List<Object> args = new java.util.ArrayList<>();
+        List<Object> args = new ArrayList<>();
         if (tenantId != null && !tenantId.isBlank()) {
             sql.append(" AND tenant_id = ?");
             args.add(tenantId);

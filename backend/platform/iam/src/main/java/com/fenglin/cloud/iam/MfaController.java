@@ -1,5 +1,16 @@
 package com.fenglin.cloud.iam;
 
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.audit.AuditClient;
@@ -7,15 +18,6 @@ import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.security.JwtService;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.iam.mfa.MfaService;
-import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.time.Instant;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 管理端 MFA（TOTP）：
@@ -23,6 +25,7 @@ import java.util.Map;
  * - /enroll、/activate 用挑战令牌完成首次绑定（网关放行，不注入身份头）；
  * - /status、/disable 需要正常登录态。
  */
+@Tag(name = "身份与权限 · Mfa")
 @RestController
 public class MfaController {
 
@@ -105,7 +108,7 @@ public class MfaController {
         }
         try {
             return jwtService.parseMfaChallenge(token);
-        } catch (Exception ex) {
+        } catch (RuntimeException ex) {
             throw ApiException.unauthorized("MFA 挑战令牌无效或已过期");
         }
     }

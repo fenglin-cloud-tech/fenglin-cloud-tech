@@ -1,5 +1,19 @@
 package com.fenglin.cloud.ai;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.ai.AiDtos.ReviewCase;
 import com.fenglin.cloud.ai.AiDtos.ReviewCaseDetail;
 import com.fenglin.cloud.ai.AiDtos.ReviewCasePage;
@@ -14,17 +28,6 @@ import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 智能审单：报销、发票、合同三类单据的规则引擎 + 模型建议。
@@ -54,7 +57,7 @@ public class AiAuditService {
     public List<ReviewRule> rules(String docType) {
         String tenantId = AiSupport.requireTenant();
         String resolved = AiSupport.optionalEnumValue(docType,
-                java.util.Set.of("EXPENSE", "INVOICE", "CONTRACT"), "docType");
+                Set.of("EXPENSE", "INVOICE", "CONTRACT"), "docType");
         return repository.findRules(tenantId, resolved);
     }
 
@@ -91,7 +94,7 @@ public class AiAuditService {
                                 String size) {
         String tenantId = AiSupport.requireTenant();
         String resolvedDoc = AiSupport.optionalEnumValue(docType,
-                java.util.Set.of("EXPENSE", "INVOICE", "CONTRACT"), "docType");
+                Set.of("EXPENSE", "INVOICE", "CONTRACT"), "docType");
         String resolvedStatus = AiSupport.optionalEnumValue(status, AiSupport.CASE_STATUSES,
                 "status");
         String resolvedLevel = AiSupport.optionalEnumValue(riskLevel, AiSupport.RISK_LEVELS,
@@ -118,7 +121,7 @@ public class AiAuditService {
             throw ApiException.badRequest("单据信息不能为空");
         }
         String docType = AiSupport.enumValue(request.docType(),
-                java.util.Set.of("EXPENSE", "INVOICE", "CONTRACT"), "docType", null);
+                Set.of("EXPENSE", "INVOICE", "CONTRACT"), "docType", null);
         String docId = AiSupport.requireText(request.docId(), "docId");
         String docNo = AiSupport.requireText(request.docNo(), "docNo");
         if (repository.findCaseByDoc(tenantId, docType, docId).isPresent()) {
@@ -132,7 +135,7 @@ public class AiAuditService {
                 "attachmentCount", 0, 1000);
         Timestamp submittedAt = parseInstant(request.submittedAt());
         String vendorRiskLevel = AiSupport.enumValue(request.vendorRiskLevel(),
-                java.util.Set.of("NORMAL", "WATCH", "HIGH"), "vendorRiskLevel", "NORMAL");
+                Set.of("NORMAL", "WATCH", "HIGH"), "vendorRiskLevel", "NORMAL");
         String caseId = AiSupport.id("case");
         String caseNo = nextCaseNo(tenantId);
 
@@ -261,7 +264,7 @@ public class AiAuditService {
                                            String docNo, String vendorName, BigDecimal amount,
                                            Timestamp submittedAt) {
         String vendor = vendorName == null ? "" : vendorName;
-        java.util.Optional<ReviewCase> candidate = repository.findDuplicateCandidate(tenantId,
+        Optional<ReviewCase> candidate = repository.findDuplicateCandidate(tenantId,
                 docType, vendor, amount, submittedAt, "");
         if (candidate.isEmpty()) {
             return null;

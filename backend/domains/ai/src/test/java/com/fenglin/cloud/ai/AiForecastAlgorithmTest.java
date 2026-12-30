@@ -1,16 +1,17 @@
 package com.fenglin.cloud.ai;
 
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
 import com.fenglin.cloud.ai.inference.ExponentialSmoothingAlgorithm;
 import com.fenglin.cloud.ai.inference.ForecastAlgorithm;
 import com.fenglin.cloud.ai.inference.ForecastEngine;
 import com.fenglin.cloud.ai.inference.LinearRegressionAlgorithm;
 import com.fenglin.cloud.ai.inference.MovingAverageAlgorithm;
 import com.fenglin.cloud.common.api.ApiException;
-import org.junit.jupiter.api.Test;
-
-import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;

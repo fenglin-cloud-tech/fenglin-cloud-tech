@@ -1,9 +1,6 @@
 package com.fenglin.cloud.oac;
 
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.oac.OacDtos.Option;
-import org.springframework.jdbc.core.JdbcTemplate;
-
+import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -12,6 +9,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.oac.OacDtos.Option;
 
 /**
  * 行政服务通用工具：元数据选项、状态分布统计、时间与更新行数校验。
@@ -76,11 +79,11 @@ final class OacAdminSupport {
         return value;
     }
 
-    static void publishApproved(com.fenglin.cloud.eventbus.DomainEventPublisher publisher,
+    static void publishApproved(DomainEventPublisher publisher,
                                 String requestType, String requestId, String requestNo,
                                 String title, String applicantId, String applicantName,
                                 String approverId, String approverName,
-                                java.math.BigDecimal amount, Timestamp approvedAt,
+                                BigDecimal amount, Timestamp approvedAt,
                                 String tenantId) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("requestId", requestId);
@@ -101,11 +104,11 @@ final class OacAdminSupport {
                 payload);
     }
 
-    static void publishSupplyIssued(com.fenglin.cloud.eventbus.DomainEventPublisher publisher,
+    static void publishSupplyIssued(DomainEventPublisher publisher,
                                     String issueId, String issueNo, String requestId,
                                     String requestNo, String tenantId, String requesterId,
                                     String requesterName, int totalQuantity,
-                                    java.math.BigDecimal amount, String warehouseId,
+                                    BigDecimal amount, String warehouseId,
                                     Timestamp issuedAt) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("issueId", issueId);

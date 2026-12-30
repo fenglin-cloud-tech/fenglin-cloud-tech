@@ -1,9 +1,9 @@
 package com.fenglin.cloud.eventbus;
 
-import org.springframework.boot.context.properties.ConfigurationProperties;
-
 import java.util.ArrayList;
 import java.util.List;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
  * 事件总线与 Outbox 配置。transport=logging 为本地默认（内存 + 日志），

@@ -1,11 +1,12 @@
 package com.fenglin.cloud.eventbus;
 
-import org.junit.jupiter.api.Test;
-
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -17,7 +18,7 @@ class RoutingOutboxDispatcherTest {
         List<OutboxMessage> transported = new ArrayList<>();
         EventTransport transport = transported::add;
         RoutingOutboxDispatcher dispatcher = new RoutingOutboxDispatcher(
-                new AuditEventDispatcher("", new com.fasterxml.jackson.databind.ObjectMapper()), transport);
+                new AuditEventDispatcher("", new ObjectMapper()), transport);
 
         dispatcher.dispatch(message("evt_audit", "fl.audit.event"));
         assertEquals(0, transported.size());
@@ -30,7 +31,7 @@ class RoutingOutboxDispatcherTest {
     @Test
     void auditPayloadExtractsInnerAuditEventFromEnvelope() throws Exception {
         AuditEventDispatcher dispatcher =
-                new AuditEventDispatcher("", new com.fasterxml.jackson.databind.ObjectMapper());
+                new AuditEventDispatcher("", new ObjectMapper());
         String envelope = """
                 {"eventId":"evt_1","eventType":"fl.audit.event","payload":{"id":"evt_1","action":"AUTH_LOGIN"}}
                 """;

@@ -1,6 +1,30 @@
 package com.fenglin.cloud.scm;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Date;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -34,24 +58,8 @@ import com.fenglin.cloud.scm.ScmTmsRepository.TmsDispatchRow;
 import com.fenglin.cloud.scm.ScmTmsRepository.TmsOrderRow;
 import com.fenglin.cloud.scm.ScmTmsRepository.TmsRouteRow;
 import com.fenglin.cloud.scm.ScmTmsRepository.TmsRouteStopRow;
-import com.fenglin.cloud.scm.ScmTmsRepository.TmsSegmentRow;
 import com.fenglin.cloud.scm.ScmTmsRepository.TmsShiftRow;
 import com.fenglin.cloud.scm.ScmTmsRepository.TmsVehicleRow;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * SCM-V01b 调度、派车与司机排班：调度池候选、派车/改派、车辆与班次、出车与完结算。
@@ -76,8 +84,8 @@ public class ScmTmsDispatchService {
     private static final int SLOT_MINUTES = 30;
     private static final BigDecimal HUNDRED = new BigDecimal("100");
     private static final ObjectMapper MAPPER = new ObjectMapper();
-    private static final org.slf4j.Logger log =
-            org.slf4j.LoggerFactory.getLogger(ScmTmsDispatchService.class);
+    private static final Logger log =
+            LoggerFactory.getLogger(ScmTmsDispatchService.class);
 
     private final JdbcTemplate jdbc;
     private final DomainEventPublisher eventPublisher;
@@ -90,7 +98,7 @@ public class ScmTmsDispatchService {
     public ScmTmsDispatchService(JdbcTemplate jdbc, DomainEventPublisher eventPublisher,
                                  AuditClient auditClient, ScmLogisticsService logisticsService,
                                  ScmTmsOrderService orderService,
-                                 @org.springframework.beans.factory.annotation.Value(
+                                 @Value(
                                          "${fl.scm.tms.driver-license-strict:false}")
                                  boolean driverLicenseStrict) {
         this.jdbc = jdbc;
@@ -222,7 +230,7 @@ public class ScmTmsDispatchService {
         }
         if (shiftDate != null && !shiftDate.isBlank()) {
             sql.append(" AND shift_date = ?");
-            args.add(java.sql.Date.valueOf(ScmTmsSupport.date(shiftDate, "班次日期",
+            args.add(Date.valueOf(ScmTmsSupport.date(shiftDate, "班次日期",
                     ScmTmsSupport.ERR_SHIFT_INVALID, LocalDate.now())));
         }
         sql.append(" ORDER BY shift_date DESC, start_at");
@@ -248,7 +256,7 @@ public class ScmTmsDispatchService {
                 SELECT COUNT(*) FROM scm_tms_driver_shift
                 WHERE tenant_id = ? AND driver_id = ? AND shift_date = ?
                   AND status <> 'CANCELLED' AND start_at < ? AND end_at > ?
-                """, Integer.class, tenantId, driverId, java.sql.Date.valueOf(shiftDate), endAt,
+                """, Integer.class, tenantId, driverId, Date.valueOf(shiftDate), endAt,
                 startAt);
         if (overlap != null && overlap > 0) {
             throw ScmTmsSupport.badRequest(ScmTmsSupport.ERR_SHIFT_INVALID,
@@ -277,11 +285,11 @@ public class ScmTmsDispatchService {
                 // 表单未带司机姓名时按主数据回查，避免班次与运单回写出现司机 ID（DEF-10）
                 ScmSupport.trimToNull(request.driverName()) == null
                         ? driverNameOf(tenantId, driverId) : request.driverName(),
-                java.sql.Date.valueOf(shiftDate), startAt, endAt,
+                Date.valueOf(shiftDate), startAt, endAt,
                 ScmSupport.enumValue(request.shiftType(), SHIFT_TYPES, "班次类型", "DAY"),
                 ScmSupport.trimToNull(request.vehicleId()),
                 licenseType,
-                licenseValidTo == null ? null : java.sql.Date.valueOf(licenseValidTo),
+                licenseValidTo == null ? null : Date.valueOf(licenseValidTo),
                 request.maxDrivingMinutes() == null ? 480 : request.maxDrivingMinutes(),
                 request.maxContinuousMinutes() == null ? 240 : request.maxContinuousMinutes(),
                 now, now);
@@ -321,7 +329,7 @@ public class ScmTmsDispatchService {
         args.add(tenantId);
         if (dispatchDate != null && !dispatchDate.isBlank()) {
             where.append(" AND dispatch_date = ?");
-            args.add(java.sql.Date.valueOf(ScmTmsSupport.date(dispatchDate, "调度日期",
+            args.add(Date.valueOf(ScmTmsSupport.date(dispatchDate, "调度日期",
                     ScmTmsSupport.ERR_DISPATCH_PARAM, LocalDate.now())));
         }
         if (siteId != null && !siteId.isBlank()) {
@@ -344,7 +352,7 @@ public class ScmTmsDispatchService {
         Set<String> scopes = ScmTmsSupport.sites();
         if (!scopes.isEmpty()) {
             where.append(" AND site_id IN (")
-                    .append(String.join(",", java.util.Collections.nCopies(scopes.size(), "?")))
+                    .append(String.join(",", Collections.nCopies(scopes.size(), "?")))
                     .append(")");
             args.addAll(scopes);
         }
@@ -439,7 +447,7 @@ public class ScmTmsDispatchService {
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, FALSE, ?, ?, ?, ?, ?, 'DRAFT', 0, ?, 0, ?,
                     ?, ?, ?)
                 """, id, tenantId, dispatchNo, legalEntityId, orders.get(0).regionId(), siteId,
-                java.sql.Date.valueOf(dispatchDate), routeMode,
+                Date.valueOf(dispatchDate), routeMode,
                 ScmSupport.trimToNull(request.vehicleId()), ScmSupport.trimToNull(request.driverId()),
                 requestedStart, requestedEnd, loadWeight, loadVolume, loadRate,
                 ScmSupport.trimToNull(request.remark()), now, ScmTmsSupport.operatorId(), now,
@@ -584,7 +592,7 @@ public class ScmTmsDispatchService {
             List<TmsShiftRow> shifts = jdbc.query("SELECT * FROM scm_tms_driver_shift"
                             + " WHERE tenant_id = ? AND shift_date = ?"
                             + " AND status IN ('PLANNED', 'ACTIVE') ORDER BY start_at",
-                    ScmTmsRepository.SHIFT_MAPPER, tenantId, java.sql.Date.valueOf(planDate));
+                    ScmTmsRepository.SHIFT_MAPPER, tenantId, Date.valueOf(planDate));
             TmsShiftRow chosen = null;
             for (TmsShiftRow shift : shifts) {
                 if (shift.qualificationValidTo() != null
@@ -597,7 +605,7 @@ public class ScmTmsDispatchService {
                 Integer busy = jdbc.queryForObject("""
                         SELECT COUNT(*) FROM scm_tms_dispatch WHERE tenant_id = ? AND driver_id = ?
                           AND status IN ('ASSIGNED', 'IN_PROGRESS') AND dispatch_date = ?
-                        """, Integer.class, tenantId, shift.driverId(), java.sql.Date.valueOf(planDate));
+                        """, Integer.class, tenantId, shift.driverId(), Date.valueOf(planDate));
                 if (busy == null || busy == 0) {
                     chosen = shift;
                     break;
@@ -894,7 +902,7 @@ public class ScmTmsDispatchService {
         Timestamp completedAt = ScmTmsSupport.timestamp(request.completedAt(), "完结时间",
                 ScmTmsSupport.ERR_DISPATCH_PARAM, ScmTmsSupport.now());
         List<String> shipmentIds = dispatchLines(tenantId, dispatchId).stream()
-                .map(TmsDispatchLineRow::shipmentId).filter(java.util.Objects::nonNull).toList();
+                .map(TmsDispatchLineRow::shipmentId).filter(Objects::nonNull).toList();
         BigDecimal distance = trackDistance(tenantId, shipmentIds);
         if (distance == null || distance.signum() <= 0) {
             distance = dispatch.plannedDistanceKm() == null ? BigDecimal.ZERO
@@ -1091,7 +1099,7 @@ public class ScmTmsDispatchService {
      */
     private void assertQualified(TmsShiftRow shift, Timestamp windowStart) {
         String tenantId = ScmSupport.requireTenant();
-        LocalDate day = windowStart.toInstant().atZone(java.time.ZoneOffset.UTC).toLocalDate();
+        LocalDate day = windowStart.toInstant().atZone(ZoneOffset.UTC).toLocalDate();
         if (shift.qualificationValidTo() != null && shift.qualificationValidTo().isBefore(day)) {
             throw ScmTmsSupport.conflict(ScmTmsSupport.ERR_QUALIFICATION,
                     "司机从业资格证已于 " + shift.qualificationValidTo() + " 过期，请更新资格有效期后再派车");
@@ -1338,7 +1346,7 @@ public class ScmTmsDispatchService {
             }
             log.add(entry);
             return MAPPER.writeValueAsString(log);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             return existing;
         }
     }

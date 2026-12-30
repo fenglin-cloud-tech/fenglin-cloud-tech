@@ -1,5 +1,15 @@
 package com.fenglin.cloud.fin;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.fin.FinBudgetDtos.Budget;
@@ -13,18 +23,11 @@ import com.fenglin.cloud.fin.FinBudgetDtos.ExecutionRequest;
 import com.fenglin.cloud.fin.FinBudgetDtos.UpdateBudgetRequest;
 import com.fenglin.cloud.fin.FinBudgetDtos.VarianceReport;
 import com.fenglin.cloud.fin.FinDtos.ActionRequest;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 全面预算接口：预算编制与版本状态机、执行数、差异分析、预警与预算检查。
  */
+@Tag(name = "财务 · FinBudget")
 @RestController
 @RequestMapping("/api/fin/budget")
 public class FinBudgetController {

@@ -1,14 +1,17 @@
 package com.fenglin.cloud.edu;
 
-import org.springframework.jdbc.core.RowMapper;
-
 import java.math.BigDecimal;
+import java.sql.Date;
 import java.sql.ResultSetMetaData;
 import java.sql.Timestamp;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 
 /**
  * 行访问辅助：统一用小写列名 Map 承载查询结果，避免每张表重复写 Row 记录。
@@ -68,7 +71,7 @@ final class EduRows {
         if (value instanceof Timestamp timestamp) {
             return timestamp;
         }
-        if (value instanceof java.time.LocalDateTime dateTime) {
+        if (value instanceof LocalDateTime dateTime) {
             return Timestamp.valueOf(dateTime);
         }
         return null;
@@ -83,7 +86,7 @@ final class EduRows {
         if (value instanceof LocalDate localDate) {
             return localDate;
         }
-        if (value instanceof java.sql.Date sqlDate) {
+        if (value instanceof Date sqlDate) {
             return sqlDate.toLocalDate();
         }
         String text = value == null ? null : String.valueOf(value);
@@ -110,12 +113,12 @@ final class EduRows {
         return value == null ? null : bool(row, column);
     }
 
-    static List<Map<String, Object>> query(org.springframework.jdbc.core.JdbcTemplate jdbc,
+    static List<Map<String, Object>> query(JdbcTemplate jdbc,
                                            String sql, Object... args) {
         return jdbc.query(sql, mapper(), args);
     }
 
-    static Map<String, Object> one(org.springframework.jdbc.core.JdbcTemplate jdbc,
+    static Map<String, Object> one(JdbcTemplate jdbc,
                                    String sql, Object... args) {
         List<Map<String, Object>> rows = query(jdbc, sql, args);
         return rows.isEmpty() ? null : rows.get(0);

@@ -1,12 +1,27 @@
 package com.fenglin.cloud.scm;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
 import com.fenglin.cloud.scm.ScmDtos.AwardRequest;
-import com.fenglin.cloud.scm.ScmDtos.CountRequest;
 import com.fenglin.cloud.scm.ScmDtos.GoodsReceipt;
 import com.fenglin.cloud.scm.ScmDtos.OrderLineInput;
 import com.fenglin.cloud.scm.ScmDtos.PriceRecord;
@@ -43,20 +58,6 @@ import com.fenglin.cloud.scm.ScmRepository.RequisitionLineRow;
 import com.fenglin.cloud.scm.ScmRepository.RequisitionRow;
 import com.fenglin.cloud.scm.ScmRepository.RfqRow;
 import com.fenglin.cloud.scm.ScmRepository.SupplierRow;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.YearMonth;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 采购管理：请购单 → 询价比价 → 采购订单 → 收货/退货，含审批流与状态机；
@@ -85,10 +86,10 @@ public class ScmPurchaseService {
                               AuditClient auditClient, ScmSupplierService supplierService,
                               ScmInventoryService inventoryService,
                               ScmIntegrationClient integration,
-                              @org.springframework.beans.factory.annotation.Value(
+                              @Value(
                                       "${fl.scm.budget-check-enabled:false}")
                               boolean budgetCheckEnabled,
-                              @org.springframework.beans.factory.annotation.Value(
+                              @Value(
                                       "${fl.scm.budget-account-code:1401}")
                               String budgetAccountCode) {
         this.jdbc = jdbc;
@@ -728,12 +729,12 @@ public class ScmPurchaseService {
         if (!integration.configured()) {
             throw ApiException.serviceUnavailable("采购预算强控已启用但未配置 FIN 地址");
         }
-        java.util.Map<String, Object> body = new java.util.LinkedHashMap<>();
+        Map<String, Object> body = new LinkedHashMap<>();
         body.put("businessType", "SCM_PURCHASE_ORDER");
         body.put("businessId", row.id());
         body.put("businessNo", row.orderNo());
         body.put("accountCode", budgetAccountCode);
-        body.put("periodNo", java.time.YearMonth.now().toString());
+        body.put("periodNo", YearMonth.now().toString());
         body.put("amount", row.totalAmount());
         body.put("description", "采购订单提交占用预算 " + row.orderNo());
         integration.commitBudget(tenantId, body);
@@ -915,7 +916,7 @@ public class ScmPurchaseService {
         payload.put("totalAmount", confirmed.totalAmount());
         BigDecimal net = order.amountNet() == null
                 ? confirmed.totalAmount().divide(new BigDecimal("1.13"), 4,
-                        java.math.RoundingMode.HALF_UP)
+                        RoundingMode.HALF_UP)
                 : order.amountNet();
         payload.put("amountNet", net);
         payload.put("taxRate", new BigDecimal("0.13"));
@@ -1087,7 +1088,8 @@ public class ScmPurchaseService {
         return value == null ? BigDecimal.ZERO : value;
     }
 
-    private String nextOrderStatus(String tenantId, String orderId) {        List<OrderLineRow> lines = orderLines(tenantId, orderId);
+    private String nextOrderStatus(String tenantId, String orderId) {
+        List<OrderLineRow> lines = orderLines(tenantId, orderId);
         boolean allReceived = true;
         boolean anyReceived = false;
         for (OrderLineRow line : lines) {

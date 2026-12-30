@@ -1,14 +1,17 @@
 package com.fenglin.cloud.workbench;
 
-import com.fenglin.cloud.common.api.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.fenglin.cloud.common.api.ApiResponse;
+
 /**
  * 内部消息投递：由各业务域在事务提交后调用，dedupeKey 24 小时内幂等。
  */
+@Tag(name = "统一工作台 · WorkbenchMessageInternal")
 @RestController
 @RequestMapping("/api/internal/workbench/messages")
 public class WorkbenchMessageInternalController {

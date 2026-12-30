@@ -1,10 +1,12 @@
 package com.fenglin.cloud.search;
 
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.common.tenant.TenantContext;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -14,16 +16,17 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.util.List;
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
  * 索引管理接口：重建任务（管理端）与内部文档写入（回填/补偿）。
  */
+@Tag(name = "统一搜索 · SearchAdmin")
 @RestController
 public class SearchAdminController {
 
@@ -71,7 +74,7 @@ public class SearchAdminController {
             try {
                 return ResponseEntity.accepted().body(ApiResponse.ok(objectMapper.readValue(
                         cached.get(), SearchDtos.IndexTask.class)));
-            } catch (Exception ignored) {
+            } catch (JsonProcessingException ignored) {
                 // 缓存损坏时重新执行
             }
         }
@@ -134,7 +137,7 @@ public class SearchAdminController {
             try {
                 return ApiResponse.ok(objectMapper.readValue(cached.get(),
                         SearchDtos.UpsertResult.class));
-            } catch (Exception ignored) {
+            } catch (JsonProcessingException ignored) {
                 // 缓存损坏时重新执行
             }
         }
@@ -183,7 +186,7 @@ public class SearchAdminController {
     private void save(String tenantId, String key, Object value) {
         try {
             repository.saveIdempotent(tenantId, key, "internal", objectMapper.writeValueAsString(value));
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw new IllegalStateException("幂等结果序列化失败", ex);
         }
     }

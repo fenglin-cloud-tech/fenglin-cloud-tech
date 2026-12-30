@@ -1,5 +1,12 @@
 package com.fenglin.cloud.crm;
 
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Set;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.crm.CrmDtos.Account360;
 import com.fenglin.cloud.crm.CrmDtos.Account360Stats;
@@ -14,12 +21,6 @@ import com.fenglin.cloud.crm.CrmRepository.InvoiceSnapshotRow;
 import com.fenglin.cloud.crm.CrmRepository.OpportunityRow;
 import com.fenglin.cloud.crm.CrmRepository.OrderSnapshotRow;
 import com.fenglin.cloud.crm.CrmRepository.QuoteRow;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Set;
 
 /**
  * 客户 360 视图：聚合本域商机、报价、销售合同、销售订单与活动时间线，

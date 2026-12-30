@@ -1,9 +1,9 @@
 package com.fenglin.cloud.hcm;
 
-import com.fenglin.cloud.hcm.HcmDtos.Attachment;
-
 import java.math.BigDecimal;
 import java.util.List;
+
+import com.fenglin.cloud.hcm.HcmDtos.Attachment;
 
 /**
  * 招聘与人才接口出参/入参：与 ecosystem/contracts/openapi/hcm.yaml 的 recruit schema 一一对应。

@@ -1,9 +1,9 @@
 package com.fenglin.cloud.integration.catalog;
 
+import java.util.List;
+
 import com.fenglin.cloud.integration.catalog.CatalogModels.ConnectorDefinition;
 import com.fenglin.cloud.integration.catalog.CatalogModels.ConnectorObject;
-
-import java.util.List;
 
 /**
  * 连接器目录 API DTO（contracts/connector.openapi.yaml CatalogItem / CatalogDetail）。

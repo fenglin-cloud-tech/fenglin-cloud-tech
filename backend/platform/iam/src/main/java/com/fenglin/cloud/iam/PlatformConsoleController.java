@@ -1,7 +1,9 @@
 package com.fenglin.cloud.iam;
 
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.security.RequirePermission;
+import java.util.List;
+import java.util.Map;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -11,12 +13,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-import java.util.Map;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
 
 /**
  * 平台三员控制台：三个入口物理分离，权限点在服务端二次校验（不依赖前端隐藏）。
  */
+@Tag(name = "身份与权限 · PlatformConsole")
 @RestController
 @RequestMapping("/api/admin/console")
 public class PlatformConsoleController {

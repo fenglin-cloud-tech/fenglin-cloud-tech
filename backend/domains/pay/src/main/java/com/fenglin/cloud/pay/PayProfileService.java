@@ -1,20 +1,22 @@
 package com.fenglin.cloud.pay;
 
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.pay.PayDtos.SalaryProfile;
-import com.fenglin.cloud.pay.PayDtos.SalaryProfilePage;
-import com.fenglin.cloud.pay.PayDtos.SalaryProfileRequest;
-import com.fenglin.cloud.pay.PayRepository.ProfileRow;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.pay.PayDtos.SalaryProfile;
+import com.fenglin.cloud.pay.PayDtos.SalaryProfilePage;
+import com.fenglin.cloud.pay.PayDtos.SalaryProfileRequest;
+import com.fenglin.cloud.pay.PayRepository.ProfileRow;
 
 /**
  * 员工薪资档案：基本工资、津贴、奖金、其他扣款、社保城市与缴费基数、银行代发账户。
@@ -114,7 +116,7 @@ public class PayProfileService {
                     PaySupport.trimToNull(request.bankAccountName()),
                     PaySupport.trimToNull(request.bankAccountNo()),
                     PaySupport.date(request.effectiveDate(), "生效日期", LocalDate.now()),
-                    PaySupport.enumValue(request.status(), java.util.Set.of("ACTIVE", "DISABLED"),
+                    PaySupport.enumValue(request.status(), Set.of("ACTIVE", "DISABLED"),
                             "档案状态", "ACTIVE"),
                     PaySupport.trimToNull(request.remark()), now, now);
         } catch (DuplicateKeyException ex) {
@@ -172,7 +174,7 @@ public class PayProfileService {
                         : PaySupport.requireDate(request.effectiveDate(), "生效日期"),
                 request.status() == null ? row.status()
                         : PaySupport.enumValue(request.status(),
-                        java.util.Set.of("ACTIVE", "DISABLED"), "档案状态", null),
+                        Set.of("ACTIVE", "DISABLED"), "档案状态", null),
                 request.remark() == null ? row.remark() : PaySupport.trimToNull(request.remark()),
                 Timestamp.from(Instant.now()), tenantId, profileId);
         audit.record("PAY_SALARY_PROFILE_UPDATE", "pay_salary_profile", profileId,

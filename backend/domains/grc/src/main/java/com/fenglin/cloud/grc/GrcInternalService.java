@@ -1,18 +1,20 @@
 package com.fenglin.cloud.grc;
 
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.eventbus.DomainEventPublisher;
 
 /**
  * GRC 合同跨域内部服务（C5/C6）：
@@ -295,7 +297,7 @@ public class GrcInternalService {
         }
         BigDecimal rate = new BigDecimal(String.valueOf(value));
         return rate.compareTo(BigDecimal.ONE) > 0
-                ? rate.divide(new BigDecimal("100"), 6, java.math.RoundingMode.HALF_UP) : rate;
+                ? rate.divide(new BigDecimal("100"), 6, RoundingMode.HALF_UP) : rate;
     }
 
     private static String currency(Object value) {

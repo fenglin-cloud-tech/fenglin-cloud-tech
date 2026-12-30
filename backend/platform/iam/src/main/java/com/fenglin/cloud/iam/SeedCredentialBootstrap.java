@@ -1,8 +1,11 @@
 package com.fenglin.cloud.iam;
 
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.audit.AuditClient;
-import com.fenglin.cloud.common.audit.AuditEvent;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -11,10 +14,9 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
-import java.time.Instant;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.audit.AuditClient;
+import com.fenglin.cloud.common.audit.AuditEvent;
 
 /**
  * 演示/种子账号凭据引导（CE-10）：仓库内不再保存任何可登录的演示口令。
@@ -59,7 +61,7 @@ public class SeedCredentialBootstrap implements ApplicationRunner {
             return;
         }
         Map<String, String> injected = parse(credentials);
-        List<String> notInjected = new java.util.ArrayList<>();
+        List<String> notInjected = new ArrayList<>();
         for (String username : disabled) {
             String password = injected.get(username);
             if (password == null) {

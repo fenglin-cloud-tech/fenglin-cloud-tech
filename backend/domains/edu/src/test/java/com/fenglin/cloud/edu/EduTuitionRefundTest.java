@@ -1,5 +1,13 @@
 package com.fenglin.cloud.edu;
 
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -7,18 +15,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-
 import static com.fenglin.cloud.edu.EduTestSupport.as;
 import static com.fenglin.cloud.edu.EduTestSupport.asAll;
 import static com.fenglin.cloud.edu.EduTestSupport.errorCode;
 import static com.fenglin.cloud.edu.EduTestSupport.idem;
 import static com.fenglin.cloud.edu.EduTestSupport.json;
-import static com.fenglin.cloud.edu.EduTestSupport.postOk;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -179,7 +180,7 @@ class EduTuitionRefundTest {
         mockMvc.perform(as(post("/api/fin/education/refunds/" + refundId + "/confirm-paid")
                         .contentType("application/json").header("Idempotency-Key", idem())
                         .content(json(Map.of("voucherNo", "BANK-V-001",
-                                "paidAt", java.time.Instant.now().toString()))),
+                                "paidAt", Instant.now().toString()))),
                         "u_cashier", "FINANCE_MANAGER", EduTestSupport.CAMPUS,
                         "fin:education:refund"))
                 .andExpect(status().isOk())
@@ -254,7 +255,7 @@ class EduTuitionRefundTest {
                         .content(json(blank))))
                 .andExpect(status().isBadRequest()).andReturn();
         String message = new String(failed.getResponse().getContentAsByteArray(),
-                java.nio.charset.StandardCharsets.UTF_8);
+                StandardCharsets.UTF_8);
         assertTrue(message.contains("生效日期"), "提示应包含中文字段名：" + message);
         assertTrue(message.contains("effectiveFrom"), "提示应包含契约字段名：" + message);
 
@@ -305,7 +306,7 @@ class EduTuitionRefundTest {
                         .contentType("application/json").header("Idempotency-Key", idem())
                         .content(json(Map.of("billId", billId, "amount", amount,
                                 "channel", "BANK_TRANSFER", "channelTradeNo", tradeNo,
-                                "paidAt", java.time.Instant.now().toString()))),
+                                "paidAt", Instant.now().toString()))),
                         user, "FINANCE_OFFICER", EduTestSupport.CAMPUS,
                         "fin:education:write"))
                 .andExpect(status().isOk()).andReturn();

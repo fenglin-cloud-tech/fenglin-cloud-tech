@@ -1,17 +1,7 @@
 package com.fenglin.cloud.billing.service;
 
-import com.fenglin.cloud.billing.api.BillingDtos;
-import com.fenglin.cloud.billing.repository.AdjustmentRepository;
-import com.fenglin.cloud.billing.repository.AdjustmentRepository.AdjustmentRow;
-import com.fenglin.cloud.billing.repository.BillingDocumentRepository;
-import com.fenglin.cloud.billing.repository.BillingDocumentRepository.BillRow;
-import com.fenglin.cloud.billing.repository.RefundRepository;
-import com.fenglin.cloud.billing.repository.RefundRepository.RefundRow;
-import com.fenglin.cloud.billing.repository.SubscriptionRepository;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -22,6 +12,19 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.fenglin.cloud.billing.api.BillingDtos;
+import com.fenglin.cloud.billing.repository.AdjustmentRepository;
+import com.fenglin.cloud.billing.repository.AdjustmentRepository.AdjustmentRow;
+import com.fenglin.cloud.billing.repository.BillingDocumentRepository;
+import com.fenglin.cloud.billing.repository.BillingDocumentRepository.BillRow;
+import com.fenglin.cloud.billing.repository.RefundRepository;
+import com.fenglin.cloud.billing.repository.RefundRepository.RefundRow;
+import com.fenglin.cloud.billing.repository.SubscriptionRepository;
+import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
  * 退款单状态机：REQUESTED → APPROVED → PAID；REQUESTED/APPROVED → REJECTED/CANCELLED。
@@ -222,7 +225,7 @@ public class RefundService {
                 .withZone(ZoneOffset.UTC).format(now) + String.format("%06d", seq % 1000000);
         return new RefundRow("rfd_" + UUID.randomUUID().toString().replace("-", "").substring(0, 20),
                 tenantId, subscriptionId, adjustmentId, billId, refundNo, channel,
-                amount.setScale(4, java.math.RoundingMode.HALF_UP), currency, "REQUESTED", reason,
+                amount.setScale(4, RoundingMode.HALF_UP), currency, "REQUESTED", reason,
                 null, requestedBy, idempotencyKey, now, null, null, now);
     }
 
@@ -269,6 +272,6 @@ public class RefundService {
     }
 
     private static String currentActor() {
-        return com.fenglin.cloud.common.tenant.TenantContext.userId();
+        return TenantContext.userId();
     }
 }

@@ -1,15 +1,9 @@
 package com.fenglin.cloud.integration.sync;
 
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.integration.support.IdempotencyService;
-import com.fenglin.cloud.integration.support.Json;
-import com.fenglin.cloud.integration.support.Pages;
-import com.fenglin.cloud.integration.support.Pages.Paged;
-import com.fenglin.cloud.integration.sync.SyncDtos.JobCreateRequest;
-import com.fenglin.cloud.integration.sync.SyncDtos.JobView;
-import com.fenglin.cloud.integration.sync.SyncDtos.RunRequest;
-import com.fenglin.cloud.integration.sync.SyncDtos.RunView;
+import java.util.List;
+import java.util.Map;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,12 +15,21 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-import java.util.Map;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.integration.support.IdempotencyService;
+import com.fenglin.cloud.integration.support.Json;
+import com.fenglin.cloud.integration.support.Pages;
+import com.fenglin.cloud.integration.support.Pages.Paged;
+import com.fenglin.cloud.integration.sync.SyncDtos.JobCreateRequest;
+import com.fenglin.cloud.integration.sync.SyncDtos.JobView;
+import com.fenglin.cloud.integration.sync.SyncDtos.RunRequest;
+import com.fenglin.cloud.integration.sync.SyncDtos.RunView;
 
 /**
  * 同步任务 API（契约 Sync 4 个 operation）。
  */
+@Tag(name = "集成中台 · Sync")
 @RestController
 @RequestMapping("/api/admin/connectors")
 @RequirePermission({"admin.connector.write"})

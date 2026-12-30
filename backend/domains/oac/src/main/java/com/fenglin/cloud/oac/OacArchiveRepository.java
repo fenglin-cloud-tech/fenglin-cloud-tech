@@ -1,9 +1,9 @@
 package com.fenglin.cloud.oac;
 
-import org.springframework.jdbc.core.RowMapper;
-
 import java.sql.Date;
 import java.time.LocalDate;
+
+import org.springframework.jdbc.core.RowMapper;
 
 /**
  * 档案管理持久化行模型与结果集映射：字段与 V4__archive_knowledge.sql 一一对应。

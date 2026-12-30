@@ -1,5 +1,19 @@
 package com.fenglin.cloud.crm;
 
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -20,19 +34,6 @@ import com.fenglin.cloud.crm.CrmMarketingRepository.MemberRow;
 import com.fenglin.cloud.crm.CrmMarketingRepository.PointsRow;
 import com.fenglin.cloud.crm.CrmRepository.AccountRow;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 会员档案、等级、积分台账与优惠券。
@@ -500,7 +501,8 @@ public class CrmMemberService {
         }
     }
 
-    private String nextNo(String tenantId, String table, String column, String prefix) {        Integer total = jdbc.queryForObject("SELECT COUNT(*) FROM " + table
+    private String nextNo(String tenantId, String table, String column, String prefix) {
+        Integer total = jdbc.queryForObject("SELECT COUNT(*) FROM " + table
                 + " WHERE tenant_id = ?", Integer.class, tenantId);
         int sequence = (total == null ? 0 : total) + 1;
         int year = LocalDate.now().getYear();

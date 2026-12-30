@@ -68,7 +68,8 @@ class FinPermissionTest {
     }
 
     @Test
-    void reviewPostAndCloseUseDedicatedPermissions() throws Exception {        mockMvc.perform(as(post("/api/fin/vouchers/vch_missing/review"), "tnt_demo", "u_x",
+    void reviewPostAndCloseUseDedicatedPermissions() throws Exception {
+        mockMvc.perform(as(post("/api/fin/vouchers/vch_missing/review"), "tnt_demo", "u_x",
                         "fin:read", "fin:voucher:write"))
                 .andExpect(status().isForbidden());
 

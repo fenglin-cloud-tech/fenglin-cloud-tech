@@ -1,5 +1,21 @@
 package com.fenglin.cloud.oac;
 
+import java.sql.Date;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowCallbackHandler;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
 import com.fenglin.cloud.oac.OacDtos.CommentRequest;
@@ -10,19 +26,6 @@ import com.fenglin.cloud.oac.OacDtos.TaskRequest;
 import com.fenglin.cloud.oac.OacDtos.TaskSummary;
 import com.fenglin.cloud.oac.OacRepository.CommentRow;
 import com.fenglin.cloud.oac.OacRepository.TaskRow;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * 任务：个人/团队任务、负责人、截止日期、状态流转与评论。
@@ -139,7 +142,7 @@ public class OacTaskService {
                 OacSupport.optionalText(request.description(), 2000, "任务描述"), taskType,
                 OacSupport.operatorId(), OacSupport.operatorName(), assigneeId, assigneeName,
                 OacSupport.optionalText(request.departmentId(), 32, "departmentId"), priority,
-                dueDate == null ? null : java.sql.Date.valueOf(dueDate), now, now);
+                dueDate == null ? null : Date.valueOf(dueDate), now, now);
         TaskRow created = require(tenantId, id);
         publishAssigned(tenantId, created);
         audit.record("OAC_TASK_CREATE", "oac_task", id, "新建任务：" + title);
@@ -189,7 +192,7 @@ public class OacTaskService {
                 request.departmentId() == null ? current.departmentId()
                         : OacSupport.optionalText(request.departmentId(), 32, "departmentId"),
                 priority, status,
-                dueDate == null ? null : java.sql.Date.valueOf(dueDate),
+                dueDate == null ? null : Date.valueOf(dueDate),
                 status, now, now, tenantId, taskId);
         TaskRow updated = require(tenantId, taskId);
         if (reassigned) {
@@ -312,7 +315,7 @@ public class OacTaskService {
         }
         jdbc.query("SELECT status, COUNT(*) AS total FROM oac_task WHERE tenant_id = ?"
                         + " GROUP BY status",
-                (org.springframework.jdbc.core.RowCallbackHandler) rs ->
+                (RowCallbackHandler) rs ->
                         counts.put(rs.getString("status"), rs.getInt("total")), tenantId);
         return counts;
     }

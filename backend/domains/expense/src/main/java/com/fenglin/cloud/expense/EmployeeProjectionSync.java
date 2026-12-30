@@ -44,8 +44,8 @@ public class EmployeeProjectionSync {
         }
         try {
             client.fetchAndStore(projectionService, null);
-        } catch (Exception ex) {
-            log.warn("[expense-hcm] 启动同步员工投影失败，等待按需同步：{}", ex.toString());
+        } catch (RuntimeException ex) {
+            log.warn("[expense-hcm] 启动同步员工投影失败，等待按需同步", ex);
         }
     }
 }

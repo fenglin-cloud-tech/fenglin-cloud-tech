@@ -1,6 +1,9 @@
 package com.fenglin.cloud.integration.open;
 
-import com.fenglin.cloud.common.api.ApiResponse;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -8,13 +11,13 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.nio.charset.StandardCharsets;
-import java.util.Map;
+import com.fenglin.cloud.common.api.ApiResponse;
 
 /**
  * 连接器开放入站端点（PUSH 接入，设计 02 §11.2）。
  * 由实例级 HMAC-SHA256 签名、时间窗与 nonce 去重保护，不经用户身份。
  */
+@Tag(name = "集成中台 · OpenIngest")
 @RestController
 @RequestMapping("/api/open/connectors/{instanceId}/ingest")
 public class OpenIngestController {

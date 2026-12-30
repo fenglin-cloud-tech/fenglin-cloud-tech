@@ -328,7 +328,10 @@ export function createApi({ token, apiBase = BASE, mock = isMockEnabled(), trans
       throw error
     }
     if (payload === null && raw) {
-      throw new Error('协同办公接口返回非 JSON 数据，请确认网关与 /api/oac 服务已就绪')
+      const error = new Error('协同办公接口返回非 JSON 数据，请确认网关与 /api/oac 服务已就绪')
+      error.status = response.status
+      error.code = 'FL_API_BAD_PAYLOAD'
+      throw error
     }
     return unwrap(payload)
   }
@@ -698,7 +701,9 @@ export function createApi({ token, apiBase = BASE, mock = isMockEnabled(), trans
       }
       const transition = TASK_ACTIONS.find(item => item.value === action)
       if (!transition) {
-        throw new Error(`不支持的任务动作：${action}`)
+        const error = new Error(`不支持的任务动作：${action}`)
+        error.code = 'FL_API_BAD_REQUEST'
+        throw error
       }
       // 契约用 PUT 更新任务，状态机由后端校验
       return mapTask(await request(`/api/oac/tasks/${id}`, {

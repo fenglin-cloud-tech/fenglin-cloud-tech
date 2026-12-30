@@ -1,5 +1,23 @@
 package com.fenglin.cloud.billing.service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.billing.BillingProperties;
 import com.fenglin.cloud.billing.api.BillingDtos;
 import com.fenglin.cloud.billing.repository.BillingDocumentRepository;
@@ -8,21 +26,6 @@ import com.fenglin.cloud.billing.repository.BillingDocumentRepository.LineRow;
 import com.fenglin.cloud.billing.repository.PlanRepository;
 import com.fenglin.cloud.billing.repository.SubscriptionRepository;
 import com.fenglin.cloud.billing.repository.UsageRepository;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
 
 /**
  * 账单生成与状态机：按周期、按变更差价（整期计费）生成；同账期幂等，已出账不可改。
@@ -254,7 +257,7 @@ public class BillService {
             // 月度计量聚合从账期所在月开始（账期中途开通也要计入当月采集）
             Instant usageFrom = monthFloor(periodStart);
             long months = Math.max(1, Math.round(
-                    java.time.Duration.between(usageFrom, periodEnd).toSeconds() / 2_592_000.0));
+                    Duration.between(usageFrom, periodEnd).toSeconds() / 2_592_000.0));
             for (PlanRepository.MeterRow meter : plans.meters(subscription.planCode(),
                     subscription.planVersion())) {
                 if (!USAGE_METERS.contains(meter.meterCode())) {
@@ -327,12 +330,13 @@ public class BillService {
 
     private static Instant monthFloor(Instant instant) {
         return instant.atZone(ZoneOffset.UTC).withDayOfMonth(1).truncatedTo(
-                java.time.temporal.ChronoUnit.DAYS).toInstant();
+                ChronoUnit.DAYS).toInstant();
     }
 
     private static LineRow line(String type, String code, String description, BigDecimal quantity,
                                 BigDecimal unitPrice, BigDecimal amount, BigDecimal taxRate,
-                                int order) {        BigDecimal tax = amount.multiply(taxRate).setScale(4, RoundingMode.HALF_UP);
+                                int order) {
+        BigDecimal tax = amount.multiply(taxRate).setScale(4, RoundingMode.HALF_UP);
         return new LineRow("bl_" + UUID.randomUUID().toString().replace("-", "").substring(0, 20),
                 type, code, description, quantity, unitPrice, amount, taxRate, tax, order);
     }

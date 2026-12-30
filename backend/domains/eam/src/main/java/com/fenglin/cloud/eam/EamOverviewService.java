@@ -1,5 +1,15 @@
 package com.fenglin.cloud.eam;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+
 import com.fenglin.cloud.eam.EamDtos.Overview;
 import com.fenglin.cloud.eam.EamDtos.OverviewCategory;
 import com.fenglin.cloud.eam.EamDtos.OverviewDepartment;
@@ -8,14 +18,6 @@ import com.fenglin.cloud.eam.EamDtos.OverviewInventory;
 import com.fenglin.cloud.eam.EamDtos.OverviewMovement;
 import com.fenglin.cloud.eam.EamDtos.OverviewStatus;
 import com.fenglin.cloud.eam.EamDtos.OverviewTotals;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.YearMonth;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * 固定资产总览：台账规模、原值净值、当期折旧、分类与部门结构、状态分布与最近变更。
@@ -146,7 +148,7 @@ public class EamOverviewService {
                 LIMIT 8
                 """, (rs, index) -> new OverviewMovement(rs.getString("id"),
                 rs.getString("asset_id"), rs.getString("asset_no"), rs.getString("asset_name"),
-                EamRepository.localDateText(rs.getObject("event_date", java.time.LocalDate.class)),
+                EamRepository.localDateText(rs.getObject("event_date", LocalDate.class)),
                 rs.getString("event_type"),
                 EamSupport.eventLabel(rs.getString("event_type")), rs.getString("operator"),
                 rs.getString("remark")), tenantId);

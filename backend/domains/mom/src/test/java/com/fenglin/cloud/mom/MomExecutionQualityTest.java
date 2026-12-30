@@ -1,5 +1,7 @@
 package com.fenglin.cloud.mom;
 
+import java.math.BigDecimal;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -171,9 +173,9 @@ class MomExecutionQualityTest {
             }
         }
         assertTrue(target != null, "看板应包含新建工单");
-        assertEquals(0, new java.math.BigDecimal("40.00")
+        assertEquals(0, new BigDecimal("40.00")
                 .compareTo(target.path("achievementRate").decimalValue()));
-        assertEquals(0, new java.math.BigDecimal("8.0000")
+        assertEquals(0, new BigDecimal("8.0000")
                 .compareTo(target.path("goodQty").decimalValue()));
 
         // 9. 质量管理：抽样方案 → IPQC 检验（不合格）→ NCR → 8D

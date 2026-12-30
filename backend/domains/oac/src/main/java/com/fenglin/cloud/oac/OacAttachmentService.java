@@ -1,15 +1,16 @@
 package com.fenglin.cloud.oac;
 
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.List;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.oac.OacDtos.Attachment;
 import com.fenglin.cloud.oac.OacDtos.AttachmentRequest;
 import com.fenglin.cloud.oac.OacRepository.AttachmentRow;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.util.List;
 
 /**
  * 附件元数据：公告、文档、会议与任务共用一张元数据表，文件本体由对象存储承载。

@@ -2,6 +2,7 @@ package com.fenglin.cloud.cln;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 临床域请求/响应模型：字段与 contracts/healthcare.openapi.yaml 的 schema 逐项对齐。
@@ -258,7 +259,7 @@ public final class ClnDtos {
     public record EmrSignRequest(Boolean confirm, String signatureMethod) {
     }
 
-    public record EmrAmendRequest(String reason, java.util.Map<String, Object> changes) {
+    public record EmrAmendRequest(String reason, Map<String, Object> changes) {
     }
 
     public record EmrTemplateView(String templateId, String name, String departmentId,

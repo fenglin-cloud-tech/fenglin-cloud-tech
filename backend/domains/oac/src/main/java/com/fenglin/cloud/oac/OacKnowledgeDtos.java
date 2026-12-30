@@ -1,9 +1,9 @@
 package com.fenglin.cloud.oac;
 
-import com.fenglin.cloud.oac.OacDtos.Attachment;
-
 import java.util.List;
 import java.util.Map;
+
+import com.fenglin.cloud.oac.OacDtos.Attachment;
 
 /**
  * 知识库接口出参/入参：与 ecosystem/contracts/openapi/oac.yaml 的 knowledge 部分一一对应。

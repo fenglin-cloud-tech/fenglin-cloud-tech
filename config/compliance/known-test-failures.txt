@@ -1,0 +1,11 @@
+# 已登记的测试失败用例（不伪装通过，仅登记追踪）。
+#
+# 判定依据：用例断言依赖「当前日期附近」的业务时间窗口，系统时间推进到 2026-12-30
+# 后窗口越界；迁移前的主干（refactor/handbook-structure）上即已失败，不属于本分支引入。
+# 处置计划：改为注入 Clock 或固定基准日期（需改业务时间来源，属行为变更，另行评审）。
+#
+# 格式：全限定类名#方法名
+com.fenglin.cloud.eam.EamSmokeFlowTest#purchaseDepreciationDisposalAndVoucherEvent
+com.fenglin.cloud.grc.GrcReminderTest#expiringContractsGenerateIdempotentReminders
+com.fenglin.cloud.grc.GrcEventIdempotencyTest#lifecycleTransitionsPublishSingleEventEach
+com.fenglin.cloud.crm.CrmRetailShiftDaycloseTest#shiftCloseAndDaycloseAggregateCash

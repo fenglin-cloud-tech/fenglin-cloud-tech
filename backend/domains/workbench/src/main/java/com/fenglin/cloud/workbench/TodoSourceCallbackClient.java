@@ -1,11 +1,13 @@
 package com.fenglin.cloud.workbench;
 
+import java.net.http.HttpClient;
+import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.common.serviceauth.ServiceAuthInterceptor;
-import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
-import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.workbench.TodoProjectionRepository.TodoRow;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,10 +16,10 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
-import java.net.http.HttpClient;
-import java.time.Duration;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import com.fenglin.cloud.common.serviceauth.ServiceAuthInterceptor;
+import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
+import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.workbench.TodoProjectionRepository.TodoRow;
 
 /**
  * 完成类动作必须回调源域（POST /api/internal/{domain}/todo-actions）：
@@ -95,9 +97,8 @@ public class TodoSourceCallbackClient {
             long businessVersion = data == null ? todo.version() : data.path("businessVersion")
                     .asLong(todo.version());
             return new Result(true, status, businessVersion, null);
-        } catch (Exception ex) {
-            log.warn("源域动作回调失败：appId={}, todoId={}, error={}", todo.sourceAppId(), todo.id(),
-                    ex.toString());
+        } catch (JsonProcessingException ex) {
+            log.warn("源域动作回调失败：appId={}, todoId={}, error={}", todo.sourceAppId(), todo.id(), ex.toString());
             return new Result(false, "UNAVAILABLE", todo.version(), ex.getMessage());
         }
     }

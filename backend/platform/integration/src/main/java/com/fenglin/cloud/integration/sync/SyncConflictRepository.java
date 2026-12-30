@@ -1,16 +1,17 @@
 package com.fenglin.cloud.integration.sync;
 
-import com.fenglin.cloud.integration.support.Ids;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
-
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+import com.fenglin.cloud.integration.support.Ids;
 
 /**
  * 冲突裁决表（MANUAL 策略）：同一 (job, externalId, field) 只保留一条待裁决记录。

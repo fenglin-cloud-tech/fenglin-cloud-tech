@@ -1,11 +1,12 @@
 package com.fenglin.cloud.search;
 
-import com.fenglin.cloud.common.api.ApiException;
+import java.util.List;
+
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
+import com.fenglin.cloud.common.api.ApiException;
 
 /**
  * OpenSearch 2.x 适配器占位：与 {@link PostgresSearchBackend} 实现同一 {@link SearchBackend} 接口。

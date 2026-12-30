@@ -1,11 +1,10 @@
 package com.fenglin.cloud.billing.web;
 
-import com.fenglin.cloud.billing.api.BillingDtos;
-import com.fenglin.cloud.billing.service.BillingErrors;
-import com.fenglin.cloud.billing.service.IdempotencyService;
-import com.fenglin.cloud.billing.service.SubscriptionService;
-import com.fenglin.cloud.billing.service.UsageService;
-import com.fenglin.cloud.common.api.ApiResponse;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,14 +13,19 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import com.fenglin.cloud.billing.api.BillingDtos;
+import com.fenglin.cloud.billing.service.BillingErrors;
+import com.fenglin.cloud.billing.service.IdempotencyService;
+import com.fenglin.cloud.billing.service.QuotaService;
+import com.fenglin.cloud.billing.service.SubscriptionService;
+import com.fenglin.cloud.billing.service.UsageService;
+import com.fenglin.cloud.common.api.ApiResponse;
 
 /**
  * 内部计费接口（不经网关，仅集群内调用）：
  * tenant 开通/套件加购、权益快照、席位配额、用量上报。服务令牌由 fl-common ServiceAuthFilter 校验。
  */
+@Tag(name = "计费 · InternalBilling")
 @RestController
 @RequestMapping("/api/internal/billing")
 public class InternalBillingController {
@@ -29,11 +33,11 @@ public class InternalBillingController {
     private final SubscriptionService subscriptions;
     private final UsageService usage;
     private final IdempotencyService idempotency;
-    private final com.fenglin.cloud.billing.service.QuotaService quotas;
+    private final QuotaService quotas;
 
     public InternalBillingController(SubscriptionService subscriptions, UsageService usage,
                                      IdempotencyService idempotency,
-                                     com.fenglin.cloud.billing.service.QuotaService quotas) {
+                                     QuotaService quotas) {
         this.subscriptions = subscriptions;
         this.usage = usage;
         this.idempotency = idempotency;

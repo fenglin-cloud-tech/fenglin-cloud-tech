@@ -1,6 +1,6 @@
 package com.fenglin.cloud.iam;
 
-import com.fenglin.cloud.common.api.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -8,10 +8,13 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.fenglin.cloud.common.api.ApiResponse;
+
 /**
  * 内部账号接口：仅由 HCM 等服务在生产网络内调用，用户端网关不暴露 /api/internal/**。
  * 调用方需携带受信身份头（X-FL-User / X-FL-Tenant），租户由请求头派生。
  */
+@Tag(name = "身份与权限 · IamAccount")
 @RestController
 @RequestMapping("/api/internal/iam/accounts")
 public class IamAccountController {

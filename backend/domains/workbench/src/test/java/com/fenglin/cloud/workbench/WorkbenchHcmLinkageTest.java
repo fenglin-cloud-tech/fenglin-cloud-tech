@@ -1,5 +1,7 @@
 package com.fenglin.cloud.workbench;
 
+import org.hamcrest.Matchers;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -7,6 +9,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -134,16 +137,16 @@ class WorkbenchHcmLinkageTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.total").value(1))
                 .andExpect(jsonPath("$.data.items[0].body").value(
-                        org.hamcrest.Matchers.containsString("研发中心")))
+                        Matchers.containsString("研发中心")))
                 .andExpect(jsonPath("$.data.items[0].body").value(
-                        org.hamcrest.Matchers.containsString("费用报销等业务已停止受理")));
+                        Matchers.containsString("费用报销等业务已停止受理")));
         Integer count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM wb_message WHERE id LIKE 'msg_hcm_offboard_%'
                 """, Integer.class);
-        org.junit.jupiter.api.Assertions.assertEquals(1, count);
+        Assertions.assertEquals(1, count);
     }
 
-    private org.springframework.test.web.servlet.ResultActions postEvent(String body, String topic)
+    private ResultActions postEvent(String body, String topic)
             throws Exception {
         return mockMvc.perform(post("/internal/events")
                 .header("X-FL-User", "event-relay")

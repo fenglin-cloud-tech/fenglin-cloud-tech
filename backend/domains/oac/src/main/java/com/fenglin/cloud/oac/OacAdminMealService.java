@@ -1,5 +1,18 @@
 package com.fenglin.cloud.oac;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Date;
+import java.sql.Timestamp;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.oac.OacAdminDtos.AdminPage;
 import com.fenglin.cloud.oac.OacAdminDtos.MealMenu;
@@ -12,16 +25,6 @@ import com.fenglin.cloud.oac.OacAdminDtos.SubsidyGenerateResult;
 import com.fenglin.cloud.oac.OacAdminRepository.MealMenuRow;
 import com.fenglin.cloud.oac.OacAdminRepository.MealOrderRow;
 import com.fenglin.cloud.oac.OacAdminRepository.SubsidyRow;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.sql.Timestamp;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 行政食堂：菜单发布、员工订餐与取消、月度餐补归集与发放。
@@ -56,7 +59,7 @@ public class OacAdminMealService {
         args.add(tenantId);
         if (OacSupport.trimToNull(date) != null) {
             where.append(" AND menu_date = ?");
-            args.add(java.sql.Date.valueOf(OacSupport.dateOrNull(date, "date")));
+            args.add(Date.valueOf(OacSupport.dateOrNull(date, "date")));
         }
         if (OacSupport.trimToNull(mealType) != null) {
             where.append(" AND meal_type = ?");
@@ -79,7 +82,7 @@ public class OacAdminMealService {
                 "mealType", null);
         Integer exists = jdbc.queryForObject("SELECT COUNT(*) FROM oac_admin_meal_menu"
                         + " WHERE tenant_id = ? AND menu_date = ? AND meal_type = ?",
-                Integer.class, tenantId, java.sql.Date.valueOf(menuDate), mealType);
+                Integer.class, tenantId, Date.valueOf(menuDate), mealType);
         if (exists != null && exists > 0) {
             throw OacSupport.conflict("该日期餐次菜单已存在：" + menuDate + " " + mealType);
         }
@@ -89,7 +92,7 @@ public class OacAdminMealService {
                 INSERT INTO oac_admin_meal_menu (id, tenant_id, menu_date, meal_type, items, price,
                     cutoff_time, status, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, id, tenantId, java.sql.Date.valueOf(menuDate), mealType,
+                """, id, tenantId, Date.valueOf(menuDate), mealType,
                 OacSupport.requireText(request.items(), "菜单内容", 500),
                 OacSupport.decimal(request.price(), "price", 0, 9999),
                 OacSupport.requireText(request.cutoffTime(), "截单时间", 5),
@@ -114,7 +117,7 @@ public class OacAdminMealService {
         args.add(tenantId);
         if (OacSupport.trimToNull(date) != null) {
             where.append(" AND menu_date = ?");
-            args.add(java.sql.Date.valueOf(OacSupport.dateOrNull(date, "date")));
+            args.add(Date.valueOf(OacSupport.dateOrNull(date, "date")));
         }
         if (OacSupport.trimToNull(mealType) != null) {
             where.append(" AND meal_type = ?");
@@ -159,9 +162,9 @@ public class OacAdminMealService {
             throw OacSupport.conflict("该餐次已订餐，请先取消原订餐");
         }
         BigDecimal amount = menu.price().multiply(BigDecimal.valueOf(quantity))
-                .setScale(2, java.math.RoundingMode.HALF_UP);
+                .setScale(2, RoundingMode.HALF_UP);
         BigDecimal subsidy = subsidyStandard(menu.mealType()).multiply(BigDecimal.valueOf(quantity))
-                .min(amount).setScale(2, java.math.RoundingMode.HALF_UP);
+                .min(amount).setScale(2, RoundingMode.HALF_UP);
         String id = OacSupport.id("mo");
         String orderNo = OacSupport.docNo("MO");
         Timestamp now = OacAdminSupport.now();
@@ -171,7 +174,7 @@ public class OacAdminMealService {
                     subsidy_amount, status, remark, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ORDERED', ?, ?, ?)
                 """, id, tenantId, orderNo, menu.id(),
-                java.sql.Date.valueOf(menu.menuDate()), menu.mealType(), OacSupport.operatorId(),
+                Date.valueOf(menu.menuDate()), menu.mealType(), OacSupport.operatorId(),
                 OacSupport.operatorName(), null, quantity, menu.price(), amount, subsidy,
                 OacSupport.optionalText(request.remark(), 500, "备注"), now, now);
         audit.record("OAC_ADMIN_MEAL_ORDER_CREATE", "oac_admin_meal_order", id,
@@ -238,8 +241,8 @@ public class OacAdminMealService {
                    AND status IN ('ORDERED', 'CONSUMED')
                  GROUP BY user_id
                  ORDER BY user_id
-                """, tenantId, java.sql.Date.valueOf(monthStart),
-                java.sql.Date.valueOf(monthEnd));
+                """, tenantId, Date.valueOf(monthStart),
+                Date.valueOf(monthEnd));
         Timestamp now = OacAdminSupport.now();
         BigDecimal totalAmount = BigDecimal.ZERO;
         int generated = 0;

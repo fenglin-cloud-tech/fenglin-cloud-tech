@@ -21,7 +21,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 套件应用物化内部接口：创建 wb_app/订阅、重复调用幂等、卸载停用。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:wb_suite_materialize;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:wb_suite_materialize;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url=",
         "fl.workbench.tenant-base-url="
 })

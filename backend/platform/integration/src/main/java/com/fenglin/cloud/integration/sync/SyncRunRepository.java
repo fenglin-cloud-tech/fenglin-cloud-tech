@@ -1,9 +1,5 @@
 package com.fenglin.cloud.integration.sync;
 
-import com.fenglin.cloud.integration.support.Json;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
-
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -11,6 +7,11 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+import com.fenglin.cloud.integration.support.Json;
 
 /**
  * 同步执行记录（只读历史，保留 180 天，设计 02 §2）。

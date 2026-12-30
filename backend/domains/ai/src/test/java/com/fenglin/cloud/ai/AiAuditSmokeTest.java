@@ -1,5 +1,7 @@
 package com.fenglin.cloud.ai;
 
+import java.nio.charset.StandardCharsets;
+
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -111,7 +113,7 @@ class AiAuditSmokeTest {
                 .andExpect(jsonPath("$.data.findings[?(@.ruleCode=='rule_invoice_duplicate')]")
                         .exists())
                 .andReturn();
-        String body = duplicated.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        String body = duplicated.getResponse().getContentAsString(StandardCharsets.UTF_8);
         assertTrue(body.contains("疑似重复票据"), body);
 
         mockMvc.perform(as(post("/api/ai/audit/cases")

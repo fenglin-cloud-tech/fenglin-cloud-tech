@@ -1,29 +1,5 @@
 package com.fenglin.cloud.bi;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.bi.BiDtos.Dashboard;
-import com.fenglin.cloud.bi.BiDtos.DashboardRefresh;
-import com.fenglin.cloud.bi.BiDtos.DashboardRequest;
-import com.fenglin.cloud.bi.BiDtos.DashboardVersion;
-import com.fenglin.cloud.bi.BiDtos.Dataset;
-import com.fenglin.cloud.bi.BiDtos.DatasetField;
-import com.fenglin.cloud.bi.BiDtos.QueryFilter;
-import com.fenglin.cloud.bi.BiDtos.Widget;
-import com.fenglin.cloud.bi.BiDtos.WidgetRequest;
-import com.fenglin.cloud.bi.BiDtos.WidgetValue;
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.audit.AuditClient;
-import com.fenglin.cloud.common.audit.AuditEvent;
-import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -39,6 +15,31 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.fenglin.cloud.bi.BiDtos.Dashboard;
+import com.fenglin.cloud.bi.BiDtos.DashboardRefresh;
+import com.fenglin.cloud.bi.BiDtos.DashboardRequest;
+import com.fenglin.cloud.bi.BiDtos.DashboardVersion;
+import com.fenglin.cloud.bi.BiDtos.Dataset;
+import com.fenglin.cloud.bi.BiDtos.DatasetField;
+import com.fenglin.cloud.bi.BiDtos.QueryFilter;
+import com.fenglin.cloud.bi.BiDtos.Widget;
+import com.fenglin.cloud.bi.BiDtos.WidgetRequest;
+import com.fenglin.cloud.bi.BiDtos.WidgetValue;
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.audit.AuditClient;
+import com.fenglin.cloud.common.audit.AuditEvent;
+import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.eventbus.DomainEventPublisher;
 
 /**
  * 经营分析驾驶舱：驾驶舱与 KPI/图表组件、布局、筛选、刷新与发布。

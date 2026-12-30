@@ -1,15 +1,11 @@
 package com.fenglin.cloud.billing.web;
 
-import com.fenglin.cloud.billing.api.BillingDtos;
-import com.fenglin.cloud.billing.service.BillService;
-import com.fenglin.cloud.billing.service.IdempotencyService;
-import com.fenglin.cloud.billing.service.InvoiceService;
-import com.fenglin.cloud.billing.service.PaymentService;
-import com.fenglin.cloud.billing.service.PlanCatalogService;
-import com.fenglin.cloud.billing.service.SubscriptionService;
-import com.fenglin.cloud.billing.service.UsageService;
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.security.RequirePermission;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.function.Supplier;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -19,13 +15,26 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-import java.util.function.Supplier;
+import com.fenglin.cloud.billing.api.BillingDtos;
+import com.fenglin.cloud.billing.service.BillService;
+import com.fenglin.cloud.billing.service.BillingErrors;
+import com.fenglin.cloud.billing.service.IdempotencyService;
+import com.fenglin.cloud.billing.service.InvoiceService;
+import com.fenglin.cloud.billing.service.PaymentService;
+import com.fenglin.cloud.billing.service.PlanCatalogService;
+import com.fenglin.cloud.billing.service.ProrationService;
+import com.fenglin.cloud.billing.service.RefundService;
+import com.fenglin.cloud.billing.service.SubscriptionService;
+import com.fenglin.cloud.billing.service.UsageService;
+import com.fenglin.cloud.billing.service.payment.PaymentGatewayService;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
 
 /**
  * 管理端计费接口（经 8090 管理网关）：套餐/订阅/账单/收款/发票/用量。
  * 写接口支持 Idempotency-Key；订阅创建与收款强制幂等。
  */
+@Tag(name = "计费 · AdminBilling")
 @RestController
 @RequestMapping("/api/admin/billing")
 public class AdminBillingController {
@@ -37,16 +46,16 @@ public class AdminBillingController {
     private final InvoiceService invoices;
     private final UsageService usage;
     private final IdempotencyService idempotency;
-    private final com.fenglin.cloud.billing.service.ProrationService prorations;
-    private final com.fenglin.cloud.billing.service.RefundService refunds;
-    private final com.fenglin.cloud.billing.service.payment.PaymentGatewayService paymentGateway;
+    private final ProrationService prorations;
+    private final RefundService refunds;
+    private final PaymentGatewayService paymentGateway;
 
     public AdminBillingController(PlanCatalogService plans, SubscriptionService subscriptions,
                                   BillService bills, PaymentService payments, InvoiceService invoices,
                                   UsageService usage, IdempotencyService idempotency,
-                                  com.fenglin.cloud.billing.service.ProrationService prorations,
-                                  com.fenglin.cloud.billing.service.RefundService refunds,
-                                  com.fenglin.cloud.billing.service.payment.PaymentGatewayService paymentGateway) {
+                                  ProrationService prorations,
+                                  RefundService refunds,
+                                  PaymentGatewayService paymentGateway) {
         this.plans = plans;
         this.subscriptions = subscriptions;
         this.bills = bills;
@@ -116,7 +125,7 @@ public class AdminBillingController {
             @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         String idempotencyKey = resolveKey(key, request == null ? null : request.idempotencyKey());
         if (idempotencyKey == null) {
-            throw com.fenglin.cloud.billing.service.BillingErrors.idempotency(
+            throw BillingErrors.idempotency(
                     "创建订阅必须提供 Idempotency-Key");
         }
         return ApiResponse.ok(idempotency.execute("subscription.create", idempotencyKey, request,
@@ -205,8 +214,9 @@ public class AdminBillingController {
 
     @PostMapping("/bills/{billId}/void")
     @RequirePermission({"admin.billing.write"})
-    public ApiResponse<BillingDtos.BillView> voidBill(@PathVariable String billId,
-                                                     @RequestBody(required = false) BillingDtos.LifecycleRequest request) {
+    public ApiResponse<BillingDtos.BillView> voidBill(
+            @PathVariable String billId,
+            @RequestBody(required = false) BillingDtos.LifecycleRequest request) {
         return ApiResponse.ok(bills.voidBill(billId, request == null ? null : request.reason()));
     }
 
@@ -262,9 +272,9 @@ public class AdminBillingController {
     @RequirePermission({"admin.billing.write"})
     public ApiResponse<BillingDtos.ReconciliationView> reconcile(
             @RequestParam String channel,
-            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(
-                    iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE)
-            java.time.LocalDate date) {
+            @RequestParam(required = false) @DateTimeFormat(
+                    iso = DateTimeFormat.ISO.DATE)
+            LocalDate date) {
         return ApiResponse.ok(paymentGateway.reconcile(channel, date));
     }
 
@@ -272,9 +282,9 @@ public class AdminBillingController {
     @RequirePermission({"admin.billing.read"})
     public ApiResponse<BillingDtos.ReconciliationView> reconciliation(
             @RequestParam String channel,
-            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(
-                    iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE)
-            java.time.LocalDate date) {
+            @RequestParam(required = false) @DateTimeFormat(
+                    iso = DateTimeFormat.ISO.DATE)
+            LocalDate date) {
         return ApiResponse.ok(paymentGateway.reconciliation(channel, date));
     }
 
@@ -341,7 +351,7 @@ public class AdminBillingController {
         String idempotencyKey = resolveKey(key,
                 request == null ? null : request.idempotencyKey());
         if (idempotencyKey == null) {
-            throw com.fenglin.cloud.billing.service.BillingErrors.idempotency(
+            throw BillingErrors.idempotency(
                     "创建调整单必须提供 Idempotency-Key");
         }
         return ApiResponse.ok(idempotency.execute("adjustment.create:" + subscriptionId,
@@ -397,7 +407,7 @@ public class AdminBillingController {
         String idempotencyKey = resolveKey(key,
                 request == null ? null : request.idempotencyKey());
         if (idempotencyKey == null) {
-            throw com.fenglin.cloud.billing.service.BillingErrors.idempotency(
+            throw BillingErrors.idempotency(
                     "发起退款必须提供 Idempotency-Key");
         }
         String resolved = idempotencyKey;

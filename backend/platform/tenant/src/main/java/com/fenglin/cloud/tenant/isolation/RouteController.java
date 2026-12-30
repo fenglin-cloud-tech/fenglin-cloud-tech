@@ -1,17 +1,20 @@
 package com.fenglin.cloud.tenant.isolation;
 
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.tenant.isolation.IsolationDtos.DbRouteView;
-import com.fenglin.cloud.tenant.isolation.IsolationDtos.PagedRoutes;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.tenant.isolation.IsolationDtos.DbRouteView;
+import com.fenglin.cloud.tenant.isolation.IsolationDtos.PagedRoutes;
+
 /**
  * 数据源路由：管理端清单与数据面内部解析（契约 Route 标签）。
  */
+@Tag(name = "租户 · Route")
 @RestController
 public class RouteController {
 

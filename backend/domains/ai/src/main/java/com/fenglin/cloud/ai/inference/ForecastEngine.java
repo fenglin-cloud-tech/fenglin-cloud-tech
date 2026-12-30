@@ -1,14 +1,15 @@
 package com.fenglin.cloud.ai.inference;
 
-import com.fenglin.cloud.common.api.ApiException;
-import org.springframework.stereotype.Component;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
+import org.springframework.stereotype.Component;
+
+import com.fenglin.cloud.common.api.ApiException;
 
 /**
  * 预测引擎：按算法编码选择适配实现，统一提供预测与回测（MAPE、偏差率、准确率）。

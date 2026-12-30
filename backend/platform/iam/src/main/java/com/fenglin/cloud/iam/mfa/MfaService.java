@@ -1,14 +1,15 @@
 package com.fenglin.cloud.iam.mfa;
 
-import com.fenglin.cloud.common.api.ApiException;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import com.fenglin.cloud.common.api.ApiException;
 
 /**
  * TOTP 绑定、激活、校验与恢复码管理。恢复码以 BCrypt 摘要存储，一次性使用。

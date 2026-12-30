@@ -1,7 +1,10 @@
 package com.fenglin.cloud.expense;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import java.util.Map;
+import java.util.Optional;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,16 +15,12 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.Map;
-import java.util.Optional;
-
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -29,7 +28,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 审批事件携带项目字段，驳回释放预算。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:expense_cross_domain;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:expense_cross_domain;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url=",
         "fl.expense.hcm-base-url=",
         "fl.expense.project-linkage-enabled=true",
@@ -119,7 +119,7 @@ class ExpenseCrossDomainTest {
                 SELECT payload FROM outbox_event WHERE tenant_id = ?
                   AND topic = 'fl.expense.report.approved' ORDER BY created_at DESC LIMIT 1
                 """, String.class, TENANT);
-        org.junit.jupiter.api.Assertions.assertTrue(payload != null
+        Assertions.assertTrue(payload != null
                 && payload.contains("pm_demo_001") && payload.contains("PRJ-2026-0001"));
     }
 
@@ -158,6 +158,6 @@ class ExpenseCrossDomainTest {
     }
 
     private static void assertEquals(Object expected, Object actual) {
-        org.junit.jupiter.api.Assertions.assertEquals(expected, actual);
+        Assertions.assertEquals(expected, actual);
     }
 }

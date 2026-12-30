@@ -1,5 +1,18 @@
 package com.fenglin.cloud.scm;
 
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.scm.ScmDtos.ScmActionRequest;
@@ -26,22 +39,12 @@ import com.fenglin.cloud.scm.ScmLogisticsDtos.TransportPlan;
 import com.fenglin.cloud.scm.ScmLogisticsDtos.TransportPlanDetail;
 import com.fenglin.cloud.scm.ScmLogisticsDtos.TransportPlanPage;
 import com.fenglin.cloud.scm.ScmLogisticsDtos.TransportPlanRequest;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * 物流与运输（SCM-04）对外接口，契约见 ecosystem/contracts/openapi/scm.yaml。
  * 权限点：scm:logistics:read/write/settle。
  */
+@Tag(name = "供应链 · ScmLogistics")
 @RestController
 @RequestMapping("/api/scm")
 public class ScmLogisticsController {

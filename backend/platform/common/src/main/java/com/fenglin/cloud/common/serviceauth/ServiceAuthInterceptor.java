@@ -1,11 +1,11 @@
 package com.fenglin.cloud.common.serviceauth;
 
+import java.io.IOException;
+
 import org.springframework.http.HttpRequest;
 import org.springframework.http.client.ClientHttpRequestExecution;
 import org.springframework.http.client.ClientHttpRequestInterceptor;
 import org.springframework.http.client.ClientHttpResponse;
-
-import java.io.IOException;
 
 /**
  * 出站客户端拦截器：服务间调用自动附加服务令牌（每次请求重新签发，避免过期）。

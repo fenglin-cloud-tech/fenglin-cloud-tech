@@ -1,14 +1,15 @@
 package com.fenglin.cloud.tenant.isolation;
 
-import com.fenglin.cloud.rls.ConfiguredSecretResolver;
-import com.fenglin.cloud.rls.L2DataSourceRegistry;
-import com.fenglin.cloud.rls.TenantDataSourceRegistry;
-import com.fenglin.cloud.rls.TenantRoutingProperties;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.Scheduled;
+
+import com.fenglin.cloud.rls.ConfiguredSecretResolver;
+import com.fenglin.cloud.rls.L2DataSourceRegistry;
+import com.fenglin.cloud.rls.TenantDataSourceRegistry;
+import com.fenglin.cloud.rls.TenantRoutingProperties;
 
 /**
  * 隔离模块配置：属性绑定、L2 独立实例注册表与观察期收敛任务。

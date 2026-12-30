@@ -1,21 +1,5 @@
 package com.fenglin.cloud.billing.service.payment;
 
-import com.fenglin.cloud.billing.BillingProperties;
-import com.fenglin.cloud.billing.api.BillingDtos;
-import com.fenglin.cloud.billing.repository.BillingDocumentRepository;
-import com.fenglin.cloud.billing.repository.BillingDocumentRepository.BillRow;
-import com.fenglin.cloud.billing.repository.BillingDocumentRepository.PaymentRow;
-import com.fenglin.cloud.billing.repository.PaymentChannelRepository;
-import com.fenglin.cloud.billing.repository.PaymentChannelRepository.CallbackRow;
-import com.fenglin.cloud.billing.repository.PaymentChannelRepository.OrderRow;
-import com.fenglin.cloud.billing.repository.PaymentChannelRepository.ReconciliationRow;
-import com.fenglin.cloud.billing.service.BillingErrors;
-import com.fenglin.cloud.billing.service.BillingEventPublisher;
-import com.fenglin.cloud.billing.service.BillingJson;
-import com.fenglin.cloud.billing.service.PaymentService;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
@@ -29,6 +13,25 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.fenglin.cloud.billing.BillingProperties;
+import com.fenglin.cloud.billing.api.BillingDtos;
+import com.fenglin.cloud.billing.repository.BillingDocumentRepository;
+import com.fenglin.cloud.billing.repository.BillingDocumentRepository.BillRow;
+import com.fenglin.cloud.billing.repository.BillingDocumentRepository.PaymentRow;
+import com.fenglin.cloud.billing.repository.PaymentChannelRepository;
+import com.fenglin.cloud.billing.repository.PaymentChannelRepository.CallbackRow;
+import com.fenglin.cloud.billing.repository.PaymentChannelRepository.OrderRow;
+import com.fenglin.cloud.billing.repository.PaymentChannelRepository.ReconciliationRow;
+import com.fenglin.cloud.billing.service.BillingErrors;
+import com.fenglin.cloud.billing.service.BillingEventPublisher;
+import com.fenglin.cloud.billing.service.BillingJson;
+import com.fenglin.cloud.billing.service.PaymentService;
+import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
  * 在线支付编排：下单 → 渠道回调验签 → 登记收款 → 对账。
@@ -278,7 +281,7 @@ public class PaymentGatewayService {
                 balanced ? "BALANCED" : "DIFF", truncate(json.write(detail)), now);
         try {
             orders.insertReconciliation(row);
-        } catch (org.springframework.dao.DuplicateKeyException ignored) {
+        } catch (DuplicateKeyException ignored) {
             return view(orders.findReconciliation(code, day).orElseThrow());
         }
         return view(row);
@@ -337,6 +340,6 @@ public class PaymentGatewayService {
     }
 
     private static String currentActor() {
-        return com.fenglin.cloud.common.tenant.TenantContext.userId();
+        return TenantContext.userId();
     }
 }

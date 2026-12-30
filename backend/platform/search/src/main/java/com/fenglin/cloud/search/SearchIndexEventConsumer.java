@@ -1,21 +1,23 @@
 package com.fenglin.cloud.search;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.eventbus.EventEnvelope;
-import com.fenglin.cloud.eventbus.IdempotentEventHandler;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.eventbus.EventEnvelope;
+import com.fenglin.cloud.eventbus.IdempotentEventHandler;
 
 /**
  * 事件驱动索引：消费 {@code fl.{domain}.{aggregate}.created|updated|deleted.v1}。
@@ -48,7 +50,7 @@ public class SearchIndexEventConsumer {
         EventEnvelope envelope;
         try {
             envelope = objectMapper.readValue(body, EventEnvelope.class);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw ApiException.badRequest("事件信封解析失败");
         }
         String contextTenant = TenantContext.tenantId();
@@ -215,7 +217,9 @@ public class SearchIndexEventConsumer {
         if (value != null) {
             try {
                 return Long.parseLong(String.valueOf(value));
-            } catch (NumberFormatException ignored) {
+            } catch (NumberFormatException ex) {
+                // 非数值入参按 fallback 处理
+                log.debug("事件字段非数值，使用默认值", ex);
                 return fallback;
             }
         }

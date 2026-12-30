@@ -1,5 +1,7 @@
 package com.fenglin.cloud.crm;
 
+import java.math.BigDecimal;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -12,7 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * 以及会员等级、积分台账、优惠券、客群、活动、活动成员、ROI 指标与营销事件。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:crm_order_member_seed;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:crm_order_member_seed;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url="
 })
 class CrmOrderMemberSeedDataTest {
@@ -66,12 +69,12 @@ class CrmOrderMemberSeedDataTest {
         assertEquals(2, count("SELECT COUNT(*) FROM crm_coupon WHERE tenant_id = 'tnt_demo'"
                 + " AND status = 'UNUSED'"));
 
-        assertEquals(0, new java.math.BigDecimal("15000.00").compareTo(
+        assertEquals(0, new BigDecimal("15000.00").compareTo(
                 jdbc.queryForObject("SELECT SUM(cost) FROM crm_campaign_metric"
-                        + " WHERE campaign_id = 'camp_demo_002'", java.math.BigDecimal.class)));
-        assertEquals(0, new java.math.BigDecimal("60000.00").compareTo(
+                        + " WHERE campaign_id = 'camp_demo_002'", BigDecimal.class)));
+        assertEquals(0, new BigDecimal("60000.00").compareTo(
                 jdbc.queryForObject("SELECT SUM(revenue) FROM crm_campaign_metric"
-                        + " WHERE campaign_id = 'camp_demo_002'", java.math.BigDecimal.class)));
+                        + " WHERE campaign_id = 'camp_demo_002'", BigDecimal.class)));
     }
 
     private int count(String sql) {

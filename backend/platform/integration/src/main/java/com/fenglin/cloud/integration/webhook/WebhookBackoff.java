@@ -16,6 +16,8 @@ public final class WebhookBackoff {
     }
 
     /**
+     * 计算指数退避后的下次重试等待时间。
+     *
      * @param failedAttempts 已失败次数（1 = 首次投递失败）
      * @return 下次重试等待；若已达上限返回 {@link Duration#ZERO}
      */

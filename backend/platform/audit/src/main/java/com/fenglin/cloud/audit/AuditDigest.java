@@ -1,11 +1,11 @@
 package com.fenglin.cloud.audit;
 
-import com.fenglin.cloud.common.crypto.SmCrypto;
-
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+
+import com.fenglin.cloud.common.crypto.SmCrypto;
 
 /**
  * 审计摘要算法：默认 SHA-256，可按配置切换为 SM3（国密）。

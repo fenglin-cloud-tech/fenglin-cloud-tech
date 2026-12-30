@@ -1,12 +1,14 @@
 package com.fenglin.cloud.iam.mfa;
 
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
-
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Optional;
 
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+/**
+ * iam 持久化访问层（JdbcTemplate），租户隔离由数据库 RLS 策略强制。
+ */
 @Repository
 public class MfaCredentialRepository {
 

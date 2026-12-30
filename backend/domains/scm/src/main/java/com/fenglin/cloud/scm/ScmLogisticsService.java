@@ -1,5 +1,24 @@
 package com.fenglin.cloud.scm;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Date;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -41,23 +60,6 @@ import com.fenglin.cloud.scm.ScmLogisticsRepository.SettlementLineRow;
 import com.fenglin.cloud.scm.ScmLogisticsRepository.SettlementRow;
 import com.fenglin.cloud.scm.ScmLogisticsRepository.ShipmentLineRow;
 import com.fenglin.cloud.scm.ScmLogisticsRepository.ShipmentRow;
-import com.fenglin.cloud.scm.ScmLogisticsRepository.TrackRow;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.YearMonth;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
 
 /**
  * 物流与运输（SCM-04）：承运商与线路、运输计划与配载、运单与状态、轨迹节点、
@@ -104,11 +106,11 @@ public class ScmLogisticsService {
     private final JdbcTemplate jdbc;
     private final DomainEventPublisher eventPublisher;
     private final AuditClient auditClient;
-    private final org.springframework.beans.factory.ObjectProvider<ScmTmsOrderService> tmsOrderService;
+    private final ObjectProvider<ScmTmsOrderService> tmsOrderService;
 
     public ScmLogisticsService(JdbcTemplate jdbc, DomainEventPublisher eventPublisher,
                                AuditClient auditClient,
-                               org.springframework.beans.factory.ObjectProvider<ScmTmsOrderService>
+                               ObjectProvider<ScmTmsOrderService>
                                        tmsOrderService) {
         this.jdbc = jdbc;
         this.eventPublisher = eventPublisher;
@@ -688,7 +690,7 @@ public class ScmLogisticsService {
                           AND settled = FALSE AND ship_date >= ? AND ship_date < ?
                         ORDER BY ship_date, shipment_no
                         """, ScmLogisticsRepository.SHIPMENT_MAPPER, tenantId, carrier.id(),
-                java.sql.Date.valueOf(start), java.sql.Date.valueOf(end));
+                Date.valueOf(start), Date.valueOf(end));
         if (candidates.isEmpty()) {
             throw ApiException.badRequest("该承运商账期无待结算运单：" + periodNo);
         }
@@ -720,7 +722,7 @@ public class ScmLogisticsService {
                         carrier_amount, variance_amount, matched, remark, created_at)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0.00, TRUE, ?, ?)
                     """, ScmSupport.id("fsl"), tenantId, id, shipment.id(), shipment.shipmentNo(),
-                    java.sql.Date.valueOf(shipment.shipDate()), freight, deduction, linePayable,
+                    Date.valueOf(shipment.shipDate()), freight, deduction, linePayable,
                     "承运商申报金额待对账", now);
             jdbc.update("UPDATE scm_shipment SET settlement_id = ?, updated_at = ?"
                             + " WHERE tenant_id = ? AND id = ?", id, now, tenantId, shipment.id());

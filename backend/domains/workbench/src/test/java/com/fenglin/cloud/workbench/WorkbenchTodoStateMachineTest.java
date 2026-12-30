@@ -13,6 +13,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -160,7 +162,7 @@ class WorkbenchTodoStateMachineTest {
 
     // ---------------------------------------------------------------- helpers
 
-    private org.springframework.test.web.servlet.ResultActions upsertTodo(String businessId,
+    private ResultActions upsertTodo(String businessId,
                                                                           int version,
                                                                           String title)
             throws Exception {
@@ -191,12 +193,12 @@ class WorkbenchTodoStateMachineTest {
                 .content(body));
     }
 
-    private org.springframework.test.web.servlet.ResultActions action(String id, String action)
+    private ResultActions action(String id, String action)
             throws Exception {
         return action(id, action, "{\"action\":\"" + action + "\"}");
     }
 
-    private org.springframework.test.web.servlet.ResultActions action(String id, String action,
+    private ResultActions action(String id, String action,
                                                                      String body)
             throws Exception {
         return mockMvc.perform(as(post("/api/workbench/todos/{todoId}/actions", id), USER)
@@ -205,7 +207,7 @@ class WorkbenchTodoStateMachineTest {
                 .content(body));
     }
 
-    private org.springframework.test.web.servlet.ResultActions syncStatus(String id, String status,
+    private ResultActions syncStatus(String id, String status,
                                                                         int version)
             throws Exception {
         return mockMvc.perform(put("/api/internal/workbench/todos/{todoId}/status", id)
@@ -215,8 +217,8 @@ class WorkbenchTodoStateMachineTest {
                 .content("{\"status\":\"" + status + "\",\"version\":" + version + "}"));
     }
 
-    private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder as(
-            org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder builder,
+    private static MockHttpServletRequestBuilder as(
+            MockHttpServletRequestBuilder builder,
             String user) {
         return builder.header("X-FL-User", user)
                 .header("X-FL-User-Name", "测试用户")

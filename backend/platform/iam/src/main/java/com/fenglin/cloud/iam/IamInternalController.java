@@ -1,16 +1,19 @@
 package com.fenglin.cloud.iam;
 
-import com.fenglin.cloud.common.api.ApiResponse;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
+import com.fenglin.cloud.common.api.ApiResponse;
 
 /**
  * 集群内席位用量（billing 快照/tenant 权益展示调用）。
  */
+@Tag(name = "身份与权限 · IamInternal")
 @RestController
 public class IamInternalController {
 

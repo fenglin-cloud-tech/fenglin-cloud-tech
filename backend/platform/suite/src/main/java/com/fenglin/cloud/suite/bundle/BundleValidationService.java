@@ -1,12 +1,5 @@
 package com.fenglin.cloud.suite.bundle;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fenglin.cloud.suite.SuiteFactoryProperties;
-import com.fenglin.cloud.suite.catalog.PlatformCatalog;
-import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.UnitDiff;
-import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.ValidationError;
-import org.springframework.stereotype.Service;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -14,6 +7,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import org.springframework.stereotype.Service;
+
+import com.fenglin.cloud.suite.SuiteFactoryProperties;
+import com.fenglin.cloud.suite.catalog.PlatformCatalog;
+import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.UnitDiff;
+import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.ValidationError;
 
 /**
  * 导入期依赖闭合与冲突检测（设计 01 §4.2）：与校验/签名分开，便于「补依赖后重试」。

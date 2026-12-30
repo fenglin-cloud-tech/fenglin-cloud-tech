@@ -1,16 +1,9 @@
 package com.fenglin.cloud.scm;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.tenant.TenantContext;
-import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -24,6 +17,16 @@ import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
  * 物流运输闭环（TMS）通用工具：FL23 错误码、数据范围校验、单据号、地理计算与时间解析。
@@ -278,7 +281,7 @@ final class ScmTmsSupport {
     static String json(Object value) {
         try {
             return MAPPER.writeValueAsString(value);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw new IllegalStateException("JSON 序列化失败", ex);
         }
     }
@@ -298,7 +301,7 @@ final class ScmTmsSupport {
             return points;
         } catch (ApiException ex) {
             throw ex;
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw badRequest(ERR_GEOFENCE_GEOMETRY, "围栏多边形 JSON 非法");
         }
     }
@@ -432,7 +435,7 @@ final class ScmTmsSupport {
         }
         LocalDateTime start = from.toInstant().atOffset(ZoneOffset.UTC).toLocalDateTime();
         LocalDateTime end = to.toInstant().atOffset(ZoneOffset.UTC).toLocalDateTime();
-        long minutes = java.time.Duration.between(start, end).toMinutes();
+        long minutes = Duration.between(start, end).toMinutes();
         return (int) Math.max(0, Math.min(Integer.MAX_VALUE, minutes));
     }
 }

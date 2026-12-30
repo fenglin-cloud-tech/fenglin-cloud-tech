@@ -1,11 +1,12 @@
 package com.fenglin.cloud.iam;
 
+import java.util.Collections;
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -108,7 +109,7 @@ class VerticalSuitePermissionSeedTest {
                 .doesNotContain("fin:education:write", "fin:education:refund");
 
         // 行业角色模板不得混入平台管理权限，避免租户越权
-        String placeholders = String.join(",", java.util.Collections.nCopies(
+        String placeholders = String.join(",", Collections.nCopies(
                 INDUSTRY_ROLES.size(), "?"));
         Integer adminGrants = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM role_permission WHERE role IN (" + placeholders

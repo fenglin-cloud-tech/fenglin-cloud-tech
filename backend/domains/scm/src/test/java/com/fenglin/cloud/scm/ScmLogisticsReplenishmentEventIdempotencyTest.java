@@ -1,13 +1,13 @@
 package com.fenglin.cloud.scm;
 
+import java.util.UUID;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -43,7 +43,7 @@ class ScmLogisticsReplenishmentEventIdempotencyTest {
                                 .contentType("application/json")
                                 .content(ScmTestSupport.deliverBody("幂等签收人",
                                         "2026-12-20T08:00:00Z")),
-                        TENANT, USER(), "LOGISTICS_MANAGER", LOGISTICS))
+                        TENANT, user(), "LOGISTICS_MANAGER", LOGISTICS))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("DELIVERED"));
 
@@ -53,7 +53,7 @@ class ScmLogisticsReplenishmentEventIdempotencyTest {
                                 .contentType("application/json")
                                 .content(ScmTestSupport.deliverBody("重复签收人",
                                         "2026-12-21T08:00:00Z")),
-                        TENANT, USER(), "LOGISTICS_MANAGER", LOGISTICS))
+                        TENANT, user(), "LOGISTICS_MANAGER", LOGISTICS))
                 .andExpect(status().isConflict());
 
         assertEquals(1, eventCount("fl.scm.shipment.delivered.v1"));
@@ -67,7 +67,7 @@ class ScmLogisticsReplenishmentEventIdempotencyTest {
         mockMvc.perform(ScmTestSupport.as(post("/api/scm/replenishment/run")
                                 .contentType("application/json")
                                 .content(ScmTestSupport.replenishRunBody(periodNo)),
-                        TENANT, USER(), "PLANNING_MANAGER", REPLENISH))
+                        TENANT, user(), "PLANNING_MANAGER", REPLENISH))
                 .andExpect(status().isOk());
 
         int afterFirst = eventCount("fl.scm.replenishment.suggested.v1");
@@ -78,7 +78,7 @@ class ScmLogisticsReplenishmentEventIdempotencyTest {
         mockMvc.perform(ScmTestSupport.as(post("/api/scm/replenishment/run")
                                 .contentType("application/json")
                                 .content(ScmTestSupport.replenishRunBody(periodNo)),
-                        TENANT, USER(), "PLANNING_MANAGER", REPLENISH))
+                        TENANT, user(), "PLANNING_MANAGER", REPLENISH))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.createdCount").value(0))
                 .andExpect(jsonPath("$.data.eventCount").value(0));
@@ -99,7 +99,7 @@ class ScmLogisticsReplenishmentEventIdempotencyTest {
         assertEquals(1, duplicated);
     }
 
-    private String USER() {
+    private String user() {
         return "u_lr_idempotency";
     }
 

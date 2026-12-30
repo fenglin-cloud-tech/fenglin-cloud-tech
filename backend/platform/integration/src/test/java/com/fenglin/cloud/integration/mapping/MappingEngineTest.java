@@ -1,21 +1,22 @@
 package com.fenglin.cloud.integration.mapping;
 
-import com.fenglin.cloud.integration.IntegrationApplication;
-import com.fenglin.cloud.integration.mapping.MappingModels.MappingDocument;
-import com.fenglin.cloud.integration.mapping.MappingModels.MappingResult;
-import com.fenglin.cloud.integration.mapping.MappingModels.MappingRule;
-import com.fenglin.cloud.integration.mapping.MappingModels.Transform;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
-
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+import com.fenglin.cloud.integration.IntegrationApplication;
+import com.fenglin.cloud.integration.mapping.MappingModels.MappingDocument;
+import com.fenglin.cloud.integration.mapping.MappingModels.MappingResult;
+import com.fenglin.cloud.integration.mapping.MappingModels.MappingRule;
+import com.fenglin.cloud.integration.mapping.MappingModels.Transform;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

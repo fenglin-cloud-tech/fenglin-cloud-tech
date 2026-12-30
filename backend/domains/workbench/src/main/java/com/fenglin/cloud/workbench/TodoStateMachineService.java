@@ -1,18 +1,8 @@
 package com.fenglin.cloud.workbench;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import com.fenglin.cloud.workbench.TodoProjectionRepository.TodoRow;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -22,6 +12,21 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.workbench.TodoProjectionRepository.TodoRow;
 
 /**
  * 统一待办状态机（设计 03 §7）：
@@ -169,9 +174,13 @@ public class TodoStateMachineService {
         if (cached.isPresent()) {
             try {
                 return objectMapper.readValue(cached.get(), UnifiedTodoDtos.TodoView.class);
-            } catch (Exception ignored) {
+            } catch (JsonProcessingException ex) {
                 // 缓存损坏：重新执行（幂等）
-            }
+
+
+                    log.debug("缓存损坏：重新执行（幂等）", ex);
+
+                }
         }
         TodoRow row = repository.lockById(tenantId, todoId)
                 .orElseThrow(() -> ApiException.notFound("待办不存在：" + todoId));
@@ -493,7 +502,7 @@ public class TodoStateMachineService {
                 hex.append(String.format("%02x", value));
             }
             return "td_" + hex.substring(0, 24);
-        } catch (Exception ex) {
+        } catch (NoSuchAlgorithmException ex) {
             throw new IllegalStateException("待办 ID 生成失败", ex);
         }
     }
@@ -511,14 +520,14 @@ public class TodoStateMachineService {
             eventPublisher.publish("fl.workbench.todo.changed.v1",
                     "fl.workbench.todo.changed.v1", payload);
         } catch (RuntimeException ex) {
-            log.debug("待办变更事件发送失败（不影响主流程）：{}", ex.toString());
+            log.debug("待办变更事件发送失败（不影响主流程）", ex);
         }
     }
 
     /** 组织路径由网关受信头注入，不落令牌，避免组织调整需要重新签发令牌。 */
     private static String currentOrgPath() {
-        var attributes = (org.springframework.web.context.request.ServletRequestAttributes)
-                org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+        var attributes = (ServletRequestAttributes)
+                RequestContextHolder.getRequestAttributes();
         return attributes == null ? null
                 : attributes.getRequest().getHeader("X-FL-Org-Path");
     }
@@ -553,7 +562,7 @@ public class TodoStateMachineService {
     private String toJson(Object value) {
         try {
             return objectMapper.writeValueAsString(value);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             return null;
         }
     }

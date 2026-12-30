@@ -1,16 +1,18 @@
 package com.fenglin.cloud.eventbus;
 
+import java.net.http.HttpClient;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Base64;
+import java.util.List;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
-import java.net.http.HttpClient;
-import java.nio.charset.StandardCharsets;
-import java.time.Duration;
-import java.util.Base64;
-import java.util.List;
+import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
 
 /**
  * 本地/私有化 HTTP 事件总线适配器：把 Outbox 中的事件信封投递到订阅方内部事件端点，
@@ -30,7 +32,7 @@ public class HttpEventTransport implements EventTransport {
     }
 
     public HttpEventTransport(List<String> subscribers, long timeoutMillis,
-                              com.fenglin.cloud.common.serviceauth.ServiceTokenService
+                              ServiceTokenService
                                       serviceTokenService) {
         this.subscribers = subscribers == null ? List.of() : List.copyOf(subscribers);
         Duration timeout = Duration.ofMillis(Math.max(100, timeoutMillis));

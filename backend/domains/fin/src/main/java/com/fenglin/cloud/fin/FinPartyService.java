@@ -1,5 +1,21 @@
 package com.fenglin.cloud.fin;
 
+import java.math.BigDecimal;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -8,20 +24,6 @@ import com.fenglin.cloud.fin.FinArapDtos.CreatePartnerRequest;
 import com.fenglin.cloud.fin.FinArapDtos.Partner;
 import com.fenglin.cloud.fin.FinArapDtos.PartnerPage;
 import com.fenglin.cloud.fin.FinArapDtos.UpdatePartnerRequest;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
 
 /**
  * 往来单位主数据：客户与供应商统一维护（编码、名称、税号、信用额度、账期、联系人、状态）。
@@ -202,7 +204,7 @@ public class FinPartyService {
         }
         return jdbc.query("SELECT external_ref FROM fin_business_partner WHERE tenant_id = ? AND id = ?",
                         (rs, i) -> rs.getString(1), tenantId, partnerId).stream()
-                .filter(java.util.Objects::nonNull).findFirst().orElse(null);
+                .filter(Objects::nonNull).findFirst().orElse(null);
     }
 
     /**

@@ -1,12 +1,12 @@
 package com.fenglin.cloud.mom;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 
 /**
  * 制造域单号序列：按租户 + 前缀维护递增序号，输出形如 {@code BOM-2026-0001}。

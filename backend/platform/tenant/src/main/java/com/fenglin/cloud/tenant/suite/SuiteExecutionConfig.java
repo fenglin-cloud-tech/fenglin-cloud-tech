@@ -1,11 +1,11 @@
 package com.fenglin.cloud.tenant.suite;
 
+import java.util.concurrent.Executor;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
-
-import java.util.concurrent.Executor;
 
 /**
  * 套件安装异步执行器：有界线程池，避免 HTTP 请求线程同步跑完整编排

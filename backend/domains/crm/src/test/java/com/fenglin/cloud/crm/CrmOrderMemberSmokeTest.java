@@ -6,6 +6,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import static com.fenglin.cloud.crm.CrmTestSupport.as;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -17,7 +18,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 会员建档 → 积分升级 → 客群 → 活动 → ROI。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:crm_order_member_smoke;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:crm_order_member_smoke;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url="
 })
 @AutoConfigureMockMvc
@@ -180,7 +182,7 @@ class CrmOrderMemberSmokeTest {
                         TENANT, USER, "SALES_MANAGER", PERMS))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(as(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+        mockMvc.perform(as(MockMvcRequestBuilders
                                 .get("/api/crm/campaigns/" + campaignId + "/roi"), TENANT, USER,
                         "SALES_MANAGER", PERMS))
                 .andExpect(status().isOk())

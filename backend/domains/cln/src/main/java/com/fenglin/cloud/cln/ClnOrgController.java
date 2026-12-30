@@ -1,11 +1,13 @@
 package com.fenglin.cloud.cln;
 
-import com.fenglin.cloud.cln.ClnOrgService.OrgOptions;
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.security.RequirePermission;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import com.fenglin.cloud.cln.ClnOrgService.OrgOptions;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
 
 /**
  * 门诊组织字典接口：/api/cln/org/options。
@@ -13,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
  * <p>供号源生成、挂号与叫号页面渲染院区/科室/医生下拉，避免手填科室标识
  * （如 {@code D001}）导致列表联表查不到中文名。</p>
  */
+@Tag(name = "连锁医疗 · ClnOrg")
 @RestController
 @RequestMapping("/api/cln")
 public class ClnOrgController {

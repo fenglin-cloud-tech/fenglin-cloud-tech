@@ -1,18 +1,20 @@
 package com.fenglin.cloud.suite.bundle;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 
 /**
  * RFC 8785 JSON Canonicalization Scheme（JCS）实现。
@@ -31,7 +33,7 @@ public final class Jcs {
     public static JsonNode parse(String json) {
         try {
             return MAPPER.readTree(json);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw new IllegalArgumentException("JSON 解析失败：" + ex.getMessage(), ex);
         }
     }
@@ -69,7 +71,7 @@ public final class Jcs {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             return HexFormat.of().formatHex(digest.digest(value));
-        } catch (Exception ex) {
+        } catch (NoSuchAlgorithmException ex) {
             throw new IllegalStateException("SHA-256 计算失败", ex);
         }
     }

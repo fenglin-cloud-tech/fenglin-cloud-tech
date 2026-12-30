@@ -1,5 +1,15 @@
 package com.fenglin.cloud.fin;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.fin.FinArapDtos.AgingReport;
@@ -11,18 +21,11 @@ import com.fenglin.cloud.fin.FinArapDtos.ApPaymentPage;
 import com.fenglin.cloud.fin.FinArapDtos.CreateApInvoiceRequest;
 import com.fenglin.cloud.fin.FinArapDtos.CreateApPaymentRequest;
 import com.fenglin.cloud.fin.FinDtos.ActionRequest;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 应付与结算接口：采购发票、付款、核销、账龄与预付款。
  */
+@Tag(name = "财务 · FinPayable")
 @RestController
 @RequestMapping("/api/fin/ap")
 public class FinPayableController {

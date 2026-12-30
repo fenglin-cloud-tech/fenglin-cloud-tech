@@ -1,7 +1,24 @@
 package com.fenglin.cloud.tenant.isolation;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import javax.sql.DataSource;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.rls.TenantRoute;
 import com.fenglin.cloud.tenant.TenantEventPublisher;
@@ -20,20 +37,6 @@ import com.fenglin.cloud.tenant.isolation.TenantTableCloner.CatchupResult;
 import com.fenglin.cloud.tenant.isolation.TenantTableCloner.CloneResult;
 import com.fenglin.cloud.tenant.isolation.TenantTableCloner.VerificationResult;
 import com.fenglin.cloud.tenant.suite.IdempotencyRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.support.TransactionTemplate;
-
-import javax.sql.DataSource;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.time.Clock;
-import java.time.Instant;
-import java.util.HexFormat;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * L0→L1/L2 隔离迁移编排（设计 04 §5.3、§5.4）。
@@ -523,7 +526,7 @@ public class IsolationMigrationService {
                         "迁移任务不存在：" + migrationId));
     }
 
-    private java.util.Optional<MigrationRow> detailRow(String migrationId) {
+    private Optional<MigrationRow> detailRow(String migrationId) {
         return repository.findMigration(migrationId);
     }
 
@@ -589,7 +592,7 @@ public class IsolationMigrationService {
             String json = objectMapper.writeValueAsString(request);
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             return HexFormat.of().formatHex(digest.digest(json.getBytes(StandardCharsets.UTF_8)));
-        } catch (Exception ex) {
+        } catch (JsonProcessingException | NoSuchAlgorithmException ex) {
             throw new IllegalStateException("计算请求哈希失败", ex);
         }
     }

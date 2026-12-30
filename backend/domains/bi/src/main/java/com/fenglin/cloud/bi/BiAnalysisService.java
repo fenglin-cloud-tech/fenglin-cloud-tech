@@ -1,8 +1,24 @@
 package com.fenglin.cloud.bi;
 
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.bi.BiDtos.CsvExport;
 import com.fenglin.cloud.bi.BiDtos.Dataset;
 import com.fenglin.cloud.bi.BiDtos.DatasetField;
@@ -26,20 +42,6 @@ import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneOffset;
-import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * 自助分析与报表：数据集、语义层、查询构建、保存报表、CSV 导出与订阅/定时报表。
@@ -96,7 +98,7 @@ public class BiAnalysisService {
             try {
                 items.add(objectMapper.readValue(json, new TypeReference<Map<String, Object>>() {
                 }));
-            } catch (Exception ex) {
+            } catch (JsonProcessingException ex) {
                 throw new IllegalStateException("分析快照行解析失败", ex);
             }
         }

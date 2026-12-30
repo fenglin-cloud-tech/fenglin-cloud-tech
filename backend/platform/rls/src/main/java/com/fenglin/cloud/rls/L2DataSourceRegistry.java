@@ -1,14 +1,15 @@
 package com.fenglin.cloud.rls;
 
-import com.zaxxer.hikari.HikariDataSource;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.sql.SQLException;
 import java.time.Instant;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import javax.sql.DataSource;
+
+import com.zaxxer.hikari.HikariDataSource;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * L2 独立实例数据源缓存：按 {@code dsnSecretRef} 复用 Hikari 池。
@@ -30,7 +31,7 @@ public class L2DataSourceRegistry implements TenantDataSourceRegistry, AutoClose
     }
 
     @Override
-    public synchronized javax.sql.DataSource resolve(TenantRoute route) throws SQLException {
+    public synchronized DataSource resolve(TenantRoute route) throws SQLException {
         evictIdle();
         String key = key(route);
         PoolEntry existing = pools.get(key);

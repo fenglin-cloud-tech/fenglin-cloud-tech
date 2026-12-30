@@ -1,8 +1,9 @@
 package com.fenglin.cloud.edu;
 
-import com.fenglin.cloud.common.config.EnableFlCommon;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+import com.fenglin.cloud.common.config.EnableFlCommon;
 
 /**
  * 丰麟云枢 · 教育域服务（fl-biz-edu）：招生录取（EDU-V03）、学籍异动（EDU-V02）、

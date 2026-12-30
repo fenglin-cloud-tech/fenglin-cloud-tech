@@ -39,7 +39,7 @@ public class ScmSearchBackfillRunner implements ApplicationRunner {
             log.info("统一搜索运单索引回填完成：{} 条", count);
         } catch (RuntimeException ex) {
             // 回填失败不影响业务服务启动；可重启服务或调用管理端重建任务重试
-            log.warn("统一搜索运单索引回填失败：{}", ex.toString());
+            log.warn("统一搜索运单索引回填失败", ex);
         }
     }
 }

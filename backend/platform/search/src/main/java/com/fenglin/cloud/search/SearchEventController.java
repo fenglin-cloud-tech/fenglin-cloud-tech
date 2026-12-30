@@ -1,17 +1,20 @@
 package com.fenglin.cloud.search;
 
-import com.fenglin.cloud.common.api.ApiResponse;
+import java.util.Map;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Map;
+import com.fenglin.cloud.common.api.ApiResponse;
 
 /**
  * 内部事件入口：由 Kafka/HTTP 事件适配器投递领域事件，不通过用户端网关暴露。
  * 租户上下文由事件信封或 X-FL-Tenant 头恢复，消费按 eventId 与 docId+version 双幂等。
  */
+@Tag(name = "统一搜索 · SearchEvent")
 @RestController
 public class SearchEventController {
 

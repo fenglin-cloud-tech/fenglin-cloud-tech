@@ -1,9 +1,9 @@
 package com.fenglin.cloud.suite;
 
-import org.springframework.boot.context.properties.ConfigurationProperties;
-
 import java.util.ArrayList;
 import java.util.List;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
  * 套件工厂配置（fl.suite.*）。

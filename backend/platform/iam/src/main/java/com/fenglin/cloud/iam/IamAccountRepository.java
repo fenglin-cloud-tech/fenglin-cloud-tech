@@ -1,11 +1,11 @@
 package com.fenglin.cloud.iam;
 
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
-
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Optional;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
 
 /**
  * 员工账号绑定数据访问：绑定关系按 tenant_id 隔离，与 HCM 花名册的 employee_id 对应。
@@ -115,7 +115,7 @@ public class IamAccountRepository {
                 """, tokenHash, userId, Timestamp.from(expiresAt), Timestamp.from(Instant.now()));
     }
 
-    public java.util.Optional<ActivationToken> findActivationToken(String tokenHash) {
+    public Optional<ActivationToken> findActivationToken(String tokenHash) {
         return jdbc.query("""
                         SELECT token_hash, user_id, expires_at, used_at, created_at
                         FROM iam_activation_token WHERE token_hash = ?

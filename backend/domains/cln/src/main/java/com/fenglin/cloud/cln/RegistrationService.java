@@ -1,5 +1,25 @@
 package com.fenglin.cloud.cln;
 
+import java.math.BigDecimal;
+import java.sql.Date;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.cln.ClnDtos.RegistrationCancelRequest;
 import com.fenglin.cloud.cln.ClnDtos.RegistrationCancelResult;
 import com.fenglin.cloud.cln.ClnDtos.RegistrationCreateRequest;
@@ -11,21 +31,6 @@ import com.fenglin.cloud.cln.ClnRows.RegistrationRow;
 import com.fenglin.cloud.cln.ClnRows.SlotRow;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
 import com.fenglin.cloud.eventbus.SearchIndexEvents;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 号源挂号（CLN-V02a）：窗口/自助/线上多渠道挂号、退号与改约。
@@ -137,7 +142,7 @@ public class RegistrationService {
                         ?, ?, ?)
                     """, registrationId, tenantId, registrationNo, patient.id(), slot.id(),
                     slot.campusId(), slot.departmentId(), slot.doctorId(),
-                    java.sql.Date.valueOf(slot.slotDate()), slot.period(), regType, channel,
+                    Date.valueOf(slot.slotDate()), slot.period(), regType, channel,
                     queueNo, slot.feeAmount(), resolvedInsurance, status, paymentStatus,
                     holdExpires, ClnSupport.trimToNull(request.remark()), ClnSupport.operatorId(),
                     now, now);
@@ -188,7 +193,7 @@ public class RegistrationService {
         }
         if (visitDate != null && !visitDate.isBlank()) {
             where.append(" AND r.visit_date = ?");
-            args.add(java.sql.Date.valueOf(ClnSupport.date(visitDate, "visitDate", null)));
+            args.add(Date.valueOf(ClnSupport.date(visitDate, "visitDate", null)));
         }
         if (status != null && !status.isBlank()) {
             where.append(" AND r.status = ?");
@@ -315,7 +320,7 @@ public class RegistrationService {
                     fee_amount = ?, version = version + 1, updated_at = ?
                 WHERE tenant_id = ? AND id = ? AND version = ?
                 """, target.id(), target.campusId(), target.departmentId(), target.doctorId(),
-                java.sql.Date.valueOf(target.slotDate()), target.period(), target.regType(),
+                Date.valueOf(target.slotDate()), target.period(), target.regType(),
                 queueNo, target.feeAmount(), ClnSupport.now(), tenantId, registrationId, row.version());
         if (updated == 0) {
             throw ClnErrors.registrationVersionConflict();
@@ -403,8 +408,8 @@ public class RegistrationService {
                 row.version());
     }
 
-    private RegistrationView toViewFromJoin(java.sql.ResultSet rs, int index)
-            throws java.sql.SQLException {
+    private RegistrationView toViewFromJoin(ResultSet rs, int index)
+            throws SQLException {
         return toView(ClnRows.registration(rs, index), rs.getString("patient_name"),
                 rs.getString("department_name"), rs.getString("doctor_name"));
     }
@@ -536,7 +541,7 @@ public class RegistrationService {
             return;
         }
         where.append(" AND ").append(prefix).append("campus_id IN (")
-                .append(String.join(",", java.util.Collections.nCopies(campuses.size(), "?")))
+                .append(String.join(",", Collections.nCopies(campuses.size(), "?")))
                 .append(")");
         args.addAll(campuses);
     }

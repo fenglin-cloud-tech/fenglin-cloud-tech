@@ -1,15 +1,16 @@
 package com.fenglin.cloud.tenant.suite;
 
-import org.springframework.stereotype.Component;
-
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+
+import org.springframework.stereotype.Component;
 
 /**
  * 进程内套件目录：按 suiteCode 保存全部版本，并给出最新版本与单元矩阵。
@@ -91,7 +92,7 @@ public class SuiteCatalog {
                     .map(SuiteUnits.Unit::unitName)
                     .orElseGet(() -> suites.stream()
                             .map(definition -> definition.unit(unitCode))
-                            .filter(java.util.Objects::nonNull)
+                            .filter(Objects::nonNull)
                             .map(SuiteDefinition.Unit::unitName)
                             .findFirst().orElse(unitCode));
             Map<String, String> cells = new LinkedHashMap<>();

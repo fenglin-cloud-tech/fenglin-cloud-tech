@@ -1,5 +1,10 @@
 package com.fenglin.cloud.gateway.ratelimit;
 
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
@@ -13,10 +18,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
-import java.net.InetSocketAddress;
-import java.nio.charset.StandardCharsets;
-import java.util.UUID;
-
 /**
  * 网关按租户限流：超出配额返回 429 + Retry-After。
  * 在 JwtAuthFilter（-100）之后执行，此时受信头 X-FL-Tenant 已由网关写入。
@@ -28,7 +29,7 @@ public class TenantRateLimitFilter implements GlobalFilter, Ordered {
     private final TenantRateLimiter limiter;
     private final TenantQpsProvider qpsProvider;
 
-    @org.springframework.beans.factory.annotation.Autowired
+    @Autowired
     public TenantRateLimitFilter(@Value("${fl.gateway.rate-limit.capacity:120}") int capacity,
                                  @Value("${fl.gateway.rate-limit.refill-per-second:20}")
                                  double refillPerSecond,

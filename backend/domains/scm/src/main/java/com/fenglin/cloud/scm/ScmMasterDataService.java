@@ -1,5 +1,13 @@
 package com.fenglin.cloud.scm;
 
+import java.math.BigDecimal;
+import java.sql.Date;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+
 import com.fenglin.cloud.scm.ScmLogisticsDtos.Carrier;
 import com.fenglin.cloud.scm.ScmMasterDataDtos.ScmProduct;
 import com.fenglin.cloud.scm.ScmMasterDataDtos.ScmProductPage;
@@ -7,13 +15,6 @@ import com.fenglin.cloud.scm.ScmMasterDataDtos.TmsCustomer;
 import com.fenglin.cloud.scm.ScmMasterDataDtos.TmsDriver;
 import com.fenglin.cloud.scm.ScmMasterDataDtos.TmsMeta;
 import com.fenglin.cloud.scm.ScmMasterDataDtos.TmsSite;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-
-import java.math.BigDecimal;
-import java.sql.Date;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * SCM 主数据查询：TMS 司机/承运商与商品（含最新有效售价，供 POS 定价）。

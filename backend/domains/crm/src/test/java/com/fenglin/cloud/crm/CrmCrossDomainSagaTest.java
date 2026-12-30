@@ -1,8 +1,13 @@
 package com.fenglin.cloud.crm;
 
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.common.api.ApiException;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,10 +21,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
-import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import com.fenglin.cloud.common.api.ApiException;
 
 import static com.fenglin.cloud.crm.CrmTestSupport.as;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -91,7 +93,7 @@ class CrmCrossDomainSagaTest {
                         TENANT, USER, "SALES_MANAGER", PERMS))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value(
-                        org.hamcrest.Matchers.containsString("FL110603")));
+                        Matchers.containsString("FL110603")));
         assertEquals("CONFIRMED", jdbc.queryForObject("""
                 SELECT status FROM crm_sales_order WHERE tenant_id = ? AND id = ?
                 """, String.class, TENANT, shortage.orderId()));

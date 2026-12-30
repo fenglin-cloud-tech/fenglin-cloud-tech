@@ -1,8 +1,23 @@
 package com.fenglin.cloud.ai;
 
+import java.math.BigDecimal;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
 import com.fenglin.cloud.ai.AiDtos.AnomalyPoint;
 import com.fenglin.cloud.ai.AiDtos.AnswerCaliber;
 import com.fenglin.cloud.ai.AiDtos.AnswerSource;
@@ -19,19 +34,6 @@ import com.fenglin.cloud.ai.AiDtos.ReviewFinding;
 import com.fenglin.cloud.ai.AiDtos.ReviewRule;
 import com.fenglin.cloud.ai.AiDtos.RiskAlert;
 import com.fenglin.cloud.ai.inference.ForecastAlgorithm;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
-
-import java.math.BigDecimal;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 
 /**
  * 智能应用域数据访问：所有查询显式带 tenant_id，与 PostgreSQL RLS 形成双保险。
@@ -349,7 +351,7 @@ public class AiRepository {
         }
         try {
             return objectMapper.readValue(json, BACKTEST_LIST);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             return List.of();
         }
     }
@@ -475,7 +477,7 @@ public class AiRepository {
         }
         try {
             return objectMapper.readValue(json, FEATURE_LIST);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             return List.of();
         }
     }
@@ -974,7 +976,7 @@ public class AiRepository {
         }
         try {
             return objectMapper.readValue(json, SOURCE_LIST);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             return List.of();
         }
     }
@@ -985,7 +987,7 @@ public class AiRepository {
         }
         try {
             return objectMapper.readValue(json, CALIBER_LIST);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             return List.of();
         }
     }
@@ -998,7 +1000,7 @@ public class AiRepository {
         }
         try {
             return objectMapper.writeValueAsString(value);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw new IllegalStateException("JSON 序列化失败", ex);
         }
     }
@@ -1009,7 +1011,7 @@ public class AiRepository {
         }
         try {
             return objectMapper.readValue(json, MAP_TYPE);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             return new LinkedHashMap<>();
         }
     }
@@ -1020,7 +1022,7 @@ public class AiRepository {
         }
         try {
             return objectMapper.readTree(json);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             return objectMapper.createObjectNode();
         }
     }

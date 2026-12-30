@@ -1,5 +1,12 @@
 package com.fenglin.cloud.hcm;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
+
 import com.fenglin.cloud.hcm.HcmDtos.Attachment;
 import com.fenglin.cloud.hcm.HcmDtos.Option;
 import com.fenglin.cloud.hcm.TrainingDtos.Attendance;
@@ -17,12 +24,6 @@ import com.fenglin.cloud.hcm.TrainingDtos.Session;
 import com.fenglin.cloud.hcm.TrainingDtos.TrainingMeta;
 import com.fenglin.cloud.hcm.TrainingDtos.TrainingPlan;
 import com.fenglin.cloud.hcm.TrainingDtos.TrainingRecord;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
-import java.util.List;
 
 /**
  * 培训与学习行记录到接口出参的统一映射，保证 OpenAPI 契约字段稳定。
@@ -161,7 +162,7 @@ final class TrainingMapper {
     }
 
     private static List<Option> options(String... codeLabelPairs) {
-        List<Option> options = new java.util.ArrayList<>();
+        List<Option> options = new ArrayList<>();
         for (int index = 0; index + 1 < codeLabelPairs.length; index += 2) {
             options.add(new Option(codeLabelPairs[index], codeLabelPairs[index + 1]));
         }

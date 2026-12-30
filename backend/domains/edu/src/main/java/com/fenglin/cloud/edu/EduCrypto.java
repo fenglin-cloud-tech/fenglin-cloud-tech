@@ -1,16 +1,19 @@
 package com.fenglin.cloud.edu;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.InvalidKeyException;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.util.Base64;
 import javax.crypto.Cipher;
 import javax.crypto.Mac;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.SecureRandom;
-import java.util.Base64;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 
 /**
  * 学生/监护人敏感字段密码学：AES-256-GCM 字段加密 + HMAC-SHA256 盲索引。
@@ -42,7 +45,7 @@ class EduCrypto {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(hmacKey, "HmacSHA256"));
             return hex(mac.doFinal(value.trim().getBytes(StandardCharsets.UTF_8)));
-        } catch (Exception ex) {
+        } catch (InvalidKeyException | NoSuchAlgorithmException ex) {
             throw new IllegalStateException("盲索引计算失败", ex);
         }
     }
@@ -62,7 +65,7 @@ class EduCrypto {
             System.arraycopy(iv, 0, combined, 0, iv.length);
             System.arraycopy(encrypted, 0, combined, iv.length, encrypted.length);
             return Base64.getEncoder().encodeToString(combined);
-        } catch (Exception ex) {
+        } catch (GeneralSecurityException ex) {
             throw new IllegalStateException("字段加密失败", ex);
         }
     }
@@ -80,7 +83,7 @@ class EduCrypto {
                     new GCMParameterSpec(GCM_TAG_BITS, iv));
             return new String(cipher.doFinal(combined, GCM_IV_LENGTH,
                     combined.length - GCM_IV_LENGTH), StandardCharsets.UTF_8);
-        } catch (Exception ex) {
+        } catch (GeneralSecurityException ex) {
             throw new IllegalStateException("字段解密失败", ex);
         }
     }
@@ -96,7 +99,7 @@ class EduCrypto {
     static byte[] sha256(String value) {
         try {
             return MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
-        } catch (Exception ex) {
+        } catch (NoSuchAlgorithmException ex) {
             throw new IllegalStateException("SHA-256 不可用", ex);
         }
     }

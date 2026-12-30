@@ -1,7 +1,19 @@
 package com.fenglin.cloud.bi;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
 import com.fenglin.cloud.bi.BiDtos.Asset;
 import com.fenglin.cloud.bi.BiDtos.Dashboard;
 import com.fenglin.cloud.bi.BiDtos.DashboardVersion;
@@ -19,16 +31,6 @@ import com.fenglin.cloud.bi.BiDtos.ReportRun;
 import com.fenglin.cloud.bi.BiDtos.Schedule;
 import com.fenglin.cloud.bi.BiDtos.SemanticModel;
 import com.fenglin.cloud.bi.BiDtos.Widget;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
-
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
 
 /**
  * 数据域数据访问：所有查询显式带 tenant_id，与 PostgreSQL RLS 形成双保险。
@@ -900,7 +902,7 @@ public class BiRepository {
         }
         try {
             return objectMapper.writeValueAsString(spec);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw new IllegalStateException("查询定义序列化失败", ex);
         }
     }
@@ -908,7 +910,7 @@ public class BiRepository {
     private String jsonList(List<String> values) {
         try {
             return objectMapper.writeValueAsString(values == null ? List.of() : values);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw new IllegalStateException("维度序列化失败", ex);
         }
     }
@@ -919,7 +921,7 @@ public class BiRepository {
         }
         try {
             return objectMapper.readTree(value);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw new IllegalStateException("JSON 解析失败", ex);
         }
     }
@@ -930,7 +932,7 @@ public class BiRepository {
         }
         try {
             return objectMapper.readValue(value, QuerySpec.class);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw new IllegalStateException("查询定义解析失败", ex);
         }
     }
@@ -942,7 +944,7 @@ public class BiRepository {
         try {
             return objectMapper.readValue(value,
                     objectMapper.getTypeFactory().constructCollectionType(List.class, String.class));
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             return List.of();
         }
     }

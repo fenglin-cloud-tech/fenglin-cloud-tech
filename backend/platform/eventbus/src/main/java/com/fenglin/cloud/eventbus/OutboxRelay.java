@@ -1,12 +1,5 @@
 package com.fenglin.cloud.eventbus;
 
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.transaction.event.TransactionPhase;
-import org.springframework.transaction.event.TransactionalEventListener;
-
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,6 +7,13 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
  * Outbox 中继：**单个领取线程 + N 个按租户分片的投递线程**，批量领取、批量标记已发送。
@@ -134,7 +134,7 @@ public class OutboxRelay {
             } catch (InterruptedException ex) {
                 Thread.currentThread().interrupt();
                 return;
-            } catch (Exception ex) {
+            } catch (RuntimeException ex) {
                 log.error("outbox claimer failed", ex);
             }
             if (!full) {
@@ -162,7 +162,7 @@ public class OutboxRelay {
                 Thread.currentThread().interrupt();
                 flushSent(sent);
                 return;
-            } catch (Exception ex) {
+            } catch (RuntimeException ex) {
                 log.error("outbox dispatch shard {} failed", shard, ex);
             }
         }
@@ -173,7 +173,7 @@ public class OutboxRelay {
         try {
             dispatcher.dispatch(message);
             sent.add(message.id());
-        } catch (Exception ex) {
+        } catch (RuntimeException ex) {
             log.warn("outbox delivery failed: id={}, topic={}, attempts={}",
                     message.id(), message.topic(), message.attempts() + 1, ex);
             store.markFailed(message.id(), message.attempts(), rootMessage(ex));
@@ -186,7 +186,7 @@ public class OutboxRelay {
         }
         try {
             store.markSentBatch(new ArrayList<>(sent));
-        } catch (Exception ex) {
+        } catch (RuntimeException ex) {
             // 标记失败不影响正确性：行仍是 SENDING，stale 回收后会重投（消费端幂等）
             log.error("outbox batch mark-sent failed: size={}", sent.size(), ex);
         } finally {
@@ -205,7 +205,7 @@ public class OutboxRelay {
                 deliver(message, sent);
             }
             flushSent(sent);
-        } catch (Exception ex) {
+        } catch (RuntimeException ex) {
             log.error("outbox relay poll failed", ex);
         }
     }
@@ -217,7 +217,7 @@ public class OutboxRelay {
         }
         try {
             store.findPending(event.id()).ifPresent(this::dispatch);
-        } catch (Exception ex) {
+        } catch (RuntimeException ex) {
             log.warn("outbox inline flush failed: id={}", event.id(), ex);
         }
     }
@@ -226,7 +226,7 @@ public class OutboxRelay {
         try {
             dispatcher.dispatch(message);
             store.markSent(message.id());
-        } catch (Exception ex) {
+        } catch (RuntimeException ex) {
             log.warn("outbox delivery failed: id={}, topic={}, attempts={}",
                     message.id(), message.topic(), message.attempts() + 1, ex);
             store.markFailed(message.id(), message.attempts(), rootMessage(ex));

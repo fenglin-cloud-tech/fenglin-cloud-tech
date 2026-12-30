@@ -1,24 +1,26 @@
 package com.fenglin.cloud.iam;
 
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.audit.AuditClient;
-import com.fenglin.cloud.common.audit.AuditEvent;
-import com.fenglin.cloud.common.crypto.KmsKeyRef;
-import com.fenglin.cloud.common.crypto.KmsProvider;
-import com.fenglin.cloud.common.crypto.KeyRotationService;
-import com.fenglin.cloud.common.tenant.TenantContext;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.audit.AuditClient;
+import com.fenglin.cloud.common.audit.AuditEvent;
+import com.fenglin.cloud.common.crypto.KeyRotationService;
+import com.fenglin.cloud.common.crypto.KmsKeyRef;
+import com.fenglin.cloud.common.crypto.KmsProvider;
+import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
  * 平台三员控制台服务：三个入口分别只接受对应角色，职责分离在服务端强制。
@@ -119,7 +121,7 @@ public class PlatformAdminService {
                 .orElseThrow(() -> ApiException.unprocessable("目标账号不是平台管理员"));
         List<String> roles = request == null || request.roles() == null ? List.of()
                 : request.roles().stream().map(PlatformAdminService::normalizeRole)
-                .filter(java.util.Objects::nonNull).distinct().toList();
+                .filter(Objects::nonNull).distinct().toList();
         if (roles.isEmpty()) {
             throw ApiException.badRequest("至少保留一个平台角色；如需停用请使用停用接口");
         }

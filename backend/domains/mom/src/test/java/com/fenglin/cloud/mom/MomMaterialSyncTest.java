@@ -7,6 +7,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -60,7 +61,7 @@ class MomMaterialSyncTest {
                 """, String.class, TENANT));
     }
 
-    private org.springframework.test.web.servlet.ResultActions send(String body) throws Exception {
+    private ResultActions send(String body) throws Exception {
         return mockMvc.perform(post("/internal/events")
                 .header("X-FL-User", "fl-biz-scm").header("X-FL-Tenant", TENANT)
                 .header("X-FL-Event-Topic", "fl.scm.material.changed.v1")

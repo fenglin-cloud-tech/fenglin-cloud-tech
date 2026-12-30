@@ -1,5 +1,18 @@
 package com.fenglin.cloud.pm;
 
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -19,18 +32,6 @@ import com.fenglin.cloud.pm.PmRepository.InvoiceRow;
 import com.fenglin.cloud.pm.PmRepository.MilestoneRow;
 import com.fenglin.cloud.pm.PmRepository.ProjectRow;
 import com.fenglin.cloud.pm.PmRepository.RevenueRow;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 成本与收入：费用/采购成本录入、按里程碑或完工百分比确认收入、开票计划与项目损益。
@@ -60,7 +61,7 @@ public class PmFinanceService {
     public List<CostEntry> costs(String projectId, String costType) {
         String tenantId = PmSupport.requireTenant();
         projectService.requireProject(tenantId, projectId);
-        List<Object> args = new java.util.ArrayList<>();
+        List<Object> args = new ArrayList<>();
         args.add(tenantId);
         args.add(projectId);
         String suffix = "";

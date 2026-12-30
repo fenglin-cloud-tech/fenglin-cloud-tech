@@ -1,12 +1,12 @@
 package com.fenglin.cloud.integration.webhook;
 
-import org.springframework.stereotype.Component;
-
 import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+
+import org.springframework.stereotype.Component;
 
 /**
  * 订阅熔断（设计 02 §7.2）：连续 20 次失败，或 5 分钟成功率 < 50%，暂停订阅 10 分钟。
@@ -24,6 +24,8 @@ public class WebhookCircuitBreaker {
     }
 
     /**
+     * 记录一次投递失败并判定是否需要熔断订阅。
+     *
      * @return true 表示应立即暂停订阅
      */
     public boolean recordFailure(String subscriptionId, int consecutiveThreshold,

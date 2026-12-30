@@ -8,8 +8,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
-import static com.fenglin.cloud.pay.PayTestSupport.assertAmount;
 import static com.fenglin.cloud.pay.PayTestSupport.approve;
+import static com.fenglin.cloud.pay.PayTestSupport.assertAmount;
 import static com.fenglin.cloud.pay.PayTestSupport.calculate;
 import static com.fenglin.cloud.pay.PayTestSupport.createBatch;
 import static com.fenglin.cloud.pay.PayTestSupport.expectError;

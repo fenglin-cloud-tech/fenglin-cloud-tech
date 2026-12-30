@@ -1,11 +1,8 @@
 package com.fenglin.cloud.hcm;
 
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.tenant.TenantContext;
-import org.springframework.http.HttpStatus;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -13,6 +10,11 @@ import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Optional;
+
+import org.springframework.http.HttpStatus;
+
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
  * 考勤与排班通用解析与数据范围校验：员工本人、经理本团队、HR 管理员三级范围。
@@ -147,7 +149,7 @@ final class AttSupport {
         return value == null ? null : value.withNano(0).toString();
     }
 
-    static String iso(java.time.Instant value) {
+    static String iso(Instant value) {
         return value == null ? null : value.toString();
     }
 

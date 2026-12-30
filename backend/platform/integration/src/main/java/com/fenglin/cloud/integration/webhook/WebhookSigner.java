@@ -1,10 +1,12 @@
 package com.fenglin.cloud.integration.webhook;
 
+import java.nio.charset.StandardCharsets;
+import java.security.InvalidKeyException;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.util.HexFormat;
 
 /**
  * Webhook 签名（设计 02 §7.1）：
@@ -23,7 +25,7 @@ public final class WebhookSigner {
             byte[] digest = mac.doFinal((timestampSeconds + "." + body)
                     .getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
-        } catch (Exception ex) {
+        } catch (InvalidKeyException | NoSuchAlgorithmException ex) {
             throw new IllegalStateException("Webhook 签名失败", ex);
         }
     }

@@ -1,13 +1,6 @@
 package com.fenglin.cloud.tenant.customization;
 
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.api.SuiteFactoryErrors;
-import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.tenant.customization.CustomizationDtos.CustomizationDraft;
-import com.fenglin.cloud.tenant.customization.CustomizationDtos.CustomizationList;
-import com.fenglin.cloud.tenant.customization.CustomizationDtos.CustomizationView;
-import com.fenglin.cloud.tenant.customization.CustomizationDtos.RollbackRequest;
-import com.fenglin.cloud.tenant.suite.SuiteJson;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,9 +13,19 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.api.SuiteFactoryErrors;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.tenant.customization.CustomizationDtos.CustomizationDraft;
+import com.fenglin.cloud.tenant.customization.CustomizationDtos.CustomizationList;
+import com.fenglin.cloud.tenant.customization.CustomizationDtos.CustomizationView;
+import com.fenglin.cloud.tenant.customization.CustomizationDtos.RollbackRequest;
+import com.fenglin.cloud.tenant.suite.SuiteJson;
+
 /**
  * 租户级套件自定义 API（contracts/suite-factory.openapi.yaml · Customization）。
  */
+@Tag(name = "租户 · Customization")
 @RestController
 @RequestMapping("/api/admin/tenants/{tenantId}/suite-customizations")
 public class CustomizationController {

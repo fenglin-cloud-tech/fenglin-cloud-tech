@@ -7,6 +7,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 
 import static com.fenglin.cloud.hcm.AttTestSupport.as;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -17,7 +18,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 考勤事件幂等：重复打卡、重复审批与重复月结不得重复写入 Outbox 事件。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:att_event_idempotency;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:att_event_idempotency;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url="
 })
 @AutoConfigureMockMvc
@@ -43,7 +45,7 @@ class AttEventIdempotencyTest {
                         "EMPLOYEE", "att:read", "att:clock")
                         .contentType(MediaType.APPLICATION_JSON).content(clockBody))
                 .andExpect(status().isOk())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                .andExpect(MockMvcResultMatchers
                         .jsonPath("$.data.duplicate").value(true));
         assertEquals(1, eventCount(AttTopics.CLOCKED, "it-idem-clock"));
 

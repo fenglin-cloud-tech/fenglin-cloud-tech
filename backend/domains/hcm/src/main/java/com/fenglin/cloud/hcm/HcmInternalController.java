@@ -1,21 +1,26 @@
 package com.fenglin.cloud.hcm;
 
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.hcm.HcmDtos.EmployeeOrgProjection;
+import java.time.YearMonth;
+import java.util.List;
+import java.util.Map;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.YearMonth;
-import java.util.List;
-import java.util.Map;
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.hcm.HcmDtos.EmployeeOrgProjection;
 
 /**
  * 服务间内部接口：向费用等业务域提供员工组织投影（部门、成本中心、直属上级、在职状态）。
  * 不经过用户端网关，调用方通过受信头携带租户；单次同步返回当前租户在职与离职全量，
  * 由消费端按 employeeId 覆盖更新，便于离职阻断与调岗后重新路由。
  */
+@Tag(name = "人力资本 · HcmInternal")
 @RestController
 @RequestMapping("/internal/hcm")
 public class HcmInternalController {
@@ -31,12 +36,12 @@ public class HcmInternalController {
     @GetMapping("/employees")
     public ApiResponse<List<EmployeeOrgProjection>> employees(
             @RequestParam(required = false) String tenantId) {
-        String contextTenant = com.fenglin.cloud.common.tenant.TenantContext.tenantId();
+        String contextTenant = TenantContext.tenantId();
         if (tenantId == null || tenantId.isBlank()) {
             tenantId = contextTenant;
         } else if (contextTenant != null && !contextTenant.isBlank()
                 && !contextTenant.equals(tenantId)) {
-            throw com.fenglin.cloud.common.api.ApiException.forbidden(
+            throw ApiException.forbidden(
                     "内部员工投影接口不允许跨租户读取");
         }
         List<EmployeeOrgProjection> items = repository.findEmployeeOrgProjections(tenantId).stream()
@@ -57,12 +62,12 @@ public class HcmInternalController {
     public ApiResponse<Map<String, Object>> payrollSummaries(
             @RequestParam(required = false) String month,
             @RequestParam(required = false) String tenantId) {
-        String contextTenant = com.fenglin.cloud.common.tenant.TenantContext.tenantId();
+        String contextTenant = TenantContext.tenantId();
         if (tenantId == null || tenantId.isBlank()) {
             tenantId = contextTenant;
         } else if (contextTenant != null && !contextTenant.isBlank()
                 && !contextTenant.equals(tenantId)) {
-            throw com.fenglin.cloud.common.api.ApiException.forbidden(
+            throw ApiException.forbidden(
                     "内部考勤汇总接口不允许跨租户读取");
         }
         YearMonth period = month == null || month.isBlank() ? YearMonth.now()

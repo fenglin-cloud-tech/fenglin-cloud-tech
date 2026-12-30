@@ -1,5 +1,18 @@
 package com.fenglin.cloud.cln;
 
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.cln.ClnDtos.PatientCreateRequest;
 import com.fenglin.cloud.cln.ClnDtos.PatientIdentifierRequest;
 import com.fenglin.cloud.cln.ClnDtos.PatientIdentifierView;
@@ -14,22 +27,12 @@ import com.fenglin.cloud.cln.ClnDtos.PatientView;
 import com.fenglin.cloud.cln.ClnDtos.TimelineEntry;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * 患者主索引（EMPI）接口，契约见 contracts/healthcare.openapi.yaml（/api/cln/patients）。
  * 身份信息只返回脱敏值；合并/拆分为高危操作，需专用权限并全量审计。
  */
+@Tag(name = "连锁医疗 · ClnPatient")
 @RestController
 @RequestMapping("/api/cln/patients")
 public class ClnPatientController {

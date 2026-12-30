@@ -1,9 +1,17 @@
 package com.fenglin.cloud.pay;
 
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.net.http.HttpClient;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.pay.PayRepository.AttendanceRow;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -12,11 +20,9 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
-import java.math.BigDecimal;
-import java.net.http.HttpClient;
-import java.time.Duration;
-import java.util.ArrayList;
-import java.util.List;
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
+import com.fenglin.cloud.pay.PayRepository.AttendanceRow;
 
 /**
  * 考勤月结结果拉取：调用 HCM 内部接口获取当月每名员工的缺勤/请假/加班口径。
@@ -39,7 +45,7 @@ class PayAttendanceClient {
     PayAttendanceClient(@Value("${fl.pay.hcm.base-url:}") String baseUrl,
                         @Value("${fl.pay.hcm.timeout-millis:3000}") long timeoutMillis,
                         ObjectMapper objectMapper,
-                        com.fenglin.cloud.common.serviceauth.ServiceTokenService
+                        ServiceTokenService
                                 serviceTokenService) {
         this.baseUrl = baseUrl;
         this.objectMapper = objectMapper;
@@ -61,8 +67,8 @@ class PayAttendanceClient {
             body = restClient.get()
                     .uri(baseUrl + "/internal/hcm/attendance/payroll-summaries?month={month}", month)
                     .header("X-FL-User", "pay-attendance-sync")
-                    .header("X-FL-User-Name", "b64:" + java.util.Base64.getEncoder().encodeToString(
-                            "考勤同步".getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+                    .header("X-FL-User-Name", "b64:" + Base64.getEncoder().encodeToString(
+                            "考勤同步".getBytes(StandardCharsets.UTF_8)))
                     .header("X-FL-Tenant", tenantId)
                     .header("X-FL-Roles", "HR_ADMIN")
                     .accept(MediaType.APPLICATION_JSON)
@@ -85,7 +91,7 @@ class PayAttendanceClient {
                         node.path("monthClosed").asBoolean(closed)));
             }
             return new AttendanceMonth(closed, rows);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw ApiException.unprocessable("考勤月结返回解析失败：" + ex.getMessage());
         }
     }
@@ -103,8 +109,8 @@ class PayAttendanceClient {
             body = restClient.get()
                     .uri(baseUrl + "/internal/hcm/employees")
                     .header("X-FL-User", "pay-self-scope")
-                    .header("X-FL-User-Name", "b64:" + java.util.Base64.getEncoder().encodeToString(
-                            "员工自助".getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+                    .header("X-FL-User-Name", "b64:" + Base64.getEncoder().encodeToString(
+                            "员工自助".getBytes(StandardCharsets.UTF_8)))
                     .header("X-FL-Tenant", tenantId)
                     .header("X-FL-Roles", "EMPLOYEE")
                     .accept(MediaType.APPLICATION_JSON)
@@ -117,7 +123,7 @@ class PayAttendanceClient {
                 }
             }
             return null;
-        } catch (RuntimeException | java.io.IOException ex) {
+        } catch (RuntimeException | IOException ex) {
             log.warn("员工自助身份解析失败 tenant={} userId={}", tenantId, userId, ex);
             return null;
         }

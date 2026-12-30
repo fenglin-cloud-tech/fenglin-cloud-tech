@@ -1,9 +1,9 @@
 package com.fenglin.cloud.integration.adapter;
 
-import org.springframework.stereotype.Component;
-
 import java.util.List;
 import java.util.Optional;
+
+import org.springframework.stereotype.Component;
 
 /**
  * 协议 → 适配器注册表。新增协议只需新增 ConnectorAdapter 实现，

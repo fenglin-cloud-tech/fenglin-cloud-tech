@@ -1,9 +1,10 @@
 package com.fenglin.cloud.suite.api;
 
-import com.fenglin.cloud.common.api.SuiteFactoryErrors;
+import java.util.regex.Pattern;
+
 import org.springframework.stereotype.Component;
 
-import java.util.regex.Pattern;
+import com.fenglin.cloud.common.api.SuiteFactoryErrors;
 
 /**
  * 路径参数格式守卫：suiteCode / version 的契约 pattern（OpenAPI components.parameters）。

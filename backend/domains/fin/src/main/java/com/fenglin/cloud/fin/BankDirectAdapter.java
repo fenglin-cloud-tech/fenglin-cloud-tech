@@ -1,6 +1,5 @@
 package com.fenglin.cloud.fin;
 
-import java.math.BigDecimal;
 
 /**
  * 银企直联适配器：把收付款指令转换为银行报文并返回执行结果。

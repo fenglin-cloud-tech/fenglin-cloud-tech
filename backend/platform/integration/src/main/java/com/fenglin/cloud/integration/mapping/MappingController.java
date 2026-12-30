@@ -1,13 +1,7 @@
 package com.fenglin.cloud.integration.mapping;
 
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.integration.mapping.MappingDtos.MappingPreview;
-import com.fenglin.cloud.integration.mapping.MappingDtos.PreviewRequest;
-import com.fenglin.cloud.integration.mapping.MappingModels.MappingDocument;
-import com.fenglin.cloud.integration.mapping.MappingModels.ValidationResult;
-import com.fenglin.cloud.integration.support.IdempotencyService;
-import com.fenglin.cloud.integration.support.Json;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -18,11 +12,19 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Optional;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.integration.mapping.MappingDtos.MappingPreview;
+import com.fenglin.cloud.integration.mapping.MappingDtos.PreviewRequest;
+import com.fenglin.cloud.integration.mapping.MappingModels.MappingDocument;
+import com.fenglin.cloud.integration.mapping.MappingModels.ValidationResult;
+import com.fenglin.cloud.integration.support.IdempotencyService;
+import com.fenglin.cloud.integration.support.Json;
 
 /**
  * 字段映射 API（契约 Mapping 4 个 operation）。
  */
+@Tag(name = "集成中台 · Mapping")
 @RestController
 @RequestMapping("/api/admin/connectors/instances/{instanceId}/mappings/{objectCode}")
 @RequirePermission({"admin.connector.write"})

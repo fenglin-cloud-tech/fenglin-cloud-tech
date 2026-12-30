@@ -7,6 +7,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 import static com.fenglin.cloud.workbench.WorkbenchTestSupport.as;
 import static com.fenglin.cloud.workbench.WorkbenchTestSupport.internalEvent;
@@ -21,7 +22,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 审批结果事件重复投递只解析一次；事件租户与请求租户不一致直接拒绝。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:wb_event_idempotency;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:wb_event_idempotency;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url=",
         "fl.workbench.tenant-base-url="
 })
@@ -133,7 +135,7 @@ class WorkbenchEventIdempotencyTest {
                 .andExpect(jsonPath("$.code").value("FL100400"));
     }
 
-    private org.springframework.test.web.servlet.ResultActions postEvent(String body, String topic,
+    private ResultActions postEvent(String body, String topic,
                                                                         String tenantId)
             throws Exception {
         return mockMvc.perform(internalEvent(post("/internal/events"), tenantId, topic)

@@ -1,17 +1,19 @@
 package com.fenglin.cloud.common.security;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.common.tenant.TenantContext;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.web.method.HandlerMethod;
-import org.springframework.web.servlet.HandlerInterceptor;
-
+import java.io.IOException;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.HandlerInterceptor;
+
+import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
  * 单元权益拦截：读取网关注入的 {@code X-FL-Units}，按 {@link RequireUnit} 判断是否放行。
@@ -64,7 +66,7 @@ public class UnitEntitlementInterceptor implements HandlerInterceptor {
 
     private static void writeForbidden(HttpServletResponse response, List<String> requiredUnits,
                                        List<String> entitledUnits, String message)
-            throws java.io.IOException {
+            throws IOException {
         response.setStatus(HttpServletResponse.SC_FORBIDDEN);
         response.setContentType("application/json;charset=UTF-8");
         MAPPER.writeValue(response.getWriter(), Map.of(

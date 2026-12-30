@@ -1,5 +1,9 @@
 package com.fenglin.cloud.mom;
 
+import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.Map;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -8,10 +12,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-
-import java.math.BigDecimal;
-import java.util.HashMap;
-import java.util.Map;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -109,7 +110,7 @@ class MomMrpExpansionTest {
     @Test
     void seededMrpRunExposesNetRequirements() throws Exception {
         mockMvc.perform(MomTestSupport.as(
-                                org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                                MockMvcRequestBuilders
                                         .get("/api/mom/mrp/runs/mrp_demo_001"),
                         TENANT, USER, "PRODUCTION_PLANNER", PERMS))
                 .andExpect(status().isOk())

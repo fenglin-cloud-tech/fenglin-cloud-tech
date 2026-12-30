@@ -1,6 +1,17 @@
 package com.fenglin.cloud.integration.runtime;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.integration.IntegrationProperties;
 import com.fenglin.cloud.integration.adapter.AdapterException;
 import com.fenglin.cloud.integration.adapter.AdapterModels.ProbeRequest;
 import com.fenglin.cloud.integration.adapter.AdapterRegistry;
@@ -8,15 +19,6 @@ import com.fenglin.cloud.integration.catalog.CatalogModels.ConnectorDefinition;
 import com.fenglin.cloud.integration.catalog.ConnectorCatalogRepository;
 import com.fenglin.cloud.integration.instance.InstanceRepository;
 import com.fenglin.cloud.integration.instance.InstanceService;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Service;
-
-import java.time.Clock;
-import java.time.Instant;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 连接器实例健康检查（设计 02 §9.3）：HEALTHY / DEGRADED / UNREACHABLE。
@@ -33,13 +35,13 @@ public class HealthService {
     private final AdapterRegistry adapterRegistry;
     private final DomainEventPublisher eventPublisher;
     private final Clock clock;
-    private final com.fenglin.cloud.integration.IntegrationProperties properties;
+    private final IntegrationProperties properties;
 
     public HealthService(InstanceRepository instanceRepository, InstanceService instanceService,
                          ConnectorCatalogRepository catalogRepository,
                          AdapterRegistry adapterRegistry, DomainEventPublisher eventPublisher,
                          Clock clock,
-                         com.fenglin.cloud.integration.IntegrationProperties properties) {
+                         IntegrationProperties properties) {
         this.instanceRepository = instanceRepository;
         this.instanceService = instanceService;
         this.catalogRepository = catalogRepository;

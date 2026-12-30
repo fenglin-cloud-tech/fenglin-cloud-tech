@@ -1,12 +1,14 @@
 package com.fenglin.cloud.integration.mapping;
 
-import com.fenglin.cloud.integration.support.Json;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
-
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+import com.fenglin.cloud.integration.support.Json;
 
 /**
  * lookup 映射函数的主数据查表（租户内隔离，缓存 5 分钟，设计 02 §5.2）。
@@ -51,7 +53,7 @@ public class LookupRepository {
     private Map<String, Object> parse(String value) {
         try {
             return json.mapper().readValue(value, LinkedHashMap.class);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             return Map.of();
         }
     }

@@ -1,18 +1,20 @@
 package com.fenglin.cloud.mom;
 
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.tenant.TenantContext;
-import org.springframework.http.HttpStatus;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+
+import org.springframework.http.HttpStatus;
+
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
  * 制造域通用工具：租户上下文、ID 与单号生成、数量/工时精度、日期解析、状态与枚举标签。
@@ -163,18 +165,18 @@ final class MomSupport {
             return fallback;
         }
         try {
-            return java.time.YearMonth.parse(trimmed).toString();
-        } catch (java.time.format.DateTimeParseException ex) {
+            return YearMonth.parse(trimmed).toString();
+        } catch (DateTimeParseException ex) {
             throw ApiException.badRequest(field + " 必须为 yyyy-MM 格式：" + value);
         }
     }
 
     static String currentPeriod() {
-        return java.time.YearMonth.now().toString();
+        return YearMonth.now().toString();
     }
 
     static String previousPeriod(String period) {
-        return java.time.YearMonth.parse(period).minusMonths(1).toString();
+        return YearMonth.parse(period).minusMonths(1).toString();
     }
 
     static String costElementLabel(String element) {
@@ -278,7 +280,8 @@ final class MomSupport {
         }
     }
 
-    static String enumValue(String value, Set<String> allowed, String field, String fallback) {        String trimmed = trimToNull(value);
+    static String enumValue(String value, Set<String> allowed, String field, String fallback) {
+        String trimmed = trimToNull(value);
         if (trimmed == null) {
             if (fallback == null) {
                 throw ApiException.badRequest(field + "不能为空");

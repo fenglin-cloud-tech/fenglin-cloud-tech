@@ -1,5 +1,18 @@
 package com.fenglin.cloud.edu;
 
+import java.util.Map;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.edu.AdmissionDtos.AdmissionExamRequest;
@@ -12,21 +25,11 @@ import com.fenglin.cloud.edu.AdmissionDtos.OfferBatchRequest;
 import com.fenglin.cloud.edu.AdmissionDtos.OfferConfirmRequest;
 import com.fenglin.cloud.edu.AdmissionDtos.PlanRequest;
 import com.fenglin.cloud.edu.AdmissionDtos.ReviewRequest;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.Map;
 
 /**
  * 招生与录取接口（EDU-V03）：路径与契约 /api/edu/admissions/** 一致。
  */
+@Tag(name = "教育 · Admission")
 @RestController
 @RequestMapping("/api/edu/admissions")
 public class AdmissionController {

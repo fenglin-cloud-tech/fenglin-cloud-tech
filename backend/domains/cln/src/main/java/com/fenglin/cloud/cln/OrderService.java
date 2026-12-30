@@ -1,5 +1,27 @@
 package com.fenglin.cloud.cln;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.fenglin.cloud.cln.ChargeService.ItemRow;
 import com.fenglin.cloud.cln.ClnDtos.DispenseItem;
 import com.fenglin.cloud.cln.ClnDtos.DispenseRequest;
 import com.fenglin.cloud.cln.ClnDtos.DispenseResult;
@@ -26,21 +48,8 @@ import com.fenglin.cloud.cln.ClnDtos.PrescriptionView;
 import com.fenglin.cloud.cln.ClnDtos.RejectedLine;
 import com.fenglin.cloud.cln.ClnRows.OrderRow;
 import com.fenglin.cloud.cln.ClnRows.VisitRow;
-import com.fenglin.cloud.cln.ChargeService.ItemRow;
+import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.sql.Timestamp;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 医嘱、处方与 LIS/PACS 申请结果索引（CLN-V03）。
@@ -51,8 +60,8 @@ import java.util.Map;
 @Service
 public class OrderService {
 
-    private static final com.fasterxml.jackson.databind.ObjectMapper JSON =
-            new com.fasterxml.jackson.databind.ObjectMapper();
+    private static final ObjectMapper JSON =
+            new ObjectMapper();
 
     private final JdbcTemplate jdbc;
     private final VisitService visitService;
@@ -177,11 +186,11 @@ public class OrderService {
         }
         if (ClnSupport.trimToNull(from) != null) {
             where.append(" AND o.created_at >= ?");
-            args.add(Timestamp.from(ClnSupport.instant(from, "from", java.time.Instant.now())));
+            args.add(Timestamp.from(ClnSupport.instant(from, "from", Instant.now())));
         }
         if (ClnSupport.trimToNull(to) != null) {
             where.append(" AND o.created_at <= ?");
-            args.add(Timestamp.from(ClnSupport.instant(to, "to", java.time.Instant.now())));
+            args.add(Timestamp.from(ClnSupport.instant(to, "to", Instant.now())));
         }
         // 院区数据范围：医嘱本身不带院区，按所属就诊的院区过滤（与开医嘱时的 assertCampus 口径一致）。
         where.append(ClnSupport.campusScope("v.campus_id", args, "FL210431"));
@@ -245,7 +254,7 @@ public class OrderService {
                 "orderId", orderId, "orderNo", order.orderNo(), "visitId", order.visitId(),
                 "patientId", order.patientId(), "orderType", order.orderType(),
                 "chargeItemId", order.chargeItemId(), "amount", order.amount().toPlainString(),
-                "revision", order.revision() + 1, "effectiveAt", java.time.Instant.now().toString()));
+                "revision", order.revision() + 1, "effectiveAt", Instant.now().toString()));
         return toView(requireOrder(tenantId, orderId));
     }
 
@@ -263,7 +272,7 @@ public class OrderService {
         }
         Timestamp executedAt = request != null && request.executedAt() != null
                 ? Timestamp.from(ClnSupport.instant(request.executedAt(), "执行时间",
-                java.time.Instant.now())) : ClnSupport.now();
+                Instant.now())) : ClnSupport.now();
         jdbc.update("""
                 UPDATE cln_order SET status = 'EXECUTED', executed_at = ?, executed_by = ?,
                     revision = revision + 1, updated_at = ?
@@ -448,7 +457,7 @@ public class OrderService {
         int abnormalCount = (int) normalizedItems.stream()
                 .filter(item -> !"N".equals(item.abnormalFlag())).count();
         Timestamp reportedAt = Timestamp.from(ClnSupport.instant(request.reportedAt(),
-                "报告时间", java.time.Instant.now()));
+                "报告时间", Instant.now()));
         List<String> existing = jdbc.queryForList("""
                 SELECT id FROM cln_lis_result
                 WHERE tenant_id = ? AND specimen_no = ? AND result_no = ?
@@ -518,7 +527,7 @@ public class OrderService {
             throw ClnErrors.connectorBadRequest("specimenNo 与 status 不能为空");
         }
         String status = ClnSupport.enumValue(request.status(),
-                java.util.Set.of("COLLECTED", "RECEIVED", "REJECTED"), "标本状态", null);
+                Set.of("COLLECTED", "RECEIVED", "REJECTED"), "标本状态", null);
         int updated = 0;
         if (request.orderId() != null) {
             updated = jdbc.update("""
@@ -543,7 +552,8 @@ public class OrderService {
             throw ClnErrors.connectorBadRequest("studyInstanceUid 与 visitId 不能为空");
         }
         timestamp();
-        visitService.requireVisit(tenantId, request.visitId());        List<String> existing = jdbc.queryForList("""
+        visitService.requireVisit(tenantId, request.visitId());
+        List<String> existing = jdbc.queryForList("""
                 SELECT id FROM cln_pacs_study WHERE tenant_id = ? AND study_instance_uid = ?
                 """, String.class, tenantId, request.studyInstanceUid());
         if (!existing.isEmpty()) {
@@ -557,7 +567,7 @@ public class OrderService {
                 """, studyId, tenantId, request.studyInstanceUid(), request.visitId(),
                 ClnSupport.trimToNull(request.orderId()), ClnSupport.trimToNull(request.modality()),
                 Timestamp.from(ClnSupport.instant(request.studyAt(), "检查时间",
-                        java.time.Instant.now())), ClnSupport.now());
+                        Instant.now())), ClnSupport.now());
         publish(ClnTopics.PACS_STUDY_INDEXED, Map.of(
                 "studyId", studyId, "studyInstanceUid", request.studyInstanceUid(),
                 "visitId", request.visitId(),
@@ -610,7 +620,7 @@ public class OrderService {
                 """, reportId, tenantId, studyId, visitId, request.reportVersion(),
                 ClnSupport.trimToNull(request.conclusion()), ClnSupport.trimToNull(request.reportUrl()),
                 ClnSupport.ts(ClnSupport.instant(request.releasedAt(), "发布时间",
-                        java.time.Instant.now())), ClnSupport.now());
+                        Instant.now())), ClnSupport.now());
         publish(ClnTopics.PACS_REPORT_RELEASED, Map.of(
                 "reportId", reportId, "studyId", studyId, "visitId", visitId,
                 "reportVersion", request.reportVersion(), "revision", request.reportVersion()));
@@ -747,8 +757,8 @@ public class OrderService {
     private void assertResultCampus(String visitId, String forbiddenCode) {
         if (visitId == null || visitId.isBlank()) {
             if (!ClnSupport.allCampus()) {
-                throw new com.fenglin.cloud.common.api.ApiException(forbiddenCode,
-                        "无权访问该院区数据", org.springframework.http.HttpStatus.FORBIDDEN);
+                throw new ApiException(forbiddenCode,
+                        "无权访问该院区数据", HttpStatus.FORBIDDEN);
             }
             return;
         }
@@ -756,8 +766,8 @@ public class OrderService {
         ClnSupport.assertCampus(visit.campusId(), forbiddenCode);
     }
 
-    private LisResultView mapLisResult(java.sql.ResultSet rs, int index)
-            throws java.sql.SQLException {
+    private LisResultView mapLisResult(ResultSet rs, int index)
+            throws SQLException {
         return new LisResultView(rs.getString("id"), rs.getString("specimen_no"),
                 rs.getString("result_no"), rs.getString("order_id"), rs.getString("visit_id"),
                 rs.getString("patient_id"), ClnSupport.iso(rs.getTimestamp("reported_at")),
@@ -770,15 +780,15 @@ public class OrderService {
             return List.of();
         }
         try {
-            return JSON.readValue(json, new com.fasterxml.jackson.core.type.TypeReference<>() {
+            return JSON.readValue(json, new TypeReference<>() {
             });
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             return List.of();
         }
     }
 
-    private PacsReportView mapPacsReport(java.sql.ResultSet rs, int index)
-            throws java.sql.SQLException {
+    private PacsReportView mapPacsReport(ResultSet rs, int index)
+            throws SQLException {
         return new PacsReportView(rs.getString("id"), rs.getString("study_id"),
                 rs.getString("study_instance_uid"), rs.getString("visit_id"),
                 rs.getString("patient_id"), rs.getString("order_id"), rs.getString("modality"),
@@ -789,7 +799,7 @@ public class OrderService {
 
     /** HIS 患者同步（BOUNDARY 模式）：以 HIS 患者号作为非主标识，本地建档或复用。 */
     @Transactional
-    public com.fenglin.cloud.cln.ClnDtos.PatientView syncHisPatient(HisPatientRequest request) {
+    public ClnDtos.PatientView syncHisPatient(HisPatientRequest request) {
         String tenantId = ClnSupport.requireTenant();
         if (request == null || ClnSupport.trimToNull(request.hisPatientNo()) == null) {
             throw ClnErrors.connectorBadRequest("hisPatientNo 不能为空");
@@ -902,7 +912,7 @@ public class OrderService {
     private String toJson(Object value) {
         try {
             return JSON.writeValueAsString(value);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw new IllegalStateException("JSON 序列化失败", ex);
         }
     }

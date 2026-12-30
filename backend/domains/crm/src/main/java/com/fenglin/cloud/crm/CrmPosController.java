@@ -1,5 +1,16 @@
 package com.fenglin.cloud.crm;
 
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.crm.CrmRetailDtos.Dayclose;
@@ -16,20 +27,12 @@ import com.fenglin.cloud.crm.CrmRetailDtos.ShiftCloseRequest;
 import com.fenglin.cloud.crm.CrmRetailDtos.ShiftRequest;
 import com.fenglin.cloud.crm.CrmRetailDtos.Store;
 import com.fenglin.cloud.crm.CrmRetailDtos.StoreRequest;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * 零售 POS 对外接口：门店与收银台、班次交班、POS 收银、支付、退款与日结。
  * 权限点：crm:retail:read/write、crm:pos:read/write/checkout/refund/shift/dayclose。
  */
+@Tag(name = "客户关系 · CrmPos")
 @RestController
 @RequestMapping("/api/crm")
 public class CrmPosController {

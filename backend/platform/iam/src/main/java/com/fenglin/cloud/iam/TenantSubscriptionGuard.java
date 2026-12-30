@@ -1,10 +1,11 @@
 package com.fenglin.cloud.iam;
 
-import com.fenglin.cloud.common.api.ApiException;
+import java.util.Set;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
-import java.util.Set;
+import com.fenglin.cloud.common.api.ApiException;
 
 /**
  * 登录/切租户订阅状态拦截（拦截点 1）：
@@ -25,6 +26,8 @@ public class TenantSubscriptionGuard {
     }
 
     /**
+     * 校验租户订阅状态对当前操作者的准入结果。
+     *
      * @return true 表示允许但仅只读（SUSPENDED 且管理员）
      */
     public boolean checkEntry(String tenantId, Set<String> roles) {

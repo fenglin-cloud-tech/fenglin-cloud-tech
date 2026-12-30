@@ -1,15 +1,5 @@
 package com.fenglin.cloud.integration.adapter;
 
-import com.fenglin.cloud.integration.adapter.AdapterException.FailureType;
-import com.fenglin.cloud.integration.adapter.AdapterModels.FetchPage;
-import com.fenglin.cloud.integration.adapter.AdapterModels.FetchRequest;
-import com.fenglin.cloud.integration.adapter.AdapterModels.ProbeRequest;
-import com.fenglin.cloud.integration.adapter.AdapterModels.ProbeResult;
-import com.fenglin.cloud.integration.adapter.AdapterModels.RemoteRecord;
-import com.fenglin.cloud.integration.adapter.AdapterModels.SendRequest;
-import com.fenglin.cloud.integration.instance.AuthType;
-import org.springframework.stereotype.Component;
-
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -18,11 +8,25 @@ import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
+
+import org.springframework.stereotype.Component;
+
+import com.fenglin.cloud.integration.adapter.AdapterException.FailureType;
+import com.fenglin.cloud.integration.adapter.AdapterModels.FetchPage;
+import com.fenglin.cloud.integration.adapter.AdapterModels.FetchRequest;
+import com.fenglin.cloud.integration.adapter.AdapterModels.ProbeRequest;
+import com.fenglin.cloud.integration.adapter.AdapterModels.ProbeResult;
+import com.fenglin.cloud.integration.adapter.AdapterModels.RemoteRecord;
+import com.fenglin.cloud.integration.adapter.AdapterModels.SendRequest;
+import com.fenglin.cloud.integration.instance.AuthType;
 
 /**
  * JDBC 适配器（只读出站，设计 02 §3.3 erp-jdbc）：按声明对象读取只读视图/时间戳表，
@@ -31,8 +35,8 @@ import java.util.Map;
 @Component
 public class JdbcConnectorAdapter implements ConnectorAdapter {
 
-    private static final java.util.regex.Pattern TABLE =
-            java.util.regex.Pattern.compile("^[a-zA-Z_][a-zA-Z0-9_]{0,63}$");
+    private static final Pattern TABLE =
+            Pattern.compile("^[a-zA-Z_][a-zA-Z0-9_]{0,63}$");
 
     @Override
     public boolean supports(String protocol) {
@@ -140,8 +144,8 @@ public class JdbcConnectorAdapter implements ConnectorAdapter {
             return Instant.parse(value);
         } catch (RuntimeException ignored) {
             try {
-                return java.time.LocalDateTime.parse(value.replace(' ', 'T'))
-                        .atZone(java.time.ZoneId.of("Asia/Shanghai")).toInstant();
+                return LocalDateTime.parse(value.replace(' ', 'T'))
+                        .atZone(ZoneId.of("Asia/Shanghai")).toInstant();
             } catch (RuntimeException ex) {
                 return Instant.EPOCH;
             }

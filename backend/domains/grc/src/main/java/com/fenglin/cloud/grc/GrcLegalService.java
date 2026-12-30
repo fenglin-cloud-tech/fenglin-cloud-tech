@@ -1,5 +1,22 @@
 package com.fenglin.cloud.grc;
 
+import java.math.BigDecimal;
+import java.sql.Date;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -33,21 +50,6 @@ import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalRiskStatusRequest;
 import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalStageCount;
 import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalTypeCount;
 import com.fenglin.cloud.grc.GrcLegalAuditDtos.UpdateLegalCaseRequest;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * 法务与诉讼（GRC-02）：案件登记与阶段（立案/审理/判决/执行/关闭）、外聘律所与律师、
@@ -1116,7 +1118,7 @@ public class GrcLegalService {
     }
 
     private static String localDate(ResultSet rs, String column) throws SQLException {
-        java.sql.Date value = rs.getDate(column);
+        Date value = rs.getDate(column);
         return value == null ? null : value.toLocalDate().toString();
     }
 

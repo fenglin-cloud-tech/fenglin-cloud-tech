@@ -1,11 +1,5 @@
 package com.fenglin.cloud.common.crypto;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import javax.crypto.Cipher;
-import javax.crypto.spec.GCMParameterSpec;
-import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -14,9 +8,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.PosixFilePermission;
+import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -27,6 +24,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
+import javax.crypto.Cipher;
+import javax.crypto.Mac;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * 本地 KMS 实现：密钥材料来自挂载文件（推荐）或环境变量，支持多版本与轮换。
@@ -58,6 +62,8 @@ public class LocalKmsProvider implements KmsProvider {
     private String activeKeyId;
 
     /**
+     * 构造本地 KMS 提供者，按优先级选择密钥来源。
+     *
      * @param keyFile       密钥库文件路径，为空表示不使用文件后端
      * @param inlineKey     Base64 的 32 字节密钥，为空表示不使用环境变量后端
      * @param bootstrapSeed 开发兜底种子（FL_CRYPTO_SALT），为空表示禁止兜底
@@ -129,7 +135,7 @@ public class LocalKmsProvider implements KmsProvider {
             System.arraycopy(encrypted, 0, payload, iv.length, encrypted.length);
             return CIPHER_PREFIX + keyId + ":"
                     + Base64.getEncoder().encodeToString(payload);
-        } catch (Exception ex) {
+        } catch (GeneralSecurityException ex) {
             throw new IllegalStateException("KMS 加密失败", ex);
         }
     }
@@ -167,7 +173,7 @@ public class LocalKmsProvider implements KmsProvider {
             }
             byte[] plain = cipher.doFinal(payload, IV_BYTES, payload.length - IV_BYTES);
             return new String(plain, StandardCharsets.UTF_8);
-        } catch (Exception ex) {
+        } catch (GeneralSecurityException ex) {
             throw new IllegalStateException("KMS 解密失败：密钥不匹配或密文被篡改", ex);
         }
     }
@@ -184,7 +190,7 @@ public class LocalKmsProvider implements KmsProvider {
                     + "）不支持在线轮换，请通过编排平台轮换 Secret 并重启");
         }
         String newId = "k" + DateTimeFormatter.ofPattern("yyyyMMddHHmmss")
-                .withZone(java.time.ZoneOffset.UTC).format(Instant.now())
+                .withZone(ZoneOffset.UTC).format(Instant.now())
                 + HexFormat.of().formatHex(randomBytes(2));
         keys.values().stream()
                 .filter(entry -> KmsKeyRef.STATUS_ACTIVE.equals(entry.status()))
@@ -212,10 +218,10 @@ public class LocalKmsProvider implements KmsProvider {
             return SmCrypto.hmacSm3Hex(macKey, data);
         }
         try {
-            javax.crypto.Mac mac = javax.crypto.Mac.getInstance(HMAC_ALGORITHM);
+            Mac mac = Mac.getInstance(HMAC_ALGORITHM);
             mac.init(new SecretKeySpec(macKey, HMAC_ALGORITHM));
             return HexFormat.of().formatHex(mac.doFinal(data));
-        } catch (Exception ex) {
+        } catch (GeneralSecurityException ex) {
             throw new IllegalStateException("HMAC 计算失败", ex);
         }
     }
@@ -288,9 +294,13 @@ public class LocalKmsProvider implements KmsProvider {
                     PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE);
             try {
                 Files.setPosixFilePermissions(temp, permissions);
-            } catch (UnsupportedOperationException ignored) {
+            } catch (UnsupportedOperationException ex) {
                 // 非 POSIX 文件系统（如 Windows 开发机）跳过权限设置
-            }
+
+
+                    log.debug("非 POSIX 文件系统（如 Windows 开发机）跳过权限设置", ex);
+
+                }
             Files.move(temp, keyFile, StandardCopyOption.REPLACE_EXISTING,
                     StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException ex) {
@@ -325,7 +335,7 @@ public class LocalKmsProvider implements KmsProvider {
     private static byte[] sha256(byte[] input) {
         try {
             return MessageDigest.getInstance("SHA-256").digest(input);
-        } catch (Exception ex) {
+        } catch (NoSuchAlgorithmException ex) {
             throw new IllegalStateException("JVM 缺少 SHA-256", ex);
         }
     }

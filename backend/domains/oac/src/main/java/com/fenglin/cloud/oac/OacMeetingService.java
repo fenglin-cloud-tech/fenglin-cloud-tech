@@ -1,5 +1,21 @@
 package com.fenglin.cloud.oac;
 
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
 import com.fenglin.cloud.oac.OacDtos.Meeting;
@@ -13,23 +29,7 @@ import com.fenglin.cloud.oac.OacDtos.Participant;
 import com.fenglin.cloud.oac.OacDtos.ParticipantRequest;
 import com.fenglin.cloud.oac.OacRepository.MeetingRow;
 import com.fenglin.cloud.oac.OacRepository.MinutesRow;
-import com.fenglin.cloud.oac.OacRepository.ParticipantRow;
 import com.fenglin.cloud.oac.OacRepository.RoomRow;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * 会议：会议室、预约、参会人、纪要与提醒。

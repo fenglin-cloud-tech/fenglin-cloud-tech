@@ -1,11 +1,5 @@
 package com.fenglin.cloud.integration.sync;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fenglin.cloud.integration.support.Json;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
-import org.springframework.scheduling.support.CronExpression;
-
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -15,6 +9,13 @@ import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.support.CronExpression;
+import org.springframework.stereotype.Repository;
+
+import com.fenglin.cloud.integration.support.Json;
 
 /**
  * 同步任务与游标存储（设计 02 §6.2）。

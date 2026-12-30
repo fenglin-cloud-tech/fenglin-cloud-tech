@@ -1,5 +1,25 @@
 package com.fenglin.cloud.scm;
 
+import java.math.BigDecimal;
+import java.math.MathContext;
+import java.math.RoundingMode;
+import java.sql.Date;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -28,23 +48,6 @@ import com.fenglin.cloud.scm.ScmReplenishmentRepository.ForecastRow;
 import com.fenglin.cloud.scm.ScmReplenishmentRepository.PolicyRow;
 import com.fenglin.cloud.scm.ScmReplenishmentRepository.SafetyStockRow;
 import com.fenglin.cloud.scm.ScmReplenishmentRepository.SuggestionRow;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.YearMonth;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.TreeMap;
 
 /**
  * 需求计划与补货（SCM-05）：需求预测（移动平均 / 指数平滑，含准确率回算）、
@@ -721,7 +724,7 @@ public class ScmReplenishmentService {
                         policy.materialId(), policy.materialCode(), policy.materialName(),
                         policy.unit(), policy.warehouseId(), policy.warehouseName(), sourceType,
                         sourceRef, ScmSupport.qty(required), ScmSupport.qty(stock.available()),
-                        ScmSupport.qty(shortage), java.sql.Date.valueOf(period.atEndOfMonth()),
+                        ScmSupport.qty(shortage), Date.valueOf(period.atEndOfMonth()),
                         kittingRate, now, now, now);
                 counter.created++;
             }
@@ -845,7 +848,7 @@ public class ScmReplenishmentService {
                     WHERE tenant_id = ? AND id = ?
                     """, ScmSupport.qty(stock.quantity()), ScmSupport.qty(stock.available()),
                     ScmSupport.qty(policy.safetyStock()), ScmSupport.qty(policy.reorderPoint()),
-                    ScmSupport.qty(suggestedQty), java.sql.Date.valueOf(suggestedDate), priority,
+                    ScmSupport.qty(suggestedQty), Date.valueOf(suggestedDate), priority,
                     reason, forecast.map(ForecastRef::forecastId).orElse(null), sourceWarehouseId,
                     sourceWarehouseName, now, tenantId, row.id());
             counter.updated++;
@@ -897,7 +900,7 @@ public class ScmReplenishmentService {
                 policy.policyType(), forecast.map(ForecastRef::forecastId).orElse(null),
                 ScmSupport.qty(stock.quantity()), ScmSupport.qty(stock.available()),
                 ScmSupport.qty(policy.safetyStock()), ScmSupport.qty(policy.reorderPoint()),
-                ScmSupport.qty(suggestedQty), java.sql.Date.valueOf(suggestedDate), priority,
+                ScmSupport.qty(suggestedQty), Date.valueOf(suggestedDate), priority,
                 reason, eventId, now, now);
         counter.created++;
         counter.events++;
@@ -921,12 +924,12 @@ public class ScmReplenishmentService {
                 variance = variance.add(diff.multiply(diff));
             }
             BigDecimal monthlyStdDev = variance.divide(BigDecimal.valueOf(series.size() - 1), 6,
-                    RoundingMode.HALF_UP).sqrt(new java.math.MathContext(10));
+                    RoundingMode.HALF_UP).sqrt(new MathContext(10));
             dailyStdDev = monthlyStdDev.divide(new BigDecimal("5.4772"), 6,
                     RoundingMode.HALF_UP);
             dailyMean = mean.divide(DAYS_PER_MONTH, 6, RoundingMode.HALF_UP);
         }
-        BigDecimal leadFactor = leadTimeDays.sqrt(new java.math.MathContext(10));
+        BigDecimal leadFactor = leadTimeDays.sqrt(new MathContext(10));
         BigDecimal safetyStock = zScore.multiply(dailyStdDev).multiply(leadFactor);
         BigDecimal reorderPoint = dailyMean.multiply(leadTimeDays).add(safetyStock);
         return new Calculated(zScore, ScmSupport.price(dailyStdDev), ScmSupport.qty(safetyStock),

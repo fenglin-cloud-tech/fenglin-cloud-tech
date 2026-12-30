@@ -2,6 +2,9 @@ package com.fenglin.cloud.iam;
 
 import java.util.List;
 
+/**
+ * IAM 请求/响应 DTO 集合，字段与 IAM 开放契约保持一致。
+ */
 public final class IamDtos {
 
     private IamDtos() {

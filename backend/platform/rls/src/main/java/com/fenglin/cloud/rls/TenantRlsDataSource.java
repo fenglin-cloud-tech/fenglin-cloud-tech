@@ -1,12 +1,13 @@
 package com.fenglin.cloud.rls;
 
-import com.fenglin.cloud.common.tenant.TenantContext;
-import org.springframework.jdbc.datasource.DelegatingDataSource;
-
-import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import javax.sql.DataSource;
+
+import org.springframework.jdbc.datasource.DelegatingDataSource;
+
+import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
  * PostgreSQL 行级安全（RLS）会话注入：每次从连接池取连接时，

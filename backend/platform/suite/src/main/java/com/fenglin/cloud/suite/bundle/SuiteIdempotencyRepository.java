@@ -1,14 +1,15 @@
 package com.fenglin.cloud.suite.bundle;
 
-import com.fenglin.cloud.common.api.SuiteFactoryErrors;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
-
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+import com.fenglin.cloud.common.api.SuiteFactoryErrors;
 
 /**
  * 管理端写接口幂等（契约 §2.2）：同 tenant + scope + key 返回首次结果；

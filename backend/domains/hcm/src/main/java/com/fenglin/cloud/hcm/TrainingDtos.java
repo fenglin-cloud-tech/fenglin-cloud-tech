@@ -1,10 +1,10 @@
 package com.fenglin.cloud.hcm;
 
-import com.fenglin.cloud.hcm.HcmDtos.Attachment;
-import com.fenglin.cloud.hcm.HcmDtos.Option;
-
 import java.math.BigDecimal;
 import java.util.List;
+
+import com.fenglin.cloud.hcm.HcmDtos.Attachment;
+import com.fenglin.cloud.hcm.HcmDtos.Option;
 
 /**
  * 培训与学习接口出参/入参：与 ecosystem/contracts/openapi/hcm.yaml 的 training schema 一一对应。

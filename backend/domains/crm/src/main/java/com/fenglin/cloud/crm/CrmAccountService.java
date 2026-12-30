@@ -1,5 +1,18 @@
 package com.fenglin.cloud.crm;
 
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -15,17 +28,6 @@ import com.fenglin.cloud.crm.CrmRepository.AccountRow;
 import com.fenglin.cloud.crm.CrmRepository.ActivityRow;
 import com.fenglin.cloud.crm.CrmRepository.ContactRow;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 客户主数据：客户档案（行业/规模/区域/等级/负责人/上级集团/标签/地址/银行）、联系人、
@@ -404,7 +406,7 @@ public class CrmAccountService {
         Integer total = jdbc.queryForObject("SELECT COUNT(*) FROM crm_account WHERE tenant_id = ?",
                 Integer.class, tenantId);
         int sequence = (total == null ? 0 : total) + 1;
-        int year = java.time.LocalDate.now().getYear();
+        int year = LocalDate.now().getYear();
         String candidate = "ACC-" + year + "-" + String.format("%04d", sequence);
         int guard = 0;
         while (existsAccountCode(tenantId, candidate) && guard++ < 500) {

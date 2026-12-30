@@ -1,15 +1,18 @@
 package com.fenglin.cloud.suite.bundle;
 
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.UUID;
+import java.util.regex.Pattern;
+
+import org.springframework.stereotype.Service;
+
+import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.SuiteFactoryErrors;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.suite.SuiteFactoryProperties;
 import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.UploadRequest;
 import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.UploadView;
-import org.springframework.stereotype.Service;
-
-import java.time.Instant;
-import java.util.UUID;
-import java.util.regex.Pattern;
 
 /**
  * 上传登记：申请上传 URL → 客户端直传对象存储（本地为 PUT content 适配器）→ 导入前复核 size/sha256。
@@ -57,7 +60,7 @@ public class SuiteUploadService {
 
     public void store(String uploadId, byte[] content) {
         SuiteArtifactRepository.UploadRow upload = repository.findUpload(uploadId)
-                .orElseThrow(() -> com.fenglin.cloud.common.api.ApiException.notFound(
+                .orElseThrow(() -> ApiException.notFound(
                         "上传记录不存在：" + uploadId));
         if (!"PENDING".equals(upload.status())) {
             throw SuiteFactoryErrors.conflict("上传记录状态不允许写入：" + upload.status());
@@ -71,7 +74,7 @@ public class SuiteUploadService {
         if (!Jcs.sha256Hex(content).equals(upload.sha256())) {
             throw SuiteFactoryErrors.signatureInvalid("上传内容 sha256 与登记不一致");
         }
-        java.nio.file.Path path = storage.writeUpload(uploadId, content);
+        Path path = storage.writeUpload(uploadId, content);
         repository.markUploaded(uploadId, path.toString());
     }
 }

@@ -1,5 +1,9 @@
 package com.fenglin.cloud.expense;
 
+import java.net.http.HttpClient;
+import java.time.Duration;
+import java.util.Optional;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -8,9 +12,7 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
-import java.net.http.HttpClient;
-import java.time.Duration;
-import java.util.Optional;
+import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
 
 /**
  * 审批回退候选查询：直属上级缺失、上级已离职/无平台账号或金额超过配置阈值时，
@@ -25,7 +27,7 @@ public class TenantApproverClient {
 
     public TenantApproverClient(@Value("${fl.expense.iam-base-url:}") String baseUrl,
                                 @Value("${fl.expense.iam-timeout-ms:1200}") long timeoutMillis,
-                                com.fenglin.cloud.common.serviceauth.ServiceTokenService
+                                ServiceTokenService
                                         serviceTokenService) {
         if (baseUrl == null || baseUrl.isBlank()) {
             this.restClient = null;
@@ -73,7 +75,7 @@ public class TenantApproverClient {
                 return Optional.of(new Approver(userId, displayName, role));
             }
             return Optional.empty();
-        } catch (Exception ex) {
+        } catch (RuntimeException ex) {
             log.warn("[expense-approver] 查询回退审批人失败，tenant={}, error={}", tenantId,
                     ex.toString());
             return Optional.empty();

@@ -166,7 +166,13 @@ onMounted(load)
   >
     <template #actions>
       <button class="btn" type="button" @click="togglePrefs">{{ prefsOpen ? '收起偏好' : '消息偏好' }}</button>
-      <button class="btn primary" type="button" :disabled="!unreadCount || busy" @click="markAllRead">
+      <button
+        v-permission="'workbench:message:write'"
+        class="btn primary"
+        type="button"
+        :disabled="!unreadCount || busy"
+        @click="markAllRead"
+      >
         {{ busy ? '处理中…' : '全部已读' }}
       </button>
     </template>
@@ -208,7 +214,14 @@ onMounted(load)
             </span>
           </div>
         </div>
-        <button class="btn primary" type="button" style="margin-top: 12px;" :disabled="prefsBusy" @click="savePreferences">
+        <button
+          v-permission="'workbench:message:write'"
+          class="btn primary"
+          type="button"
+          style="margin-top: 12px;"
+          :disabled="prefsBusy"
+          @click="savePreferences"
+        >
           {{ prefsBusy ? '保存中…' : '保存偏好' }}
         </button>
       </template>

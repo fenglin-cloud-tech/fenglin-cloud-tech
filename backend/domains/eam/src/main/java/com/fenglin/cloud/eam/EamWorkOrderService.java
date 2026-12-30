@@ -1,5 +1,17 @@
 package com.fenglin.cloud.eam;
 
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -12,17 +24,6 @@ import com.fenglin.cloud.eam.EamFacilityDtos.WorkOrder;
 import com.fenglin.cloud.eam.EamFacilityDtos.WorkOrderPage;
 import com.fenglin.cloud.eam.EamFacilityDtos.WorkOrderRequest;
 import com.fenglin.cloud.eam.EamFacilityRepository.WorkOrderRow;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
 
 /**
  * 物业工单：报修、保洁、安保三类工单的受理、处理、完工与闭环。
@@ -249,7 +250,7 @@ public class EamWorkOrderService {
         String tenantId = EamSupport.requireTenant();
         WorkOrderRow row = require(tenantId, orderId);
         if (!"SUBMITTED".equals(row.status()) && !"ACCEPTED".equals(row.status())) {
-            throw EamSupport.conflict("当前状态不可取消：" 
+            throw EamSupport.conflict("当前状态不可取消："
                     + EamFacilitySupport.workOrderStatusLabel(row.status()));
         }
         String reason = request == null ? null

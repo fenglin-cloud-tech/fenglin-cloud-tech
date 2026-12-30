@@ -1,18 +1,25 @@
 package com.fenglin.cloud.iam;
 
-import com.fenglin.cloud.common.crypto.KmsProvider;
-import com.fenglin.cloud.common.crypto.KmsProviderFactory;
-import com.fenglin.cloud.common.crypto.KeyRotationService;
-import com.fenglin.cloud.common.audit.AuditClient;
-import com.fenglin.cloud.common.security.JwtService;
-import com.fenglin.cloud.iam.mfa.MfaProperties;
-import com.fenglin.cloud.iam.mfa.TotpService;
+import java.util.Arrays;
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+
+import com.fenglin.cloud.common.audit.AuditClient;
+import com.fenglin.cloud.common.crypto.KeyRotationService;
+import com.fenglin.cloud.common.crypto.KmsProvider;
+import com.fenglin.cloud.common.crypto.KmsProviderFactory;
+import com.fenglin.cloud.common.security.JwtService;
+import com.fenglin.cloud.iam.mfa.MfaProperties;
+/**
+ * iam 装配配置：注册本模块运行时 Bean 与属性绑定。
+ */
+import com.fenglin.cloud.iam.mfa.TotpService;
 
 @Configuration
 @EnableConfigurationProperties({MfaProperties.class, IdentityProperties.class})
@@ -28,11 +35,11 @@ public class IamConfig {
         return new JwtService(secret, ttlSeconds, splitSecrets(previousSecrets));
     }
 
-    private static java.util.List<String> splitSecrets(String value) {
+    private static List<String> splitSecrets(String value) {
         if (value == null || value.isBlank()) {
-            return java.util.List.of();
+            return List.of();
         }
-        return java.util.Arrays.stream(value.split(","))
+        return Arrays.stream(value.split(","))
                 .map(String::trim)
                 .filter(item -> !item.isEmpty())
                 .toList();

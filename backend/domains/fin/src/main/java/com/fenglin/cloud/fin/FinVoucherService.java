@@ -1,5 +1,24 @@
 package com.fenglin.cloud.fin;
 
+import java.math.BigDecimal;
+import java.sql.Date;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -14,22 +33,6 @@ import com.fenglin.cloud.fin.FinDtos.Voucher;
 import com.fenglin.cloud.fin.FinDtos.VoucherLine;
 import com.fenglin.cloud.fin.FinDtos.VoucherLineRequest;
 import com.fenglin.cloud.fin.FinDtos.VoucherPage;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 
 /**
  * 凭证录入、提交、审核、记账、红冲与自动凭证。
@@ -384,7 +387,7 @@ public class FinVoucherService {
                             expenseAmount, expenseAmount), "DRAFT", FinSupport.SYSTEM_ACTOR,
                     "费用报销自动生成", null, null, null, null, null, null,
                     posting.adjusted(), null, now);
-        } catch (org.springframework.dao.DuplicateKeyException ex) {
+        } catch (DuplicateKeyException ex) {
             return findBySource(tenantId, "EXPENSE", reportId)
                     .orElseThrow(() -> ApiException.conflict("自动凭证生成冲突，请重试"));
         }
@@ -459,7 +462,7 @@ public class FinVoucherService {
                     "POSTED", FinSupport.SYSTEM_ACTOR, "折旧自动计提", FinSupport.SYSTEM_ACTOR,
                     "系统自动审核", now, FinSupport.SYSTEM_ACTOR, "系统自动记账", null,
                     posting.adjusted(), null, now);
-        } catch (org.springframework.dao.DuplicateKeyException ex) {
+        } catch (DuplicateKeyException ex) {
             return findBySource(tenantId, "EAM_DEPRECIATION", runId)
                     .orElseThrow(() -> ApiException.conflict("折旧凭证生成冲突，请重试"));
         }
@@ -559,7 +562,7 @@ public class FinVoucherService {
                     FinSupport.SYSTEM_ACTOR, "应收应付自动生成", FinSupport.SYSTEM_ACTOR,
                     "系统自动审核", now, FinSupport.SYSTEM_ACTOR, "系统自动记账", null,
                     posting.adjusted(), null, now);
-        } catch (org.springframework.dao.DuplicateKeyException ex) {
+        } catch (DuplicateKeyException ex) {
             return findBySource(tenantId, source, sourceRef)
                     .orElseThrow(() -> ApiException.conflict("自动凭证生成冲突，请重试"));
         }
@@ -647,7 +650,7 @@ public class FinVoucherService {
                     new ValidatedLines(lines, debit, debit), "POSTED", FinSupport.SYSTEM_ACTOR,
                     "薪酬自动生成", FinSupport.SYSTEM_ACTOR, "系统自动审核", now,
                     FinSupport.SYSTEM_ACTOR, "系统自动记账", null, posting.adjusted(), null, now);
-        } catch (org.springframework.dao.DuplicateKeyException ex) {
+        } catch (DuplicateKeyException ex) {
             return findBySource(tenantId, "PAYROLL", batchId)
                     .orElseThrow(() -> ApiException.conflict("工资凭证生成冲突，请重试"));
         }
@@ -840,7 +843,7 @@ public class FinVoucherService {
                         postedByName, postedBy == null ? null : now, reversalOf, crossPeriod,
                         now, now);
                 break;
-            } catch (org.springframework.dao.DuplicateKeyException ex) {
+            } catch (DuplicateKeyException ex) {
                 attempts++;
                 if (attempts >= 5) {
                     throw ApiException.conflict("凭证号生成冲突，请重试");
@@ -983,7 +986,7 @@ public class FinVoucherService {
     }
 
     private static VoucherRow mapVoucher(ResultSet rs, int index) throws SQLException {
-        java.sql.Date date = rs.getDate("voucher_date");
+        Date date = rs.getDate("voucher_date");
         return new VoucherRow(rs.getString("id"), rs.getString("tenant_id"),
                 rs.getString("voucher_no"), date == null ? null : date.toLocalDate(),
                 rs.getString("period_id"), rs.getString("period_no"),

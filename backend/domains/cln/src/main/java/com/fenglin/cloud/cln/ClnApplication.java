@@ -1,8 +1,9 @@
 package com.fenglin.cloud.cln;
 
-import com.fenglin.cloud.common.config.EnableFlCommon;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+import com.fenglin.cloud.common.config.EnableFlCommon;
 
 /**
  * 丰麟云枢 · 临床域服务（fl-biz-cln）：医疗门诊闭环（EMPI、号源挂号、就诊、医嘱/EMR、医疗收费、医保结算）。

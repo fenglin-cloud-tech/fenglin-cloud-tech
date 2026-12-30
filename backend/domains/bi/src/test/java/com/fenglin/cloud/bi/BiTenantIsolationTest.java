@@ -33,7 +33,8 @@ class BiTenantIsolationTest {
         mockMvc.perform(as(post("/api/bi/datasets/ds_order_revenue/query")
                                 .contentType("application/json")
                                 .content(BiTestSupport.queryBody("[\"region\"]",
-                                        "[{\"field\":\"revenue_amount\",\"aggregation\":\"SUM\",\"alias\":\"revenue_sum\"}]",
+                                        "[{\"field\":\"revenue_amount\","
+                                                + "\"aggregation\":\"SUM\",\"alias\":\"revenue_sum\"}]",
                                         "[]", "[{\"field\":\"region\",\"direction\":\"ASC\"}]")),
                         "tnt_demo", USER, "DATA_ANALYST", PERMS))
                 .andExpect(status().isOk())
@@ -43,7 +44,8 @@ class BiTenantIsolationTest {
         mockMvc.perform(as(post("/api/bi/datasets/ds_order_revenue/query")
                                 .contentType("application/json")
                                 .content(BiTestSupport.queryBody("[\"region\"]",
-                                        "[{\"field\":\"revenue_amount\",\"aggregation\":\"SUM\",\"alias\":\"revenue_sum\"}]",
+                                        "[{\"field\":\"revenue_amount\","
+                                                + "\"aggregation\":\"SUM\",\"alias\":\"revenue_sum\"}]",
                                         "[]", "[{\"field\":\"region\",\"direction\":\"ASC\"}]")),
                         "tnt_second", USER, "DATA_ANALYST", PERMS))
                 .andExpect(status().isOk())

@@ -3,6 +3,7 @@ package com.fenglin.cloud.workbench;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 统一待办契约出参（docs/design-any/contracts/todo-message.openapi.yaml）。
@@ -49,20 +50,20 @@ public final class UnifiedTodoDtos {
     public record Assignee(String type, String id) {
     }
 
-    public record DataScope(java.util.List<String> orgIds, Boolean selfOnly) {
+    public record DataScope(List<String> orgIds, Boolean selfOnly) {
     }
 
     public record Upsert(String sourceAppId, String sourceKey, String businessId, String businessNo,
                          String type, String title, String status, String priority, String applicant,
-                         java.math.BigDecimal amount, String currency, String category,
-                         String summary, java.time.Instant submittedAt, java.time.Instant dueAt,
+                         BigDecimal amount, String currency, String category,
+                         String summary, Instant submittedAt, Instant dueAt,
                          String link, Assignee assignee, DataScope dataScope, Integer version,
-                         String orgId, String orgPath, String slaDueAt, java.util.List<String> actions,
+                         String orgId, String orgPath, String slaDueAt, List<String> actions,
                          String sourceEventId) {
     }
 
     public record ActionRequest(String action, String assigneeId, String comment,
-                                java.util.Map<String, Object> resolution) {
+                                Map<String, Object> resolution) {
     }
 
     public record SyncRequest(String status, Integer version, String resolutionAction,

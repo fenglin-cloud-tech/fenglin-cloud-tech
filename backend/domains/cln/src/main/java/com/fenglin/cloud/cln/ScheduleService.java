@@ -1,23 +1,30 @@
 package com.fenglin.cloud.cln;
 
+import java.math.BigDecimal;
+import java.sql.Date;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.cln.ClnDtos.SlotBatchResult;
 import com.fenglin.cloud.cln.ClnDtos.SlotCreateRequest;
 import com.fenglin.cloud.cln.ClnDtos.SlotPage;
 import com.fenglin.cloud.cln.ClnDtos.SlotView;
 import com.fenglin.cloud.cln.ClnRows.SlotRow;
+import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 号源（排班产出）管理：按院区/科室/医生/日期/时段维护名额，支持批量发布与停诊。
@@ -57,7 +64,7 @@ public class ScheduleService {
                 where.append(" AND 1 = 0");
             } else {
                 where.append(" AND s.campus_id IN (")
-                        .append(String.join(",", java.util.Collections.nCopies(campuses.size(), "?")))
+                        .append(String.join(",", Collections.nCopies(campuses.size(), "?")))
                         .append(")");
                 args.addAll(campuses);
             }
@@ -72,7 +79,7 @@ public class ScheduleService {
         }
         if (slotDate != null && !slotDate.isBlank()) {
             where.append(" AND s.slot_date = ?");
-            args.add(java.sql.Date.valueOf(ClnSupport.date(slotDate, "slotDate", null)));
+            args.add(Date.valueOf(ClnSupport.date(slotDate, "slotDate", null)));
         }
         if (status != null && !status.isBlank()) {
             where.append(" AND s.status = ?");
@@ -146,11 +153,11 @@ public class ScheduleService {
                         updated_at)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 'DRAFT', 0, ?, ?, ?)
                     """, id, tenantId, campusId, departmentId, doctorId, doctorName,
-                    java.sql.Date.valueOf(slotDate), period, startTime, endTime, regType, fee,
+                    Date.valueOf(slotDate), period, startTime, endTime, regType, fee,
                     capacity, ClnSupport.operatorId(), now, now);
         } catch (DuplicateKeyException ex) {
-            throw new com.fenglin.cloud.common.api.ApiException("FL210212",
-                    "同一医生同时段号源已存在", org.springframework.http.HttpStatus.CONFLICT);
+            throw new ApiException("FL210212",
+                    "同一医生同时段号源已存在", HttpStatus.CONFLICT);
         }
         return requireView(tenantId, id);
     }
@@ -240,8 +247,8 @@ public class ScheduleService {
                 departmentName == null ? row.departmentId() : departmentName);
     }
 
-    private SlotView toViewFromJoin(java.sql.ResultSet rs, int index)
-            throws java.sql.SQLException {
+    private SlotView toViewFromJoin(ResultSet rs, int index)
+            throws SQLException {
         return toView(ClnRows.slot(rs, index), rs.getString("campus_name"),
                 rs.getString("department_name"));
     }

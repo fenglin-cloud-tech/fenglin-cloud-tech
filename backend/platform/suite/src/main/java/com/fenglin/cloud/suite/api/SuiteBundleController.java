@@ -1,10 +1,30 @@
 package com.fenglin.cloud.suite.api;
 
+import java.time.Instant;
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.suite.SuiteFactoryProperties;
 import com.fenglin.cloud.suite.bundle.BundleExportService;
 import com.fenglin.cloud.suite.bundle.BundleImportService;
 import com.fenglin.cloud.suite.bundle.BundleLifecycleService;
@@ -25,27 +45,11 @@ import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.PublishRequest;
 import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.UploadRequest;
 import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.UploadView;
 import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.ValidationReport;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseStatus;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.time.Instant;
-import java.util.List;
 
 /**
  * 套件制品 API（contracts/suite-factory.openapi.yaml · Bundle）。
  */
+@Tag(name = "行业套件 · SuiteBundle")
 @RestController
 @RequestMapping("/api/admin/suite-bundles")
 public class SuiteBundleController {
@@ -57,7 +61,7 @@ public class SuiteBundleController {
     private final DryRunService dryRunService;
     private final SuitePathGuard guard;
     private final AuditClient auditClient;
-    private final com.fenglin.cloud.suite.SuiteFactoryProperties properties;
+    private final SuiteFactoryProperties properties;
 
     public SuiteBundleController(BundleLifecycleService lifecycle,
                                  BundleImportService importService,
@@ -66,7 +70,7 @@ public class SuiteBundleController {
                                  DryRunService dryRunService,
                                  SuitePathGuard guard,
                                  AuditClient auditClient,
-                                 com.fenglin.cloud.suite.SuiteFactoryProperties properties) {
+                                 SuiteFactoryProperties properties) {
         this.lifecycle = lifecycle;
         this.importService = importService;
         this.exportService = exportService;

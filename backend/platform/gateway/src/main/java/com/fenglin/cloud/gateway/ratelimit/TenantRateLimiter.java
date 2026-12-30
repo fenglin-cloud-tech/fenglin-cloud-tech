@@ -25,6 +25,8 @@ public class TenantRateLimiter {
     }
 
     /**
+     * 按租户套餐配额尝试获取一个令牌。
+     *
      * @param limit 该租户的套餐 QPS；≤0 时回退默认容量。桶容量=QPS，补充速率=QPS/秒。
      */
     public Decision tryAcquire(String key, int limit) {

@@ -1,11 +1,14 @@
 package com.fenglin.cloud.tenant;
 
-import com.fenglin.cloud.tenant.suite.SuiteDtos;
-import com.fenglin.cloud.tenant.suite.SuiteErrors;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
+import com.fenglin.cloud.tenant.suite.SuiteDtos;
+import com.fenglin.cloud.tenant.suite.SuiteErrors;
 
 /**
  * 租户开通自动建管理员账号：调用 IAM 内部契约取一次性激活令牌，
@@ -81,7 +84,7 @@ public class TenantAdminAccountService {
             return null;
         }
         return portalBaseUrl + "/activate?token="
-                + java.net.URLEncoder.encode(token, java.nio.charset.StandardCharsets.UTF_8);
+                + URLEncoder.encode(token, StandardCharsets.UTF_8);
     }
 
     private static Instant parse(String value) {

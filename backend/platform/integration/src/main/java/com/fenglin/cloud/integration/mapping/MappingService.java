@@ -1,5 +1,13 @@
 package com.fenglin.cloud.integration.mapping;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -15,13 +23,6 @@ import com.fenglin.cloud.integration.mapping.MappingModels.ValidationResult;
 import com.fenglin.cloud.integration.support.Hashing;
 import com.fenglin.cloud.integration.support.IntegrationErrors;
 import com.fenglin.cloud.integration.support.Json;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 映射服务：保存即新版本草稿；校验通过后激活（契约无独立 activate，validate 承担发布语义）。

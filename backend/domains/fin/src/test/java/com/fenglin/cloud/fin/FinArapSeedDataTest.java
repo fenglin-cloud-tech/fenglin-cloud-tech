@@ -1,5 +1,8 @@
 package com.fenglin.cloud.fin;
 
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -8,8 +11,6 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-
-import java.math.BigDecimal;
 
 import static com.fenglin.cloud.fin.FinTestSupport.ACCOUNTANT;
 import static com.fenglin.cloud.fin.FinTestSupport.ALL_PERMISSIONS;
@@ -72,7 +73,7 @@ class FinArapSeedDataTest {
         String body = mockMvc.perform(as(builder, "tnt_demo", ACCOUNTANT, ALL_PERMISSIONS))
                 .andExpect(status().isOk())
                 .andReturn().getResponse()
-                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+                .getContentAsString(StandardCharsets.UTF_8);
         return MAPPER.readTree(body);
     }
 }

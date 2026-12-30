@@ -1,5 +1,17 @@
 package com.fenglin.cloud.grc;
 
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.grc.GrcDtos.ApprovalRequest;
@@ -30,22 +42,13 @@ import com.fenglin.cloud.grc.GrcDtos.Template;
 import com.fenglin.cloud.grc.GrcDtos.TemplateRequest;
 import com.fenglin.cloud.grc.GrcDtos.TerminateRequest;
 import com.fenglin.cloud.grc.GrcDtos.UpdateContractRequest;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * 丰麟云合同·合同全生命周期对外接口，契约见 ecosystem/contracts/openapi/grc.yaml。
  * 权限点：grc:read / grc:contract:write / grc:contract:approve / grc:contract:sign /
  * grc:contract:archive。
  */
+@Tag(name = "治理合规 · Grc")
 @RestController
 @RequestMapping("/api/grc")
 public class GrcController {

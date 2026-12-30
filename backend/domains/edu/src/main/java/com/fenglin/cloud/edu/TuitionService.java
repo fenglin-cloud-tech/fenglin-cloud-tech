@@ -1,7 +1,31 @@
 package com.fenglin.cloud.edu;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Date;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.edu.TuitionDtos.BatchDeductRequest;
 import com.fenglin.cloud.edu.TuitionDtos.BillBatchRequest;
@@ -16,23 +40,6 @@ import com.fenglin.cloud.edu.TuitionDtos.ReductionRequest;
 import com.fenglin.cloud.edu.TuitionDtos.RefundQuoteRequest;
 import com.fenglin.cloud.edu.TuitionDtos.RefundRequest;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 教育收费与退费（FIN-V02）：收费项目、学期账单与批量出账、缴费与票据、减免、退费试算/审批/打款、欠费账龄。
@@ -115,11 +122,11 @@ public class TuitionService {
                     request.reductionAllowed() == null || request.reductionAllowed(),
                     EduSupport.trimToNull(request.refundRuleCode()),
                     request.effectiveFrom() == null ? null
-                            : java.sql.Date.valueOf(EduSupport.requireDate(request.effectiveFrom(),
+                            : Date.valueOf(EduSupport.requireDate(request.effectiveFrom(),
                             "effectiveFrom", "生效日期")),
                     // 失效日期可选：前端清空时提交空串，按未设置处理
                     EduSupport.trimToNull(request.effectiveTo()) == null ? null
-                            : java.sql.Date.valueOf(EduSupport.requireDate(request.effectiveTo(),
+                            : Date.valueOf(EduSupport.requireDate(request.effectiveTo(),
                             "effectiveTo", "失效日期")),
                     EduSupport.operatorId(), now, now);
         } catch (DuplicateKeyException ex) {
@@ -149,7 +156,7 @@ public class TuitionService {
                 : EduSupport.enumValue(request.invoiceType(), EduSupport.INVOICE_TYPES,
                 "invoiceType", null);
         String status = request.status() == null ? EduRows.str(row, "status")
-                : EduSupport.enumValue(request.status(), java.util.Set.of("ACTIVE", "INACTIVE"),
+                : EduSupport.enumValue(request.status(), Set.of("ACTIVE", "INACTIVE"),
                 "status", null);
         boolean reductionAllowed = request.reductionAllowed() == null
                 ? EduRows.bool(row, "reduction_allowed") : request.reductionAllowed();
@@ -254,7 +261,7 @@ public class TuitionService {
         LocalDate dueDate = request.dueDate() == null ? EduSupport.today().plusDays(30)
                 : EduSupport.requireDate(request.dueDate(), "dueDate");
         String sourceType = EduSupport.optionalEnumValue(request.sourceType(),
-                java.util.Set.of("ADMISSION", "STUDENT", "OFFLINE"), "sourceType");
+                Set.of("ADMISSION", "STUDENT", "OFFLINE"), "sourceType");
         String status = "ISSUED";
         jdbc.update("""
                 INSERT INTO fin_edu_bill (id, tenant_id, bill_no, student_id, student_no, campus_id,
@@ -271,7 +278,7 @@ public class TuitionService {
                 student == null ? null : EduRows.str(student, "department_id"),
                 student == null ? null : EduRows.str(student, "major_code"),
                 student == null ? null : EduRows.str(student, "grade"), term, billType, total,
-                total, status, java.sql.Date.valueOf(dueDate), now, null,
+                total, status, Date.valueOf(dueDate), now, null,
                 sourceType, EduSupport.trimToNull(request.sourceId()), applicantRef,
                 "TERM".equals(billType) ? "Y" : null, EduSupport.operatorId(), now, now);
         int lineNo = 1;
@@ -376,7 +383,7 @@ public class TuitionService {
         List<String> statuses = request.includeStatuses() == null || request.includeStatuses().isEmpty()
                 ? List.of("ENROLLED") : request.includeStatuses();
         where.append(" AND status IN (")
-                .append(String.join(",", java.util.Collections.nCopies(statuses.size(), "?")))
+                .append(String.join(",", Collections.nCopies(statuses.size(), "?")))
                 .append(")");
         args.addAll(statuses);
         if (request.campusIds() != null && !request.campusIds().isEmpty()) {
@@ -635,7 +642,7 @@ public class TuitionService {
         if ("SUCCESS".equals(status)) {
             return paymentView(payment);
         }
-        String result = EduSupport.enumValue(request.result(), java.util.Set.of("SUCCESS",
+        String result = EduSupport.enumValue(request.result(), Set.of("SUCCESS",
                 "FAILED", "PENDING"), "result", "SUCCESS");
         if ("FAILED".equals(result)) {
             jdbc.update("""
@@ -1047,7 +1054,7 @@ public class TuitionService {
                 quote.get("consumedHours") == null ? null : EduRows.dec(quote, "consumedHours"),
                 quote.get("totalHours") == null ? null : EduRows.dec(quote, "totalHours"),
                 EduRows.dec(quote, "refundRatio"), amount, EduRows.dec(quote, "deductedAmount"),
-                java.sql.Date.valueOf(EduSupport.requireDate(
+                Date.valueOf(EduSupport.requireDate(
                         String.valueOf(quote.get("effectiveDate")), "effectiveDate")),
                 requiredLevels, EduSupport.trimToNull(request.originalPaymentId()),
                 EduSupport.optionalEnumValue(request.payeeChannel(), EduSupport.PAYMENT_CHANNELS,
@@ -1072,7 +1079,7 @@ public class TuitionService {
         if (!"PENDING_APPROVAL".equals(EduRows.str(refund, "status"))) {
             throw EduErrors.refundState("退费单状态 " + EduRows.str(refund, "status") + " 不允许审批");
         }
-        String normalized = EduSupport.enumValue(decision, java.util.Set.of("APPROVE", "REJECT",
+        String normalized = EduSupport.enumValue(decision, Set.of("APPROVE", "REJECT",
                 "APPROVED", "REJECTED"), "decision", null);
         boolean approve = normalized.startsWith("APPROVE");
         if (EduSupport.operatorId().equals(EduRows.str(refund, "created_by"))) {
@@ -1268,11 +1275,11 @@ public class TuitionService {
                 EduRows.str(student, "student_no"), billId,
                 EduSupport.trimToNull(request.feeItemId()), term, reductionType, amount,
                 request.ratio(), request.deferToDate() == null ? null
-                        : java.sql.Date.valueOf(EduSupport.requireDate(request.deferToDate(),
+                        : Date.valueOf(EduSupport.requireDate(request.deferToDate(),
                         "deferToDate")),
                 status, EduSupport.jsonList(request.evidence() == null ? List.of()
                         : request.evidence().stream().map(AdmissionDtos.Attachment::fileId)
-                        .filter(java.util.Objects::nonNull).toList()),
+                        .filter(Objects::nonNull).toList()),
                 EduSupport.trimToNull(request.reason()), EduSupport.operatorId(), now, now);
         if (billId != null && ("APPLIED".equals(status) || "DEFERRED".equals(status))) {
             applyReductionToBill(tenantId, billId, amount);
@@ -1287,7 +1294,7 @@ public class TuitionService {
         if (!"PENDING_APPROVAL".equals(EduRows.str(reduction, "status"))) {
             throw EduErrors.refundState("减免单状态 " + EduRows.str(reduction, "status") + " 不允许审批");
         }
-        String normalized = EduSupport.enumValue(decision, java.util.Set.of("APPROVE", "REJECT",
+        String normalized = EduSupport.enumValue(decision, Set.of("APPROVE", "REJECT",
                 "APPROVED", "REJECTED"), "decision", null);
         if (normalized.startsWith("APPROVE")) {
             String targetStatus = "DEFER".equals(EduRows.str(reduction, "reduction_type"))
@@ -1365,7 +1372,7 @@ public class TuitionService {
                 """);
         List<Object> args = new ArrayList<>();
         args.add(tenantId);
-        args.add(java.sql.Date.valueOf(today));
+        args.add(Date.valueOf(today));
         if (term != null && !term.isBlank()) {
             where.append(" AND term = ?");
             args.add(EduSupport.term(term, "term"));
@@ -1384,7 +1391,7 @@ public class TuitionService {
         long d60 = 0;
         long d90 = 0;
         BigDecimal total = BigDecimal.ZERO;
-        java.util.Set<String> students = new java.util.HashSet<>();
+        Set<String> students = new HashSet<>();
         for (Map<String, Object> row : rows) {
             long days = ChronoUnit.DAYS.between(EduRows.date(row, "due_date"), today);
             if (days < minDays) {
@@ -1495,7 +1502,7 @@ public class TuitionService {
         List<Map<String, Object>> overdue = EduRows.query(jdbc, """
                 SELECT * FROM fin_edu_bill WHERE tenant_id = ? AND due_date < ?
                   AND payment_status IN ('UNPAID','PARTIALLY_PAID')
-                """, tenantId, java.sql.Date.valueOf(EduSupport.today()));
+                """, tenantId, Date.valueOf(EduSupport.today()));
         int count = 0;
         for (Map<String, Object> bill : overdue) {
             int updated = jdbc.update("""
@@ -1632,7 +1639,7 @@ public class TuitionService {
             nodes = chain == null || chain.isBlank() ? new ArrayList<>()
                     : objectMapper.readValue(chain, new TypeReference<>() {
                     });
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             nodes = new ArrayList<>();
         }
         Map<String, Object> node = new LinkedHashMap<>();
@@ -1644,7 +1651,7 @@ public class TuitionService {
         nodes.add(node);
         try {
             return objectMapper.writeValueAsString(nodes);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw new IllegalStateException("审批链序列化失败", ex);
         }
     }
@@ -1788,7 +1795,7 @@ public class TuitionService {
         try {
             return objectMapper.readValue(chain, new TypeReference<>() {
             });
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             return List.of();
         }
     }
@@ -1841,7 +1848,7 @@ public class TuitionService {
     private void appendIn(StringBuilder where, List<Object> args, String column,
                           List<String> values) {
         where.append(" AND ").append(column).append(" IN (")
-                .append(String.join(",", java.util.Collections.nCopies(values.size(), "?")))
+                .append(String.join(",", Collections.nCopies(values.size(), "?")))
                 .append(")");
         args.addAll(values);
     }
@@ -1856,7 +1863,7 @@ public class TuitionService {
             return;
         }
         where.append(" AND campus_id IN (")
-                .append(String.join(",", java.util.Collections.nCopies(campuses.size(), "?")))
+                .append(String.join(",", Collections.nCopies(campuses.size(), "?")))
                 .append(")");
         args.addAll(campuses);
     }

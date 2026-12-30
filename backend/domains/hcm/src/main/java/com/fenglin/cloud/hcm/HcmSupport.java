@@ -1,12 +1,14 @@
 package com.fenglin.cloud.hcm;
 
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.tenant.TenantContext;
-import org.springframework.http.HttpStatus;
-
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.Set;
 import java.util.UUID;
+
+import org.springframework.http.HttpStatus;
+
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
  * 组织人事通用校验与工具方法：租户上下文、日期解析、ID 生成与统一错误码。
@@ -69,7 +71,7 @@ final class HcmSupport {
         }
     }
 
-    static String requireEnum(String value, java.util.Set<String> allowed, String field,
+    static String requireEnum(String value, Set<String> allowed, String field,
                               String fallback) {
         String trimmed = trimToNull(value);
         if (trimmed == null) {

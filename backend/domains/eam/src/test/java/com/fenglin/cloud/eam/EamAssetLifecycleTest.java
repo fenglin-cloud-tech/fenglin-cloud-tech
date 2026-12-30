@@ -1,5 +1,10 @@
 package com.fenglin.cloud.eam;
 
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -9,9 +14,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-
-import java.util.ArrayList;
-import java.util.List;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import static com.fenglin.cloud.eam.EamTestSupport.as;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -48,8 +51,8 @@ class EamAssetLifecycleTest {
         String assetId = asset.path("id").asText();
         assertEquals("IDLE", asset.path("status").asText());
         assertEquals("FL-2026-0021", asset.path("assetNo").asText(), "按年度与序号自动生成资产编码");
-        assertEquals(0, asset.path("originalCost").decimalValue().compareTo(new java.math.BigDecimal("12000.00")));
-        assertEquals(0, asset.path("netValue").decimalValue().compareTo(new java.math.BigDecimal("12000.00")));
+        assertEquals(0, asset.path("originalCost").decimalValue().compareTo(new BigDecimal("12000.00")));
+        assertEquals(0, asset.path("netValue").decimalValue().compareTo(new BigDecimal("12000.00")));
         assertEquals(1, asset.path("accessories").size());
 
         mockMvc.perform(as(post("/api/eam/assets/" + assetId + "/issue"), "tnt_demo", "u_eam",
@@ -154,7 +157,7 @@ class EamAssetLifecycleTest {
         }
         assertTrue(accessoryId != null, "应能查询到新增的附属设备");
 
-        mockMvc.perform(as(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+        mockMvc.perform(as(MockMvcRequestBuilders
                         .put("/api/eam/assets/ast_demo_004/accessories/" + accessoryId),
                         "tnt_demo", "u_eam", "TENANT_ADMIN", EamTestSupport.ALL_PERMISSIONS)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -162,7 +165,7 @@ class EamAssetLifecycleTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.quantity").value(3));
 
-        mockMvc.perform(as(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+        mockMvc.perform(as(MockMvcRequestBuilders
                         .delete("/api/eam/assets/ast_demo_004/accessories/" + accessoryId),
                         "tnt_demo", "u_eam", "TENANT_ADMIN", EamTestSupport.ALL_PERMISSIONS))
                 .andExpect(status().isOk());
@@ -192,7 +195,7 @@ class EamAssetLifecycleTest {
             request.contentType(MediaType.APPLICATION_JSON).content(body);
         }
         String response = mockMvc.perform(request).andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         return MAPPER.readTree(response).path("data");
     }
 }

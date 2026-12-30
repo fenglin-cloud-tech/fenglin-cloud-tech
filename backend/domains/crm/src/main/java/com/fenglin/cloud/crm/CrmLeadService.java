@@ -1,26 +1,5 @@
 package com.fenglin.cloud.crm;
 
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.audit.AuditClient;
-import com.fenglin.cloud.common.audit.AuditEvent;
-import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.crm.CrmDtos.Account;
-import com.fenglin.cloud.crm.CrmDtos.AccountRequest;
-import com.fenglin.cloud.crm.CrmDtos.ConvertRequest;
-import com.fenglin.cloud.crm.CrmDtos.Conversion;
-import com.fenglin.cloud.crm.CrmDtos.Lead;
-import com.fenglin.cloud.crm.CrmDtos.LeadPage;
-import com.fenglin.cloud.crm.CrmDtos.LeadRequest;
-import com.fenglin.cloud.crm.CrmDtos.Opportunity;
-import com.fenglin.cloud.crm.CrmDtos.OpportunityRequest;
-import com.fenglin.cloud.crm.CrmRepository.AccountRow;
-import com.fenglin.cloud.crm.CrmRepository.LeadRow;
-import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -29,6 +8,28 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.audit.AuditClient;
+import com.fenglin.cloud.common.audit.AuditEvent;
+import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.crm.CrmDtos.Account;
+import com.fenglin.cloud.crm.CrmDtos.AccountRequest;
+import com.fenglin.cloud.crm.CrmDtos.Conversion;
+import com.fenglin.cloud.crm.CrmDtos.ConvertRequest;
+import com.fenglin.cloud.crm.CrmDtos.Lead;
+import com.fenglin.cloud.crm.CrmDtos.LeadPage;
+import com.fenglin.cloud.crm.CrmDtos.LeadRequest;
+import com.fenglin.cloud.crm.CrmDtos.Opportunity;
+import com.fenglin.cloud.crm.CrmDtos.OpportunityRequest;
+import com.fenglin.cloud.crm.CrmRepository.AccountRow;
+import com.fenglin.cloud.crm.CrmRepository.LeadRow;
+import com.fenglin.cloud.eventbus.DomainEventPublisher;
 
 /**
  * 线索管理：来源/状态/负责人，确认有效后转化为客户与商机。

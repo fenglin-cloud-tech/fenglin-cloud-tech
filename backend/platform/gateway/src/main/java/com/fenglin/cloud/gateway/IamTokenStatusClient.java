@@ -1,19 +1,21 @@
 package com.fenglin.cloud.gateway;
 
+import java.time.Duration;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
 
-import java.time.Duration;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
 
 /**
  * 通过 IAM 内部接口校验令牌状态：账号停用、口令重置、角色变更会自增 token_version，
@@ -101,7 +103,7 @@ public class IamTokenStatusClient implements TokenStatusClient {
                     .timeout(Duration.ofMillis(timeoutMillis))
                     .block();
             return body == null ? null : body.path("data").path("epoch").asLong(0);
-        } catch (Exception ex) {
+        } catch (RuntimeException ex) {
             log.warn("令牌吊销纪元拉取失败（不影响逐请求校验）：{}", ex.getMessage());
             return null;
         }
@@ -144,7 +146,7 @@ public class IamTokenStatusClient implements TokenStatusClient {
                 });
     }
 
-    private void serviceHeaders(org.springframework.http.HttpHeaders headers) {
+    private void serviceHeaders(HttpHeaders headers) {
         String token = serviceTokenService.tokenOrNull();
         if (token != null) {
             headers.set(ServiceTokenService.HEADER, token);

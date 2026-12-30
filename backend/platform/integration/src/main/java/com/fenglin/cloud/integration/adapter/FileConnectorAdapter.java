@@ -1,12 +1,13 @@
 package com.fenglin.cloud.integration.adapter;
 
+import org.springframework.stereotype.Component;
+
 import com.fenglin.cloud.integration.adapter.AdapterException.FailureType;
 import com.fenglin.cloud.integration.adapter.AdapterModels.FetchPage;
 import com.fenglin.cloud.integration.adapter.AdapterModels.FetchRequest;
 import com.fenglin.cloud.integration.adapter.AdapterModels.ProbeRequest;
 import com.fenglin.cloud.integration.adapter.AdapterModels.ProbeResult;
 import com.fenglin.cloud.integration.adapter.AdapterModels.SendRequest;
-import org.springframework.stereotype.Component;
 
 /**
  * FILE（SFTP/S3）适配器占位：文件交换依赖 SFTP/S3 客户端与对象存储组件，

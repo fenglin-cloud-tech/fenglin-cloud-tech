@@ -1,8 +1,9 @@
 package com.fenglin.cloud.edu;
 
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.edu.AdmissionDtos.ApplicationRequest;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -12,13 +13,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.edu.AdmissionDtos.ApplicationRequest;
 
 /**
  * 教育域开放 API（/open/v1/edu/**）：合作渠道报名、学籍状态自助查询、课表与账单自助查询。
  * 开放接口仍走 tenant + scope 鉴权与校区数据范围，不暴露内部实体 ID。
  */
+@Tag(name = "教育 · EduOpen")
 @RestController
 @RequestMapping("/open/v1/edu")
 public class EduOpenController {

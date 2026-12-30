@@ -1,5 +1,15 @@
 package com.fenglin.cloud.fin;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.fin.FinDtos.ActionRequest;
@@ -20,14 +30,6 @@ import com.fenglin.cloud.fin.FinTravelDtos.TravelStandardRequest;
 import com.fenglin.cloud.fin.FinTravelDtos.TravelStatement;
 import com.fenglin.cloud.fin.FinTravelDtos.TravelStatementGenerate;
 import com.fenglin.cloud.fin.FinTravelDtos.TravelStatementPage;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 商旅与差旅接口：差旅标准、出差申请与审批、机票/酒店/用车预订、改签取消、
@@ -36,6 +38,7 @@ import org.springframework.web.bind.annotation.RestController;
  * <p>权限点：{@code fin:travel:read/write/approve}；审批通过发布
  * {@code fl.fin.travel.approved.v1}。</p>
  */
+@Tag(name = "财务 · FinTravel")
 @RestController
 @RequestMapping("/api/fin/travel")
 public class FinTravelController {

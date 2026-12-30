@@ -1,6 +1,7 @@
 package com.fenglin.cloud.rls;
 
 import java.sql.SQLException;
+import javax.sql.DataSource;
 
 /**
  * L2/L3 独立实例数据源注册表。按 {@code instance/cluster} 复用连接池，
@@ -11,5 +12,5 @@ public interface TenantDataSourceRegistry {
     /**
      * 解析独立实例数据源；共享形态（L0/L1）不应调用。
      */
-    javax.sql.DataSource resolve(TenantRoute route) throws SQLException;
+    DataSource resolve(TenantRoute route) throws SQLException;
 }

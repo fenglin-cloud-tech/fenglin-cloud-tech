@@ -1,8 +1,5 @@
 package com.fenglin.cloud.suite.bundle;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fenglin.cloud.common.api.SuiteFactoryErrors;
-
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -20,6 +17,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
+
+import com.fasterxml.jackson.databind.JsonNode;
+
+import com.fenglin.cloud.common.api.SuiteFactoryErrors;
 
 /**
  * {@code .flsuite} 制品包解包与安全校验（设计 01 §3.1）。

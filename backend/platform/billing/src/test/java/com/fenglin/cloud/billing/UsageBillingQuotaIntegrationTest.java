@@ -1,9 +1,8 @@
 package com.fenglin.cloud.billing;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import java.math.BigDecimal;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.billing.service.BillService;
-import com.fenglin.cloud.billing.repository.SubscriptionRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -11,9 +10,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-import java.math.BigDecimal;
+import com.fenglin.cloud.billing.repository.SubscriptionRepository;
+import com.fenglin.cloud.billing.service.BillService;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -139,7 +140,7 @@ class UsageBillingQuotaIntegrationTest {
         consume(tenantId, "apiQps", "1", "quota-qps-1", 400);
     }
 
-    private org.springframework.test.web.servlet.ResultActions consume(String tenantId, String key,
+    private ResultActions consume(String tenantId, String key,
                                                                      String quantity, String dedup,
                                                                      int expectedStatus)
             throws Exception {

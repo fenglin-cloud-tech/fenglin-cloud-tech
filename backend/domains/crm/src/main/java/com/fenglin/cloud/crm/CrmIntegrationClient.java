@@ -1,7 +1,10 @@
 package com.fenglin.cloud.crm;
 
+import java.net.http.HttpClient;
+import java.time.Duration;
+import java.util.Map;
+
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fenglin.cloud.common.api.ApiException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -10,9 +13,9 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
-import java.net.http.HttpClient;
-import java.time.Duration;
-import java.util.Map;
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.serviceauth.ServiceAuthInterceptor;
+import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
 
 /**
  * 客户域跨域集成客户端：SCM 库存预留/出库/退货、FIN 开票/收款/预算、GRC 合同。
@@ -33,7 +36,7 @@ public class CrmIntegrationClient {
                                 @Value("${fl.crm.fin-base-url:}") String finBaseUrl,
                                 @Value("${fl.crm.grc-base-url:}") String grcBaseUrl,
                                 @Value("${fl.crm.integration-timeout-ms:1500}") long timeoutMillis,
-                                com.fenglin.cloud.common.serviceauth.ServiceTokenService tokenService) {
+                                ServiceTokenService tokenService) {
         Duration timeout = Duration.ofMillis(Math.max(200, timeoutMillis));
         this.scm = client(scmBaseUrl, timeout, tokenService);
         this.fin = client(finBaseUrl, timeout, tokenService);
@@ -41,7 +44,7 @@ public class CrmIntegrationClient {
     }
 
     private static RestClient client(String baseUrl, Duration timeout,
-                                     com.fenglin.cloud.common.serviceauth.ServiceTokenService
+                                     ServiceTokenService
                                              tokenService) {
         if (baseUrl == null || baseUrl.isBlank()) {
             return null;
@@ -53,7 +56,7 @@ public class CrmIntegrationClient {
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
         factory.setReadTimeout(timeout);
         return RestClient.builder().baseUrl(baseUrl).requestFactory(factory)
-                .requestInterceptor(new com.fenglin.cloud.common.serviceauth.ServiceAuthInterceptor(
+                .requestInterceptor(new ServiceAuthInterceptor(
                         tokenService))
                 .build();
     }
@@ -152,9 +155,8 @@ public class CrmIntegrationClient {
                     .body(body)
                     .retrieve()
                     .body(JsonNode.class);
-        } catch (Exception ex) {
-            log.warn("[crm-integration] {}调用失败 tenant={} uri={} error={}", label, tenantId, uri,
-                    ex.toString());
+        } catch (RuntimeException ex) {
+            log.warn("[crm-integration] {}调用失败 tenant={} uri={} error={}", label, tenantId, uri, ex.toString());
             throw ApiException.conflict(label + "调用失败：" + rootMessage(ex));
         }
         if (response == null || !"OK".equals(response.path("code").asText(""))) {

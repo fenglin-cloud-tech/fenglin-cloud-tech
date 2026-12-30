@@ -1,5 +1,7 @@
 package com.fenglin.cloud.ai;
 
+import java.nio.charset.StandardCharsets;
+
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -76,7 +78,7 @@ class AiRiskSmokeTest {
                 .andExpect(jsonPath("$.data.low").value(1))
                 .andExpect(jsonPath("$.data.modelCode").value("risk_churn_v1"))
                 .andReturn();
-        String body = result.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        String body = result.getResponse().getContentAsString(StandardCharsets.UTF_8);
         assertTrue(body.contains("\"customerId\":\"cus_demo_001\""));
         assertTrue(body.contains("\"score\":71.69"), body);
 
@@ -103,7 +105,7 @@ class AiRiskSmokeTest {
                 .andExpect(jsonPath("$.data.high").value(3))
                 .andExpect(jsonPath("$.data.medium").value(1))
                 .andReturn();
-        String body = detected.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        String body = detected.getResponse().getContentAsString(StandardCharsets.UTF_8);
         assertTrue(body.contains("\"seriesType\":\"REVENUE\""));
         assertTrue(body.contains("\"period\":\"2026-09\""));
         assertTrue(body.contains("\"direction\":\"LOW\""));

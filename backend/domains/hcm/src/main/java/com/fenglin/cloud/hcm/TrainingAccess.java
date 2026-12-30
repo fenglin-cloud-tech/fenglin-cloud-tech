@@ -1,7 +1,8 @@
 package com.fenglin.cloud.hcm;
 
-import com.fenglin.cloud.common.api.ApiException;
 import org.springframework.stereotype.Component;
+
+import com.fenglin.cloud.common.api.ApiException;
 
 /**
  * 培训与学习数据范围：HR 管理员/租户管理员看全租户，HR 经理看本部门子树，员工仅本人。

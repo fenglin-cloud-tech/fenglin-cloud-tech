@@ -1,5 +1,12 @@
 package com.fenglin.cloud.gateway;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
@@ -11,12 +18,6 @@ import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
-
-import java.nio.charset.StandardCharsets;
-import java.util.Collection;
-import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * 网关权益过滤（拦截点 3）：认证后读取租户权益快照，注入单元与版本头，并按路由单元组拦截。
@@ -60,8 +61,8 @@ public class EntitlementFilter implements GlobalFilter, Ordered {
             return chain.filter(exchange);
         }
         return cache.load(tenantId)
-                .map(java.util.Optional::of)
-                .defaultIfEmpty(java.util.Optional.empty())
+                .map(Optional::of)
+                .defaultIfEmpty(Optional.empty())
                 .flatMap(optional -> {
                     if (optional.isEmpty()) {
                         if (platform) {

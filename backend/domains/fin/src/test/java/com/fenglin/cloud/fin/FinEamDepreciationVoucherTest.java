@@ -2,6 +2,7 @@ package com.fenglin.cloud.fin;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -99,7 +100,7 @@ class FinEamDepreciationVoucherTest {
                 .andExpect(jsonPath("$.data.periodNo").value("2026-03"))
                 .andExpect(jsonPath("$.data.crossPeriod").value(true))
                 .andExpect(jsonPath("$.data.memo").value(
-                        org.hamcrest.Matchers.containsString("跨期")));
+                        Matchers.containsString("跨期")));
     }
 
     private JsonNode performInternal(String body) throws Exception {

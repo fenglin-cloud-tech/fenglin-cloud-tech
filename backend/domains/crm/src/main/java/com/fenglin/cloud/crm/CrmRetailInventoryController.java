@@ -1,11 +1,8 @@
 package com.fenglin.cloud.crm;
 
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.crm.CrmRetailDtos.Recon;
-import com.fenglin.cloud.crm.CrmRetailDtos.ReconRequest;
-import com.fenglin.cloud.crm.CrmRetailDtos.Stock;
-import com.fenglin.cloud.crm.CrmRetailDtos.StockRequest;
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,11 +11,17 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.crm.CrmRetailDtos.Recon;
+import com.fenglin.cloud.crm.CrmRetailDtos.ReconRequest;
+import com.fenglin.cloud.crm.CrmRetailDtos.Stock;
+import com.fenglin.cloud.crm.CrmRetailDtos.StockRequest;
 
 /**
  * 门店库存与渠道库存对账接口。权限点：crm:inventory:read/write/reconcile。
  */
+@Tag(name = "客户关系 · CrmRetailInventory")
 @RestController
 @RequestMapping("/api/crm/retail/inventory")
 public class CrmRetailInventoryController {

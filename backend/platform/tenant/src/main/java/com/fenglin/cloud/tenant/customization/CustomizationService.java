@@ -1,7 +1,22 @@
 package com.fenglin.cloud.tenant.customization;
 
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.SuiteFactoryErrors;
 import com.fenglin.cloud.common.audit.AuditClient;
@@ -15,19 +30,6 @@ import com.fenglin.cloud.tenant.customization.CustomizationDtos.CustomizationVie
 import com.fenglin.cloud.tenant.customization.CustomizationDtos.EffectiveConfig;
 import com.fenglin.cloud.tenant.customization.CustomizationDtos.ValidationView;
 import com.fenglin.cloud.tenant.suite.IdempotencyRepository;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 六类租户自定义（FIELD/MENU/FLOW/REPORT/DICTIONARY/FLAG）的全生命周期：
@@ -435,18 +437,18 @@ public class CustomizationService {
         try {
             return MAPPER.readValue(json, new TypeReference<>() {
             });
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             return Map.of();
         }
     }
 
-    private static com.fasterxml.jackson.databind.JsonNode parse(String json) {
+    private static JsonNode parse(String json) {
         if (json == null || json.isBlank()) {
             return null;
         }
         try {
             return MAPPER.readTree(json);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             return null;
         }
     }
@@ -454,7 +456,7 @@ public class CustomizationService {
     private static String json(Object value) {
         try {
             return MAPPER.writeValueAsString(value);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw new IllegalStateException("配置 JSON 序列化失败", ex);
         }
     }
@@ -469,7 +471,7 @@ public class CustomizationService {
         }
         try {
             return MAPPER.readValue(json, ValidationView.class);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             return new ValidationView(true, List.of());
         }
     }

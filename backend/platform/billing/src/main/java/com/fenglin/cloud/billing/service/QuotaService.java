@@ -1,13 +1,5 @@
 package com.fenglin.cloud.billing.service;
 
-import com.fenglin.cloud.billing.BillingProperties;
-import com.fenglin.cloud.billing.api.BillingDtos;
-import com.fenglin.cloud.billing.repository.PlanRepository;
-import com.fenglin.cloud.billing.repository.SubscriptionRepository;
-import com.fenglin.cloud.billing.repository.UsageRepository;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -17,7 +9,17 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.fenglin.cloud.billing.BillingProperties;
+import com.fenglin.cloud.billing.api.BillingDtos;
+import com.fenglin.cloud.billing.repository.PlanRepository;
+import com.fenglin.cloud.billing.repository.SubscriptionRepository;
+import com.fenglin.cloud.billing.repository.UsageRepository;
 
 /**
  * 套餐配额：QPS 由网关执行，存储 / 导出 / 事件推送由业务服务在边界调用本服务校验与记账。
@@ -169,7 +171,7 @@ public class QuotaService {
         Instant next = monthStart(periodStart.plusSeconds(32L * 86400));
         return usage.rollupsBetween(tenantId, meter, periodStart, next).stream()
                 .map(UsageRepository.RollupRow::quantity)
-                .filter(java.util.Objects::nonNull)
+                .filter(Objects::nonNull)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 

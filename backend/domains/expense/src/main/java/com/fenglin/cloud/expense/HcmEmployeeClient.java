@@ -1,5 +1,10 @@
 package com.fenglin.cloud.expense;
 
+import java.net.http.HttpClient;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -8,10 +13,7 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
-import java.net.http.HttpClient;
-import java.time.Duration;
-import java.util.ArrayList;
-import java.util.List;
+import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
 
 /**
  * HCM 员工组织投影同步客户端：启动时全量同步，或在费用域首次遇到未投影员工时按租户兜底同步。
@@ -26,7 +28,7 @@ public class HcmEmployeeClient {
 
     public HcmEmployeeClient(@Value("${fl.expense.hcm-base-url:}") String baseUrl,
                              @Value("${fl.expense.hcm-timeout-ms:1500}") long timeoutMillis,
-                             com.fenglin.cloud.common.serviceauth.ServiceTokenService
+                             ServiceTokenService
                                      serviceTokenService) {
         if (baseUrl == null || baseUrl.isBlank()) {
             this.restClient = null;
@@ -92,7 +94,7 @@ public class HcmEmployeeClient {
             int count = projectionService.replaceFromSync(items);
             log.info("[expense-hcm] 已同步员工投影 {} 条，tenant={}", count,
                     tenantId == null ? "ALL" : tenantId);
-        } catch (Exception ex) {
+        } catch (RuntimeException ex) {
             log.warn("[expense-hcm] 员工投影同步失败，tenant={}, error={}",
                     tenantId == null ? "ALL" : tenantId, ex.toString());
         }

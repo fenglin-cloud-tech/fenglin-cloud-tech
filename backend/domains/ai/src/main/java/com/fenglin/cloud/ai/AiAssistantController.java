@@ -1,11 +1,8 @@
 package com.fenglin.cloud.ai;
 
-import com.fenglin.cloud.ai.AiDtos.AskRequest;
-import com.fenglin.cloud.ai.AiDtos.AssistantAnswer;
-import com.fenglin.cloud.ai.AiDtos.CatalogEntry;
-import com.fenglin.cloud.ai.AiDtos.QuestionPage;
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.security.RequirePermission;
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,13 +11,19 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
+import com.fenglin.cloud.ai.AiDtos.AskRequest;
+import com.fenglin.cloud.ai.AiDtos.AssistantAnswer;
+import com.fenglin.cloud.ai.AiDtos.CatalogEntry;
+import com.fenglin.cloud.ai.AiDtos.QuestionPage;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
 
 /**
  * 智能问答接口，契约见 ecosystem/contracts/openapi/ai.yaml。
  * 权限点：ai:assistant:ask（检索口径、提问与查看本人可见的问答记录）。
  * 答案只基于租户内数据与口径，检索不到时返回 NO_DATA。
  */
+@Tag(name = "智能助手 · AiAssistant")
 @RestController
 @RequestMapping("/api/ai/assistant")
 public class AiAssistantController {

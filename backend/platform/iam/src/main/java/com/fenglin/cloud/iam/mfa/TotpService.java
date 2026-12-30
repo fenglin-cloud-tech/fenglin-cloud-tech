@@ -1,11 +1,13 @@
 package com.fenglin.cloud.iam.mfa;
 
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.security.InvalidKeyException;
 import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 
 /**
  * RFC 6238 TOTP（HMAC-SHA1，6 位，30 秒步长）实现。
@@ -76,7 +78,7 @@ public class TotpService {
                     | (hash[offset + 3] & 0xFF);
             int otp = binary % 1_000_000;
             return String.format("%06d", otp);
-        } catch (Exception ex) {
+        } catch (NoSuchAlgorithmException | InvalidKeyException ex) {
             throw new IllegalStateException("TOTP 计算失败", ex);
         }
     }

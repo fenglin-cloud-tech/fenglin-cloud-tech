@@ -1,5 +1,7 @@
 package com.fenglin.cloud.hcm;
 
+import java.util.Set;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -8,8 +10,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.Set;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import static com.fenglin.cloud.hcm.HcmTestSupport.as;
 import static com.fenglin.cloud.hcm.HcmTestSupport.asUser;
@@ -159,7 +160,7 @@ class PerfPermissionTest {
         }
     }
 
-    private JsonNode read(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
+    private JsonNode read(MockHttpServletRequestBuilder
                                   builder, String userId, String role, String... permissions)
             throws Exception {
         String body = mockMvc.perform(asUser(builder, "tnt_demo", userId, role, permissions))

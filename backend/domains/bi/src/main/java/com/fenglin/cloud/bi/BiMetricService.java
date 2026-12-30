@@ -1,8 +1,25 @@
 package com.fenglin.cloud.bi;
 
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.bi.BiDtos.Asset;
 import com.fenglin.cloud.bi.BiDtos.Dataset;
 import com.fenglin.cloud.bi.BiDtos.DatasetField;
@@ -25,21 +42,6 @@ import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneOffset;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.regex.Pattern;
 
 /**
  * 指标与数据资产：指标目录与口径版本、血缘、数据资产、质量规则与业务术语表。
@@ -333,7 +335,7 @@ public class BiMetricService {
                 BiSupport.MAX_QUERY_LIMIT * 10)) {
             try {
                 rows.add(objectMapper.readValue(json, ROW_TYPE));
-            } catch (Exception ex) {
+            } catch (JsonProcessingException ex) {
                 throw new IllegalStateException("分析快照行解析失败", ex);
             }
         }
@@ -476,7 +478,7 @@ public class BiMetricService {
             JsonNode node = objectMapper.readTree(expression);
             JsonNode value = node.get(key);
             return value == null || value.isNull() ? null : value.decimalValue();
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw ApiException.badRequest("RANGE 表达式必须为 JSON，如 {\"min\":0,\"max\":100}");
         }
     }

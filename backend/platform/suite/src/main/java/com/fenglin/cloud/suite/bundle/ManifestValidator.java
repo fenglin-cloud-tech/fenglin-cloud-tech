@@ -1,11 +1,5 @@
 package com.fenglin.cloud.suite.bundle;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.UnitDiff;
-import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.ValidationError;
-import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.ValidationReport;
-import org.springframework.stereotype.Component;
-
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
@@ -13,6 +7,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import org.springframework.stereotype.Component;
+
+import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.UnitDiff;
+import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.ValidationError;
+import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.ValidationReport;
 
 /**
  * 套件清单结构校验（contracts/suite-manifest.schema.json，子集实现）。

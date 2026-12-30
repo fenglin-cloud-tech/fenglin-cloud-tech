@@ -1,13 +1,6 @@
 package com.fenglin.cloud.fin;
 
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.fin.FinDtos.ActionRequest;
-import com.fenglin.cloud.fin.FinDtos.CreateVoucherRequest;
-import com.fenglin.cloud.fin.FinDtos.UpdateVoucherRequest;
-import com.fenglin.cloud.fin.FinDtos.Voucher;
-import com.fenglin.cloud.fin.FinDtos.VoucherPage;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,9 +10,19 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.fin.FinDtos.ActionRequest;
+import com.fenglin.cloud.fin.FinDtos.CreateVoucherRequest;
+import com.fenglin.cloud.fin.FinDtos.UpdateVoucherRequest;
+import com.fenglin.cloud.fin.FinDtos.Voucher;
+import com.fenglin.cloud.fin.FinDtos.VoucherPage;
+
 /**
  * 凭证接口：录入、修改、提交、审核、记账与红冲。
  */
+@Tag(name = "财务 · FinVoucher")
 @RestController
 @RequestMapping("/api/fin/vouchers")
 public class FinVoucherController {

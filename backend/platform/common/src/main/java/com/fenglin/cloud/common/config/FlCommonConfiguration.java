@@ -1,12 +1,5 @@
 package com.fenglin.cloud.common.config;
 
-import com.fenglin.cloud.common.api.GlobalExceptionHandler;
-import com.fenglin.cloud.common.security.PermissionInterceptor;
-import com.fenglin.cloud.common.security.UnitEntitlementInterceptor;
-import com.fenglin.cloud.common.serviceauth.ServiceAuthFilter;
-import com.fenglin.cloud.common.serviceauth.ServiceAuthProperties;
-import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
-import com.fenglin.cloud.common.tenant.TenantContextFilter;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
@@ -15,6 +8,15 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+import com.fenglin.cloud.common.api.GlobalExceptionHandler;
+import com.fenglin.cloud.common.security.PermissionInterceptor;
+import com.fenglin.cloud.common.security.UnitEntitlementInterceptor;
+import com.fenglin.cloud.common.serviceauth.ServiceAuthFilter;
+import com.fenglin.cloud.common.serviceauth.ServiceAuthProperties;
+import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
+import com.fenglin.cloud.common.tenant.TenantContextFilter;
+import com.fenglin.cloud.common.tenant.TenantContextTaskDecorator;
 
 /**
  * 所有 Servlet 型服务通过 @EnableFlCommon 引入：租户上下文、权限拦截、统一异常。
@@ -50,6 +52,15 @@ public class FlCommonConfiguration {
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 10);
         registration.addUrlPatterns("/*");
         return registration;
+    }
+
+    /**
+     * 异步任务租户透传：Spring Boot 会自动把它装配到应用默认线程池。
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    public TenantContextTaskDecorator tenantContextTaskDecorator() {
+        return new TenantContextTaskDecorator();
     }
 
     @Bean

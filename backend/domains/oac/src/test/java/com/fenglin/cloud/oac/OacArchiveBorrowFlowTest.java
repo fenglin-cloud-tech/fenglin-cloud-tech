@@ -1,5 +1,8 @@
 package com.fenglin.cloud.oac;
 
+import java.util.HashSet;
+import java.util.Set;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -110,8 +113,8 @@ class OacArchiveBorrowFlowTest {
         assertTrue(overdue, "到期日早于当天的借阅应标记逾期");
     }
 
-    private java.util.Set<String> actions(JsonNode logs) {
-        java.util.Set<String> actions = new java.util.HashSet<>();
+    private Set<String> actions(JsonNode logs) {
+        Set<String> actions = new HashSet<>();
         for (JsonNode log : logs) {
             actions.add(log.path("action").asText());
         }

@@ -1,11 +1,6 @@
 package com.fenglin.cloud.fin;
 
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.fin.FinArapDtos.CreatePartnerRequest;
-import com.fenglin.cloud.fin.FinArapDtos.Partner;
-import com.fenglin.cloud.fin.FinArapDtos.PartnerPage;
-import com.fenglin.cloud.fin.FinArapDtos.UpdatePartnerRequest;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -15,9 +10,17 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.fin.FinArapDtos.CreatePartnerRequest;
+import com.fenglin.cloud.fin.FinArapDtos.Partner;
+import com.fenglin.cloud.fin.FinArapDtos.PartnerPage;
+import com.fenglin.cloud.fin.FinArapDtos.UpdatePartnerRequest;
+
 /**
  * 往来单位主数据接口（P1 财务侧客户/供应商）。
  */
+@Tag(name = "财务 · FinParty")
 @RestController
 @RequestMapping("/api/fin/partners")
 public class FinPartyController {

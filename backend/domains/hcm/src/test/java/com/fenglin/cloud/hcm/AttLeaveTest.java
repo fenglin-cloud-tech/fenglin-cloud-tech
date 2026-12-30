@@ -1,5 +1,7 @@
 package com.fenglin.cloud.hcm;
 
+import java.nio.charset.StandardCharsets;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -9,8 +11,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.nio.charset.StandardCharsets;
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 
 import static com.fenglin.cloud.hcm.AttTestSupport.as;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -41,11 +42,11 @@ class AttLeaveTest {
         mockMvc.perform(as(get("/api/hcm/attendance/meta"), "tnt_demo", "u_zhangsan", "EMPLOYEE",
                         "att:read"))
                 .andExpect(status().isOk())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                .andExpect(MockMvcResultMatchers
                         .jsonPath("$.data.leaveTypes.length()").value(5))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                .andExpect(MockMvcResultMatchers
                         .jsonPath("$.data.shifts.length()").value(3))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                .andExpect(MockMvcResultMatchers
                         .jsonPath("$.data.templates.length()").value(2));
 
         JsonNode applied = postJson("/api/hcm/attendance/leaves", "tnt_demo", "u_zhangsan",
@@ -85,7 +86,7 @@ class AttLeaveTest {
                         "u_zhangsan", "EMPLOYEE", "att:read", "att:leave:approve")
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isForbidden())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                .andExpect(MockMvcResultMatchers
                         .jsonPath("$.code").value("FL100403"));
 
         postJson("/api/hcm/attendance/leaves/" + leaveId + "/approve", "tnt_demo", "u_hrmanager",
@@ -126,7 +127,7 @@ class AttLeaveTest {
                         "u_hradmin", "HR_ADMIN", "att:read", "att:leave:approve")
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isUnprocessableEntity())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                .andExpect(MockMvcResultMatchers
                         .jsonPath("$.code").value("FL100422"));
     }
 

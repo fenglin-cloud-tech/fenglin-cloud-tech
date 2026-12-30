@@ -1,19 +1,6 @@
 package com.fenglin.cloud.tenant.isolation;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.rls.TenantDataSourceRegistry;
-import com.fenglin.cloud.rls.TenantRoute;
-import com.fenglin.cloud.tenant.TenantEventPublisher;
-import com.fenglin.cloud.tenant.isolation.IsolationRepository.BackupRow;
-import com.fenglin.cloud.tenant.isolation.IsolationRepository.RouteRow;
-import com.fenglin.cloud.tenant.isolation.IsolationRepository.TenantRow;
-import com.fenglin.cloud.tenant.isolation.TenantTableCloner.CloneResult;
-import com.fenglin.cloud.tenant.isolation.TenantTableCloner.VerificationResult;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.stereotype.Service;
-
-import javax.sql.DataSource;
+import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -23,6 +10,21 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import javax.sql.DataSource;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.stereotype.Service;
+
+import com.fenglin.cloud.rls.TenantDataSourceRegistry;
+import com.fenglin.cloud.rls.TenantRoute;
+import com.fenglin.cloud.tenant.TenantEventPublisher;
+import com.fenglin.cloud.tenant.isolation.IsolationRepository.BackupRow;
+import com.fenglin.cloud.tenant.isolation.IsolationRepository.RouteRow;
+import com.fenglin.cloud.tenant.isolation.IsolationRepository.TenantRow;
+import com.fenglin.cloud.tenant.isolation.TenantTableCloner.CloneResult;
+import com.fenglin.cloud.tenant.isolation.TenantTableCloner.VerificationResult;
 
 /**
  * 分级备份与单租户恢复（设计 04 §6）。
@@ -159,7 +161,7 @@ public class BackupService {
                     route.level(), route.clusterCode(), route.databaseName(), route.schemaName(),
                     route.shardKey(), route.dsnSecretRef(), route.maxPoolSize(), route.status(),
                     route.version()));
-        } catch (java.sql.SQLException ex) {
+        } catch (SQLException ex) {
             throw IsolationErrors.insufficientCapacity("L2 实例不可用：" + ex.getMessage());
         }
     }

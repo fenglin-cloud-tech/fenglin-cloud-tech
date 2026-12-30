@@ -1,12 +1,5 @@
 package com.fenglin.cloud.cln;
 
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.tenant.TenantContext;
-import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.Timestamp;
@@ -16,10 +9,19 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
  * 临床域通用校验与取值口径：枚举、金额精度、分页、数据范围（院区）与操作人。
@@ -312,7 +314,7 @@ final class ClnSupport {
         }
         args.addAll(campuses);
         return " AND " + column + " IN ("
-                + String.join(",", java.util.Collections.nCopies(campuses.size(), "?")) + ")";
+                + String.join(",", Collections.nCopies(campuses.size(), "?")) + ")";
     }
 
     /** 当前登录人是否具备某权限（用于明文/导出等二次判断）。 */

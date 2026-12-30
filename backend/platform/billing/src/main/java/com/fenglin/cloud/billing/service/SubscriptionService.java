@@ -1,16 +1,5 @@
 package com.fenglin.cloud.billing.service;
 
-import com.fenglin.cloud.billing.BillingProperties;
-import com.fenglin.cloud.billing.api.BillingDtos;
-import com.fenglin.cloud.billing.repository.PlanRepository;
-import com.fenglin.cloud.billing.repository.SubscriptionRepository;
-import com.fenglin.cloud.billing.repository.SubscriptionRepository.ChangeRow;
-import com.fenglin.cloud.billing.repository.SubscriptionRepository.ItemRow;
-import com.fenglin.cloud.billing.repository.SubscriptionRepository.SubscriptionRow;
-import com.fenglin.cloud.billing.repository.UsageRepository;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -23,6 +12,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.fenglin.cloud.billing.BillingProperties;
+import com.fenglin.cloud.billing.api.BillingDtos;
+import com.fenglin.cloud.billing.repository.BillingDocumentRepository;
+import com.fenglin.cloud.billing.repository.PlanRepository;
+import com.fenglin.cloud.billing.repository.SubscriptionRepository;
+import com.fenglin.cloud.billing.repository.SubscriptionRepository.ChangeRow;
+import com.fenglin.cloud.billing.repository.SubscriptionRepository.ItemRow;
+import com.fenglin.cloud.billing.repository.SubscriptionRepository.SubscriptionRow;
+import com.fenglin.cloud.billing.repository.UsageRepository;
+import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
  * 订阅生命周期状态机：试用、开通、变更、续费、停用、恢复、取消、过期。
@@ -37,7 +40,7 @@ public class SubscriptionService {
     private final PlanRepository planRepository;
     private final PlanCatalogService plans;
     private final UsageRepository usage;
-    private final com.fenglin.cloud.billing.repository.BillingDocumentRepository documents;
+    private final BillingDocumentRepository documents;
     private final BillingProperties properties;
     private final BillingEventPublisher events;
     private final BillingJson json;
@@ -47,7 +50,7 @@ public class SubscriptionService {
 
     public SubscriptionService(SubscriptionRepository subscriptions, PlanRepository planRepository,
                                PlanCatalogService plans, UsageRepository usage,
-                               com.fenglin.cloud.billing.repository.BillingDocumentRepository documents,
+                               BillingDocumentRepository documents,
                                BillingProperties properties, BillingEventPublisher events,
                                BillingJson json, BillService bills, ProrationService proration,
                                Clock clock) {
@@ -95,7 +98,8 @@ public class SubscriptionService {
         }
         Map<String, PlanRepository.UnitRow> planUnits = new LinkedHashMap<>();
         plans.units(request.planCode(), version.version()) // 单元目录来自已发布版本快照
-                .forEach(unit -> planUnits.put(unit.unitCode(), unit));        List<PlanRepository.UnitRow> addons = new ArrayList<>();
+                .forEach(unit -> planUnits.put(unit.unitCode(), unit));
+        List<PlanRepository.UnitRow> addons = new ArrayList<>();
         LinkedHashSet<String> required = new LinkedHashSet<>();
         if (request.requiredUnits() != null) {
             required.addAll(request.requiredUnits());
@@ -636,10 +640,10 @@ public class SubscriptionService {
     }
 
     private static String currentActorId() {
-        return com.fenglin.cloud.common.tenant.TenantContext.userId();
+        return TenantContext.userId();
     }
 
     private static String currentActorName() {
-        return com.fenglin.cloud.common.tenant.TenantContext.userName();
+        return TenantContext.userName();
     }
 }

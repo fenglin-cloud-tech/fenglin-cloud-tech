@@ -1,5 +1,6 @@
 package com.fenglin.cloud.search;
 
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -57,12 +58,11 @@ class SearchApiTest {
                 "SELECT COUNT(DISTINCT unit_code) FROM search_index_def", Integer.class);
         Integer objects = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM search_index_def", Integer.class);
-        org.junit.jupiter.api.Assertions.assertEquals(3, families);
+        Assertions.assertEquals(3, families);
         // 47 个运营单元 + 6 个垂直单元（CLN-V01/CLN-V02a/EDU-STU/EDU-ACA/SCM-TMS-01/CRM-V01）
-        org.junit.jupiter.api.Assertions.assertEquals(53, units);
+        Assertions.assertEquals(53, units);
         // 59 个运营对象 + 6 个垂直对象（患者/挂号/学生/班级/运单/POS 订单）
-        org.junit.jupiter.api.Assertions.assertTrue(objects != null && objects >= 65);
-        System.out.println("search registry objects=" + objects + ", units=" + units);
+        Assertions.assertTrue(objects != null && objects >= 65, "search registry objects=" + objects);
     }
 
     @Test

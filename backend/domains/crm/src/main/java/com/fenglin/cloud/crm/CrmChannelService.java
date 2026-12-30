@@ -1,5 +1,20 @@
 package com.fenglin.cloud.crm;
 
+import java.math.BigDecimal;
+import java.sql.Date;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -32,19 +47,6 @@ import com.fenglin.cloud.crm.CrmChannelRepository.PolicyRow;
 import com.fenglin.cloud.crm.CrmChannelRepository.RebateRuleRow;
 import com.fenglin.cloud.crm.CrmChannelRepository.SettlementRow;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 渠道与经销：经销商准入与等级、渠道政策与价格、返利规则与结算、渠道订单（独立单据，
@@ -489,7 +491,7 @@ public class CrmChannelService {
                 WHERE tenant_id = ? AND dealer_id = ? AND order_date BETWEEN ? AND ?
                   AND status IN ('SUBMITTED', 'CONFIRMED', 'SHIPPED', 'CLOSED')
                 """, BigDecimal.class, tenantId, dealer.id(),
-                java.sql.Date.valueOf(periodStart), java.sql.Date.valueOf(periodEnd)));
+                Date.valueOf(periodStart), Date.valueOf(periodEnd)));
         BigDecimal rebateAmount = orderAmount.compareTo(rule.minAmount()) < 0
                 ? CrmSupport.ZERO_AMOUNT
                 : CrmSupport.amount(orderAmount.multiply(rule.rebateRate()));
@@ -504,8 +506,8 @@ public class CrmChannelService {
                     created_by, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'DRAFT', NULL, NULL, ?, ?, ?, ?)
                 """, id, tenantId, settlementNo, dealer.id(), dealer.name(), rule.id(), rule.name(),
-                periodLabel(rule.periodType(), periodStart), java.sql.Date.valueOf(periodStart),
-                java.sql.Date.valueOf(periodEnd), orderAmount, rule.rebateRate(), rebateAmount,
+                periodLabel(rule.periodType(), periodStart), Date.valueOf(periodStart),
+                Date.valueOf(periodEnd), orderAmount, rule.rebateRate(), rebateAmount,
                 CrmSupport.CURRENCY, CrmSupport.trimToNull(request.remark()),
                 CrmSupport.operatorId(), now, now);
         audit(tenantId, "CRM_CHANNEL_SETTLEMENT_CREATE", id,
@@ -721,7 +723,7 @@ public class CrmChannelService {
                         quantity_in_transit, quantity_sold, warehouse_name, remark, created_at)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """, id, tenantId, reportNo, dealer.id(), dealer.name(),
-                    java.sql.Date.valueOf(reportDate),
+                    Date.valueOf(reportDate),
                     CrmSupport.requireText(input.productCode(), "产品编码"),
                     CrmSupport.requireText(input.productName(), "产品名称"),
                     CrmSupport.qty(input.quantityOnHand()),

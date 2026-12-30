@@ -1,14 +1,7 @@
 package com.fenglin.cloud.suite.bundle;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.common.api.SuiteFactoryErrors;
-import com.fenglin.cloud.suite.SuiteFactoryProperties;
-import com.fenglin.cloud.suite.catalog.PlatformCatalog;
-import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.DryRunStep;
-import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.DryRunView;
-import org.springframework.stereotype.Service;
-
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -19,6 +12,17 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.stereotype.Service;
+
+import com.fenglin.cloud.common.api.SuiteFactoryErrors;
+import com.fenglin.cloud.suite.SuiteFactoryProperties;
+import com.fenglin.cloud.suite.catalog.PlatformCatalog;
+import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.DryRunStep;
+import com.fenglin.cloud.suite.dto.SuiteFactoryDtos.DryRunView;
 
 /**
  * 沙箱试装（dry-run）：在 {@code __sandbox__} 租户按 Saga 试装口径做静态可执行性检查，
@@ -141,7 +145,7 @@ public class DryRunService {
                 continue;
             }
             List<String> lines = FlSuiteArchive.splitLines(
-                    new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
+                    new String(bytes, StandardCharsets.UTF_8));
             if (lines.isEmpty()) {
                 problems.add("主数据文件为空：" + file);
                 continue;
@@ -176,7 +180,7 @@ public class DryRunService {
             }
             try {
                 MAPPER.readTree(archive.file(path));
-            } catch (Exception ex) {
+            } catch (IOException ex) {
                 problems.add("示例单据不是合法 JSON：" + path);
             }
         }
@@ -250,7 +254,7 @@ public class DryRunService {
     private static String toJson(Object value) {
         try {
             return MAPPER.writeValueAsString(value);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             return "[]";
         }
     }

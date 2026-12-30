@@ -1,16 +1,18 @@
 package com.fenglin.cloud.tenant.customization;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fenglin.cloud.tenant.suite.SuiteJson;
-import org.springframework.stereotype.Component;
-
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.stereotype.Component;
+
+import com.fenglin.cloud.tenant.suite.SuiteJson;
 
 /**
  * 配置分层与合并（any-01 §5.1）：
@@ -221,7 +223,7 @@ public class SuiteConfigAssembler {
         }
         try {
             return MAPPER.readTree(json);
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw new IllegalStateException("配置 JSON 解析失败", ex);
         }
     }
@@ -260,7 +262,7 @@ public class SuiteConfigAssembler {
                 case "JSON" -> MAPPER.readTree(raw);
                 default -> raw;
             };
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             return raw;
         }
     }

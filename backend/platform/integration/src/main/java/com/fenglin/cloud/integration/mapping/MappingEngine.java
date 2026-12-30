@@ -1,16 +1,17 @@
 package com.fenglin.cloud.integration.mapping;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.stereotype.Component;
+
 import com.fenglin.cloud.integration.mapping.MappingModels.MappingDocument;
 import com.fenglin.cloud.integration.mapping.MappingModels.MappingError;
 import com.fenglin.cloud.integration.mapping.MappingModels.MappingResult;
 import com.fenglin.cloud.integration.mapping.MappingModels.MappingRule;
 import com.fenglin.cloud.integration.mapping.MappingModels.PostCondition;
-import org.springframework.stereotype.Component;
-
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 映射引擎：按规则顺序从源记录取值，执行白名单函数链，应用默认值与写后校验。

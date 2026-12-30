@@ -1,13 +1,26 @@
 package com.fenglin.cloud.hcm;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.hcm.TrainingDtos.AttemptRequest;
 import com.fenglin.cloud.hcm.TrainingDtos.Attendance;
 import com.fenglin.cloud.hcm.TrainingDtos.AttendanceRequest;
-import com.fenglin.cloud.hcm.TrainingDtos.AttemptRequest;
 import com.fenglin.cloud.hcm.TrainingDtos.Certificate;
 import com.fenglin.cloud.hcm.TrainingDtos.CertificatePage;
 import com.fenglin.cloud.hcm.TrainingDtos.CertificateRequest;
@@ -26,19 +39,6 @@ import com.fenglin.cloud.hcm.TrainingDtos.Question;
 import com.fenglin.cloud.hcm.TrainingDtos.QuestionRequest;
 import com.fenglin.cloud.hcm.TrainingDtos.RecordPage;
 import com.fenglin.cloud.hcm.TrainingDtos.TrainingMeta;
-import com.fenglin.cloud.hcm.TrainingDtos.TrainingRecord;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 培训与学习：报名与审批、签到与学时、考试与题库、证书发放与到期提醒、

@@ -1,5 +1,20 @@
 package com.fenglin.cloud.integration.runtime;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.tenant.TenantContext;
@@ -15,24 +30,12 @@ import com.fenglin.cloud.integration.sync.SyncJobRepository;
 import com.fenglin.cloud.integration.sync.SyncRecordRepository;
 import com.fenglin.cloud.integration.sync.SyncRunRepository;
 import com.fenglin.cloud.integration.sync.SyncService;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 内部与运维端点（设计 02 §11.2）：实例摘要、补偿触发、出站记录投递、冲突裁决。
  * 由网关以 mTLS + 服务账号保护（ServiceAuthFilter）。
  */
+@Tag(name = "集成中台 · InternalIntegration")
 @RestController
 @RequestMapping("/api/internal/integration")
 public class InternalIntegrationController {

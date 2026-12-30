@@ -1,5 +1,17 @@
 package com.fenglin.cloud.grc;
 
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.grc.GrcLegalAuditDtos.CaseStageRequest;
@@ -26,21 +38,12 @@ import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalRisk;
 import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalRiskRequest;
 import com.fenglin.cloud.grc.GrcLegalAuditDtos.LegalRiskStatusRequest;
 import com.fenglin.cloud.grc.GrcLegalAuditDtos.UpdateLegalCaseRequest;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * 丰麟云合同·法务与诉讼（FL-GRC-02）对外接口，契约见 ecosystem/contracts/openapi/grc.yaml。
  * 权限点：grc:legal:read / grc:legal:write / grc:legal:close。
  */
+@Tag(name = "治理合规 · GrcLegal")
 @RestController
 @RequestMapping("/api/grc/legal")
 public class GrcLegalController {

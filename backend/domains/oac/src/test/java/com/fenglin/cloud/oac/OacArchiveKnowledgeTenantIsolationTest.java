@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import static com.fenglin.cloud.oac.OacTestSupport.expectError;
 import static com.fenglin.cloud.oac.OacTestSupport.read;
@@ -17,7 +18,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * 跨租户隔离：档案、借阅与知识文章均只能访问本租户数据，跨租户详情返回 404。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:oac_archive_knowledge_tenant;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:oac_archive_knowledge_tenant;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url="
 })
 @AutoConfigureMockMvc
@@ -48,7 +50,7 @@ class OacArchiveKnowledgeTenantIsolationTest {
         assertEquals("bor_second_001", secondBorrows.path("items").get(0).path("id").asText());
         expectError(mockMvc, "tnt_second", "u_lisi", "OA_ADMIN",
                 OacTestSupport.ALL_PERMISSIONS,
-                org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(
+                MockMvcRequestBuilders.post(
                         "/api/oac/archive-borrows/bor_demo_003/approve"), null, 404);
 
         expectError(mockMvc, "tnt_second", "u_lisi", "OA_ADMIN",

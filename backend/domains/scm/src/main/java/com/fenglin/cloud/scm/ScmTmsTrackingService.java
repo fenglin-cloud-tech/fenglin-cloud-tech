@@ -1,12 +1,27 @@
 package com.fenglin.cloud.scm;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
 import com.fenglin.cloud.scm.ScmLogisticsDtos.ShipmentDetail;
-import com.fenglin.cloud.scm.ScmLogisticsDtos.ShipmentTrack;
 import com.fenglin.cloud.scm.ScmLogisticsDtos.TransportExceptionRequest;
 import com.fenglin.cloud.scm.ScmTmsDtos.TmsAlert;
 import com.fenglin.cloud.scm.ScmTmsDtos.TmsAlertPage;
@@ -29,22 +44,6 @@ import com.fenglin.cloud.scm.ScmTmsRepository.TmsGeofenceRow;
 import com.fenglin.cloud.scm.ScmTmsRepository.TmsOrderRow;
 import com.fenglin.cloud.scm.ScmTmsRepository.TmsPositionRow;
 import com.fenglin.cloud.scm.ScmTmsRepository.TmsTemperatureRow;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * SCM-V02 GPS 轨迹、电子围栏与温控：遥测入站、轨迹查询、围栏判定、告警与温度曲线留证。
@@ -562,7 +561,7 @@ public class ScmTmsTrackingService {
         Timestamp lastSample = jdbc.query("SELECT MAX(event_time) FROM scm_tms_temperature"
                         + " WHERE tenant_id = ? AND shipment_id = ? AND is_excursion = FALSE",
                 (rs, i) -> rs.getTimestamp(1), tenantId, shipmentId).stream()
-                .filter(java.util.Objects::nonNull).findFirst().orElse(null);
+                .filter(Objects::nonNull).findFirst().orElse(null);
         boolean sampled = lastSample == null
                 || eventTime.getTime() - lastSample.getTime() >= TEMP_SAMPLE_MINUTES * 60_000L;
         try {

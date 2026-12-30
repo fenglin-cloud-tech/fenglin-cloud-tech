@@ -1,10 +1,5 @@
 package com.fenglin.cloud.integration.webhook;
 
-import com.fenglin.cloud.integration.support.Json;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
-
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -13,6 +8,12 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+import com.fenglin.cloud.integration.support.Json;
 
 /**
  * Webhook 订阅与投递存储（设计 02 §7、§10）。
@@ -116,7 +117,11 @@ public class WebhookRepository {
                         """, subscriptionId);
     }
 
-    /** @return true 表示新建；false 表示 (subscription, event) 已存在（幂等）。 */
+    /**
+     * 按 (subscription, event) 幂等写入投递记录。
+     *
+     * @return true 表示新建；false 表示 (subscription, event) 已存在（幂等）
+     */
     public boolean insertDelivery(DeliveryRow row) {
         try {
             jdbc.update("""

@@ -1,5 +1,10 @@
 package com.fenglin.cloud.gateway;
 
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.http.HttpStatus;
@@ -7,11 +12,6 @@ import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
-
-import java.time.Instant;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -183,6 +183,6 @@ class EntitlementFilterTest {
     private static EntitlementCache.CacheEntry entry(List<String> units, int version,
                                                      boolean stale) {
         return new EntitlementCache.CacheEntry(units, version, Instant.now(), stale,
-                java.util.Map.of());
+                Map.of());
     }
 }

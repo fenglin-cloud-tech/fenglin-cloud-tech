@@ -1,5 +1,11 @@
 package com.fenglin.cloud.cln;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -7,10 +13,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Map;
 
 import static com.fenglin.cloud.cln.ClnTestSupport.asAll;
 import static com.fenglin.cloud.cln.ClnTestSupport.idem;
@@ -97,7 +99,7 @@ class ClnInsuranceSettlementTest {
                 json(Map.of("chargeId", chargeId, "regionCode", ClnTestSupport.REGION,
                         "policyVersion", ClnTestSupport.POLICY)));
         String resettledId = readField(resettled, "settlementId");
-        org.junit.jupiter.api.Assertions.assertNotEquals(settlementId, resettledId,
+        Assertions.assertNotEquals(settlementId, resettledId,
                 "冲正后重新结算应生成新结算单");
         mockMvc.perform(asAll(post("/api/fin/medical/insurance/settlements/" + resettledId
                                 + "/confirm").header("Idempotency-Key", idem()),
@@ -147,7 +149,7 @@ class ClnInsuranceSettlementTest {
                                         + "/confirm").header("Idempotency-Key", idem()),
                         ClnTestSupport.CASHIER, "CLN_INSURANCE_OFFICER"))
                 .andExpect(status().isOk()).andReturn();
-        java.math.BigDecimal fund = new java.math.BigDecimal(readPath(confirmed, "fundAmount"));
+        BigDecimal fund = new BigDecimal(readPath(confirmed, "fundAmount"));
 
         String claimId = readField(postJson(mockMvc, "/api/fin/medical/insurance/claims",
                 json(Map.of("periodStart", LocalDate.now().toString(), "periodEnd",
@@ -156,7 +158,7 @@ class ClnInsuranceSettlementTest {
         postJson(mockMvc, "/api/fin/medical/insurance/claims/" + claimId + "/submit", "{}");
         postJson(mockMvc, "/api/fin/medical/insurance/receipts",
                 json(Map.of("claimId", claimId, "amount",
-                        fund.subtract(new java.math.BigDecimal("1.00")),
+                        fund.subtract(new BigDecimal("1.00")),
                         "receivedDate", LocalDate.now().toString())));
 
         mockMvc.perform(asAll(get("/api/fin/medical/insurance/recon/diffs")

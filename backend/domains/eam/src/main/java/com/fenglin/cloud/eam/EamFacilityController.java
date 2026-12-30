@@ -1,5 +1,16 @@
 package com.fenglin.cloud.eam;
 
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.eam.EamFacilityDtos.AcceptRequest;
@@ -44,21 +55,13 @@ import com.fenglin.cloud.eam.EamFacilityDtos.WorkOrderPage;
 import com.fenglin.cloud.eam.EamFacilityDtos.WorkOrderRequest;
 import com.fenglin.cloud.eam.EamFacilityDtos.Workstation;
 import com.fenglin.cloud.eam.EamFacilityDtos.WorkstationRequest;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * 设施与空间对外接口（EAM-02），契约见 ecosystem/contracts/openapi/eam.yaml。
  * 权限点：eam:facility:read / eam:facility:write / eam:facility:book /
  * eam:visitor:read / eam:visitor:write。
  */
+@Tag(name = "设备资产 · EamFacility")
 @RestController
 @RequestMapping("/api/eam/facility")
 public class EamFacilityController {

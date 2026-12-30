@@ -12,7 +12,6 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import static com.fenglin.cloud.pm.PmTestSupport.as;
 import static com.fenglin.cloud.pm.PmTestSupport.readId;
-import static com.fenglin.cloud.pm.PmTestSupport.readPath;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;

@@ -1,5 +1,17 @@
 package com.fenglin.cloud.fin;
 
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.fin.FinDtos.ActionRequest;
@@ -23,16 +35,6 @@ import com.fenglin.cloud.fin.FinTreasuryDtos.PaymentInstruction;
 import com.fenglin.cloud.fin.FinTreasuryDtos.PaymentInstructionCreate;
 import com.fenglin.cloud.fin.FinTreasuryDtos.PaymentInstructionPage;
 import com.fenglin.cloud.fin.FinTreasuryDtos.TreasuryPosition;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * 资金与银企接口：银行账户、周/月资金计划、收付款指令与银企直联执行、资金归集、
@@ -41,6 +43,7 @@ import java.util.List;
  * <p>权限点：{@code fin:treasury:read/write/execute}；指令执行成功发布
  * {@code fl.fin.treasury.payment.executed.v1}。</p>
  */
+@Tag(name = "财务 · FinTreasury")
 @RestController
 @RequestMapping("/api/fin/treasury")
 public class FinTreasuryController {

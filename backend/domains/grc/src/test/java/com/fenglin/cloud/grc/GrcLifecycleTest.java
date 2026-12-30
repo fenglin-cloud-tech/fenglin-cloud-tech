@@ -1,5 +1,8 @@
 package com.fenglin.cloud.grc;
 
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -55,7 +58,7 @@ class GrcLifecycleTest {
                 """);
         assertEquals("生命周期测试销售合同（修订）", updated.path("name").asText());
         assertEquals(0, updated.path("amount").decimalValue()
-                .compareTo(new java.math.BigDecimal("520000.00")));
+                .compareTo(new BigDecimal("520000.00")));
 
         JsonNode submitted = read(post("/api/grc/contracts/" + contractId + "/submit"),
                 "{\"comment\":\"提交审批\"}");
@@ -85,7 +88,7 @@ class GrcLifecycleTest {
                  "amountDelta":20000,"effectiveDate":"2027-03-01"}
                 """);
         assertEquals(0, changed.path("amount").decimalValue()
-                .compareTo(new java.math.BigDecimal("540000.00")));
+                .compareTo(new BigDecimal("540000.00")));
 
         JsonNode newContract = read(post("/api/grc/contracts/" + contractId + "/renew"), """
                 {"newStartDate":"2028-01-01","newEndDate":"2028-12-31","amount":560000,
@@ -134,7 +137,7 @@ class GrcLifecycleTest {
             request.contentType(MediaType.APPLICATION_JSON).content(body);
         }
         String response = mockMvc.perform(request).andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         return MAPPER.readTree(response).path("data");
     }
 }

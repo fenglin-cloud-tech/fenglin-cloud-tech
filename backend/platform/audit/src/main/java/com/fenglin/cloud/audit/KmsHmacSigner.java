@@ -1,10 +1,10 @@
 package com.fenglin.cloud.audit;
 
-import com.fenglin.cloud.common.crypto.KmsProvider;
-import com.fenglin.cloud.common.crypto.SmCrypto;
-
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+
+import com.fenglin.cloud.common.crypto.KmsProvider;
+import com.fenglin.cloud.common.crypto.SmCrypto;
 
 /**
  * HMAC 签名器：密钥来自 KMS（本地文件/环境变量/云 KMS），支持 HMAC-SHA256 与 HMAC-SM3。

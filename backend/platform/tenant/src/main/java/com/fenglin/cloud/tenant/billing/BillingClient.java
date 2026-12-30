@@ -1,6 +1,7 @@
 package com.fenglin.cloud.tenant.billing;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 计费服务内部客户端契约（POST /api/internal/billing/**）。
@@ -16,8 +17,8 @@ public interface BillingClient {
 
     record SubscriptionSnapshot(String tenantId, String subscriptionId, String planCode,
                                 int planVersion, String status, int seats, String seatPrice,
-                                List<String> units, java.util.Map<String, String> features,
-                                java.util.Map<String, String> quotas, String currentPeriodStart,
+                                List<String> units, Map<String, String> features,
+                                Map<String, String> quotas, String currentPeriodStart,
                                 String currentPeriodEnd, String trialEndAt) {
     }
 
@@ -26,7 +27,7 @@ public interface BillingClient {
     SubscriptionSnapshot snapshot(String tenantId);
 
     /** 套餐配额（apiQps/storageGb/exportRows/eventPushes），供网关 QPS 与业务配额校验。 */
-    java.util.Map<String, String> quotas(String tenantId);
+    Map<String, String> quotas(String tenantId);
 
     List<String> missingUnits(String tenantId, List<String> requiredUnits);
 

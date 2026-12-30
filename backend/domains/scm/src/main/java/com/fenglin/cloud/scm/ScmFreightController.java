@@ -1,5 +1,18 @@
 package com.fenglin.cloud.scm;
 
+import java.util.List;
+import java.util.Map;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.scm.ScmTmsDtos.FreightAdjustRequest;
@@ -19,19 +32,9 @@ import com.fenglin.cloud.scm.ScmTmsDtos.FreightRuleRequest;
 import com.fenglin.cloud.scm.ScmTmsDtos.FreightSurcharge;
 import com.fenglin.cloud.scm.ScmTmsDtos.FreightSurchargeInput;
 import com.fenglin.cloud.scm.ScmTmsDtos.FreightVoidRequest;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
-import java.util.Map;
 
 /** SCM-V03 运费计费与对账接口。 */
+@Tag(name = "供应链 · ScmFreight")
 @RestController
 @RequestMapping("/api/scm/freight")
 public class ScmFreightController {

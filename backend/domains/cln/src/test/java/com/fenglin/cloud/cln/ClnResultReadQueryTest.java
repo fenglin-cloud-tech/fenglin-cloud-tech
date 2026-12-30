@@ -1,5 +1,10 @@
 package com.fenglin.cloud.cln;
 
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -7,10 +12,6 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 import static com.fenglin.cloud.cln.ClnTestSupport.CAMPUS;
 import static com.fenglin.cloud.cln.ClnTestSupport.CASHIER;
@@ -119,7 +120,7 @@ class ClnResultReadQueryTest {
         mockMvc.perform(asAll(post("/api/cln/pacs/studies").contentType("application/json")
                         .content(json(Map.of("studyInstanceUid", uid, "visitId", visitId,
                                 "modality", "CT", "studyAt",
-                                java.time.Instant.now().toString())))
+                                Instant.now().toString())))
                         .header("Idempotency-Key", idem()), DOCTOR, "CLN_DOCTOR"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.duplicated").value(false));
@@ -128,7 +129,7 @@ class ClnResultReadQueryTest {
                         .content(json(Map.of("studyInstanceUid", uid, "visitId", visitId,
                                 "reportVersion", 1, "conclusion", "双肺纹理增粗，未见明确实变",
                                 "reportUrl", "https://pacs.example/report/" + uid,
-                                "releasedAt", java.time.Instant.now().toString())))
+                                "releasedAt", Instant.now().toString())))
                         .header("Idempotency-Key", idem()), DOCTOR, "CLN_DOCTOR"))
                 .andExpect(status().isOk()).andReturn();
         String reportId = readField(created, "resultId");

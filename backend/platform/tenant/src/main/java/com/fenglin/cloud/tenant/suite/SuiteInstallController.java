@@ -1,11 +1,8 @@
 package com.fenglin.cloud.tenant.suite;
 
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.common.tenant.TenantContext;
-import com.fenglin.cloud.tenant.suite.SuiteDtos.InstallRequest;
-import com.fenglin.cloud.tenant.suite.SuiteDtos.InstallView;
-import com.fenglin.cloud.tenant.suite.SuiteDtos.UpgradeRequest;
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -18,13 +15,19 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.common.tenant.TenantContext;
+import com.fenglin.cloud.tenant.suite.SuiteDtos.InstallRequest;
+import com.fenglin.cloud.tenant.suite.SuiteDtos.InstallView;
+import com.fenglin.cloud.tenant.suite.SuiteDtos.UpgradeRequest;
 
 /**
  * 套件安装/升级/卸载 API（设计 04 §2.1.3）。
  *
  * <p>管理端写操作必须带 {@code Idempotency-Key}；重复请求返回同一 installId 与步骤快照。</p>
  */
+@Tag(name = "租户 · SuiteInstall")
 @RestController
 @RequestMapping("/api/admin/tenants/{tenantId}/suite-installations")
 public class SuiteInstallController {

@@ -1,5 +1,10 @@
 package com.fenglin.cloud.cln;
 
+import java.time.LocalDate;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -8,16 +13,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
-import java.time.LocalDate;
-import java.util.Map;
-
 import static com.fenglin.cloud.cln.ClnTestSupport.as;
 import static com.fenglin.cloud.cln.ClnTestSupport.asAll;
 import static com.fenglin.cloud.cln.ClnTestSupport.idem;
 import static com.fenglin.cloud.cln.ClnTestSupport.json;
 import static com.fenglin.cloud.cln.ClnTestSupport.postJson;
-import static com.fenglin.cloud.cln.ClnTestSupport.readId;
-import static com.fenglin.cloud.cln.ClnTestSupport.readPath;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -43,7 +43,7 @@ class ClnPatientMergeTest {
 
     @Test
     void createWithoutIdNoSucceeds() throws Exception {
-        Map<String, Object> body = new java.util.LinkedHashMap<>();
+        Map<String, Object> body = new LinkedHashMap<>();
         body.put("name", "无证件患者");
         body.put("gender", "FEMALE");
         body.put("birthDate", "1992-03-04");
@@ -72,7 +72,7 @@ class ClnPatientMergeTest {
                 .andExpect(jsonPath("$.code").value("FL210201"))
                 .andReturn();
         assertEquals("FL210201", ClnTestSupport.errorCode(duplicate));
-        org.junit.jupiter.api.Assertions.assertTrue(
+        Assertions.assertTrue(
                 duplicate.getResponse().getContentAsString().contains(patientId),
                 "重复建档错误必须返回已存在患者 ID");
     }

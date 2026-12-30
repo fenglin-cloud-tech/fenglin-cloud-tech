@@ -1,5 +1,29 @@
 package com.fenglin.cloud.fin;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Date;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -21,28 +45,6 @@ import com.fenglin.cloud.fin.FinTaxDtos.TaxSummaryPage;
 import com.fenglin.cloud.fin.FinTaxDtos.TaxVerification;
 import com.fenglin.cloud.fin.FinTaxDtos.VerifyInvoiceRequest;
 import com.fenglin.cloud.fin.FinVoucherService.SubledgerLine;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.YearMonth;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.regex.Pattern;
 
 /**
  * 税务与发票：税率/税码、销项/进项发票池、发票查验、增值税汇总（销项-进项）、附加税、
@@ -922,7 +924,7 @@ public class FinTaxService {
     }
 
     private static TaxRate mapRate(ResultSet rs, int index) throws SQLException {
-        java.sql.Date effective = rs.getDate("effective_from");
+        Date effective = rs.getDate("effective_from");
         return new TaxRate(rs.getString("id"), rs.getString("code"), rs.getString("name"),
                 rs.getString("tax_type"), rs.getBigDecimal("rate"), rs.getString("scope"),
                 rs.getString("status"), effective == null ? null : effective.toLocalDate().toString(),

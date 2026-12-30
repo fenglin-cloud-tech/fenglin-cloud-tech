@@ -1,20 +1,23 @@
 package com.fenglin.cloud.integration.catalog;
 
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.integration.catalog.CatalogDtos.CatalogDetail;
-import com.fenglin.cloud.integration.catalog.CatalogDtos.CatalogItem;
-import com.fenglin.cloud.integration.support.Pages;
-import com.fenglin.cloud.integration.support.Pages.Paged;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.integration.catalog.CatalogDtos.CatalogDetail;
+import com.fenglin.cloud.integration.catalog.CatalogDtos.CatalogItem;
+import com.fenglin.cloud.integration.support.Pages;
+import com.fenglin.cloud.integration.support.Pages.Paged;
+
 /**
  * 连接器目录 API（契约 Catalog 2 个 operation）。
  */
+@Tag(name = "集成中台 · ConnectorCatalog")
 @RestController
 @RequestMapping("/api/admin/connectors/catalog")
 @RequirePermission({"admin.connector.read"})

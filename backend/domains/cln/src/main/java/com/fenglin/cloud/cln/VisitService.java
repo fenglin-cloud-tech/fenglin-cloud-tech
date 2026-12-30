@@ -1,5 +1,24 @@
 package com.fenglin.cloud.cln;
 
+import java.math.BigDecimal;
+import java.sql.Date;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.cln.ClnDtos.CheckInResult;
 import com.fenglin.cloud.cln.ClnDtos.QueueSkipRequest;
 import com.fenglin.cloud.cln.ClnDtos.QueueTicketView;
@@ -16,19 +35,6 @@ import com.fenglin.cloud.cln.ClnRows.ChargeRow;
 import com.fenglin.cloud.cln.ClnRows.RegistrationRow;
 import com.fenglin.cloud.cln.ClnRows.VisitRow;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 签到、分诊、叫号与接诊（CLN-V02b）。
@@ -120,14 +126,14 @@ public class VisitService {
                 WHERE t.tenant_id = ? AND t.department_id = ? AND t.queue_date = ?
                   AND t.status IN ('CALLED','SERVING')
                 ORDER BY t.priority, t.called_at
-                """, this::mapTicketWithPatient, tenantId, department, java.sql.Date.valueOf(date));
+                """, this::mapTicketWithPatient, tenantId, department, Date.valueOf(date));
         List<QueueTicketView> waiting = jdbc.query("""
                 SELECT t.*, v.patient_id FROM cln_queue_ticket t
                 JOIN cln_visit v ON v.id = t.visit_id AND v.tenant_id = t.tenant_id
                 WHERE t.tenant_id = ? AND t.department_id = ? AND t.queue_date = ?
                   AND t.status IN ('WAITING','SKIPPED')
                 ORDER BY t.priority, t.created_at
-                """, this::mapTicketWithPatient, tenantId, department, java.sql.Date.valueOf(date));
+                """, this::mapTicketWithPatient, tenantId, department, Date.valueOf(date));
         return new QueueView(department, date.toString(), called, waiting, waiting.size() * 5);
     }
 
@@ -347,7 +353,7 @@ public class VisitService {
         }
         if (date != null) {
             // 业务日按服务端时区切分，避免 TIMESTAMP WITH TIME ZONE 转 DATE 的时区漂移。
-            java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+            ZoneId zone = ZoneId.systemDefault();
             args.add(Timestamp.from(date.atStartOfDay(zone).toInstant()));
             args.add(Timestamp.from(date.plusDays(1).atStartOfDay(zone).toInstant()));
             where.append(" AND COALESCE(v.started_at, v.created_at) >= ?"
@@ -415,7 +421,7 @@ public class VisitService {
             throw ClnErrors.visitTransition("就诊状态 " + visit.status() + " 不允许分诊");
         }
         validateVitals(request);
-        String level = ClnSupport.enumValue(request.triageLevel(), java.util.Set.copyOf(
+        String level = ClnSupport.enumValue(request.triageLevel(), Set.copyOf(
                 ClnSupport.TRIAGE_LEVELS), "分诊级别", null);
         String previous = visit.triageLevel();
         if (previous != null && ClnSupport.TRIAGE_LEVELS.indexOf(level)
@@ -635,7 +641,7 @@ public class VisitService {
                     WHERE tenant_id = ? AND department_id = ? AND queue_date = ?
                       AND status IN ('WAITING','SKIPPED') AND id <> ?
                     """, Integer.class, tenantId, visit.departmentId(),
-                    java.sql.Date.valueOf(registration.visitDate()), ticket.get("id"));
+                    Date.valueOf(registration.visitDate()), ticket.get("id"));
             waitingAhead = ahead == null ? 0 : ahead;
         }
         return new CheckInResult(visit.id(), visit.visitNo(),
@@ -651,7 +657,7 @@ public class VisitService {
                     doctor_id, visit_id, queue_no, priority, status, call_count, version,
                     created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'WAITING', 0, 0, ?, ?)
-                """, ClnSupport.id("qt"), tenantId, java.sql.Date.valueOf(ClnSupport.today()),
+                """, ClnSupport.id("qt"), tenantId, Date.valueOf(ClnSupport.today()),
                 campusId, departmentId, doctorId, visitId, queueNo, priority,
                 ClnSupport.now(), ClnSupport.now());
     }
@@ -672,7 +678,7 @@ public class VisitService {
         return ticket;
     }
 
-    private Map<String, Object> toTicketMap(java.sql.ResultSet rs) throws java.sql.SQLException {
+    private Map<String, Object> toTicketMap(ResultSet rs) throws SQLException {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("id", rs.getString("id"));
         map.put("campus_id", rs.getString("campus_id"));
@@ -697,8 +703,8 @@ public class VisitService {
                 .orElseThrow(ClnErrors::visitNotFound);
     }
 
-    private QueueTicketView mapTicketWithPatient(java.sql.ResultSet rs, int index)
-            throws java.sql.SQLException {
+    private QueueTicketView mapTicketWithPatient(ResultSet rs, int index)
+            throws SQLException {
         Timestamp calledAt = rs.getTimestamp("called_at");
         int waitingMinutes = calledAt == null ? 0
                 : (int) Math.max(0, (System.currentTimeMillis() - calledAt.getTime()) / 60000);
@@ -708,7 +714,7 @@ public class VisitService {
                 waitingMinutes);
     }
 
-    private TriageView mapTriage(java.sql.ResultSet rs, int index) throws java.sql.SQLException {
+    private TriageView mapTriage(ResultSet rs, int index) throws SQLException {
         return new TriageView(rs.getString("id"), rs.getString("visit_id"),
                 rs.getBigDecimal("temperature"), rs.getObject("pulse") == null ? null
                 : rs.getInt("pulse"), rs.getObject("respiration") == null ? null

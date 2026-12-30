@@ -1,5 +1,8 @@
 package com.fenglin.cloud.search;
 
+import java.sql.Timestamp;
+import java.time.Instant;
+
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -10,9 +13,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.sql.Timestamp;
-import java.time.Instant;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import static com.fenglin.cloud.search.SearchTestSupport.as;
 import static com.fenglin.cloud.search.SearchTestSupport.doc;
@@ -102,8 +104,8 @@ class SearchIndexingTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("FL150101"));
 
-        mockMvc.perform(com.fenglin.cloud.search.SearchTestSupport.internal(
-                                org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(
+        mockMvc.perform(SearchTestSupport.internal(
+                                MockMvcRequestBuilders.put(
                                         "/api/internal/search/documents/{type}/{docId}",
                                         "crm.customer", "crm.customer:X003"), TENANT)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -208,7 +210,7 @@ class SearchIndexingTest {
         assertEquals(2, bumped);
     }
 
-    private org.springframework.test.web.servlet.ResultActions search(String q) throws Exception {
+    private ResultActions search(String q) throws Exception {
         return mockMvc.perform(as(get("/api/search").param("q", q), TENANT, "u_x",
                         "FL-CRM-01,FL-CRM-02", "ALL", "/root/sales/", "search:read",
                         "crm.account.read", "crm.lead.read"))

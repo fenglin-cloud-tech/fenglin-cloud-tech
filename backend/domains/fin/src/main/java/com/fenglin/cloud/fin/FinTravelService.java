@@ -1,10 +1,32 @@
 package com.fenglin.cloud.fin;
 
+import java.math.BigDecimal;
+import java.sql.Date;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
 import com.fenglin.cloud.common.tenant.TenantContext;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
+import com.fenglin.cloud.fin.FinDtos.ActionRequest;
 import com.fenglin.cloud.fin.FinTravelDtos.TravelBooking;
 import com.fenglin.cloud.fin.FinTravelDtos.TravelBookingCancel;
 import com.fenglin.cloud.fin.FinTravelDtos.TravelBookingChange;
@@ -24,26 +46,6 @@ import com.fenglin.cloud.fin.FinTravelDtos.TravelStatement;
 import com.fenglin.cloud.fin.FinTravelDtos.TravelStatementGenerate;
 import com.fenglin.cloud.fin.FinTravelDtos.TravelStatementLine;
 import com.fenglin.cloud.fin.FinTravelDtos.TravelStatementPage;
-import com.fenglin.cloud.fin.FinDtos.ActionRequest;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.YearMonth;
-import java.time.format.DateTimeParseException;
-import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * 商旅与差旅：差旅标准（职级/城市/淡旺季）、出差申请与审批、机票/酒店/用车协议价预订、
@@ -1243,12 +1245,12 @@ public class FinTravelService {
         return timestamp == null ? null : timestamp.toLocalDateTime().toLocalDate();
     }
 
-    private static java.sql.Date sqlDate(LocalDate date) {
-        return date == null ? null : java.sql.Date.valueOf(date);
+    private static Date sqlDate(LocalDate date) {
+        return date == null ? null : Date.valueOf(date);
     }
 
     private static String dateIso(ResultSet rs, String column) throws SQLException {
-        java.sql.Date date = rs.getDate(column);
+        Date date = rs.getDate(column);
         return date == null ? null : date.toLocalDate().toString();
     }
 }

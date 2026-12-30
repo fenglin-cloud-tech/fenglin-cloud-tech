@@ -1,5 +1,9 @@
 package com.fenglin.cloud.oac;
 
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
@@ -9,9 +13,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.HashMap;
-import java.util.Map;
 
 import static com.fenglin.cloud.oac.OacTestSupport.expectError;
 import static com.fenglin.cloud.oac.OacTestSupport.read;
@@ -24,7 +25,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * 保管期限：到期提醒覆盖已到期与临期档案，续期延长到期日，未归档档案不可续期。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:oac_archive_retention;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
+        "spring.datasource.url=jdbc:h2:mem:oac_archive_retention;"
+                + "MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "fl.audit.base-url="
 })
 @AutoConfigureMockMvc
@@ -64,7 +66,7 @@ class OacArchiveRetentionTest {
                 post("/api/oac/archives/arc_demo_006/retention/renew"),
                 "{\"additionalYears\":5,\"reason\":\"审计整改延长保管\"}");
         assertEquals(yearsBefore + 5, renewed.path("retentionYears").asInt());
-        assertEquals(java.time.LocalDate.parse(untilBefore).plusYears(5).toString(),
+        assertEquals(LocalDate.parse(untilBefore).plusYears(5).toString(),
                 renewed.path("retentionUntil").asText());
         assertEquals("ACTIVE", renewed.path("retentionState").asText());
 

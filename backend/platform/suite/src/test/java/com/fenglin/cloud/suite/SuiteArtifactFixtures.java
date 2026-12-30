@@ -1,17 +1,15 @@
 package com.fenglin.cloud.suite;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.fenglin.cloud.common.crypto.SmCrypto;
-
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.security.InvalidKeyException;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.Signature;
+import java.security.SignatureException;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HexFormat;
@@ -21,6 +19,14 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+
+import com.fenglin.cloud.common.crypto.SmCrypto;
 
 /**
  * 测试用 .flsuite 制品构造器：与 FlSuiteWriter 同口径（JCS 摘要 + 分离签名），
@@ -192,7 +198,7 @@ public final class SuiteArtifactFixtures {
         copy.remove("checksum");
         try {
             return sha256(MAPPER.writeValueAsBytes(canonical(copy)));
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
             throw new IllegalStateException(ex);
         }
     }
@@ -217,7 +223,7 @@ public final class SuiteArtifactFixtures {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             return HexFormat.of().formatHex(digest.digest(bytes));
-        } catch (Exception ex) {
+        } catch (NoSuchAlgorithmException ex) {
             throw new IllegalStateException(ex);
         }
     }
@@ -232,7 +238,7 @@ public final class SuiteArtifactFixtures {
             signature.initSign(ED25519.getPrivate());
             signature.update(data);
             return Base64.getEncoder().encodeToString(signature.sign());
-        } catch (Exception ex) {
+        } catch (InvalidKeyException | NoSuchAlgorithmException | SignatureException ex) {
             throw new IllegalStateException(ex);
         }
     }
@@ -256,7 +262,7 @@ public final class SuiteArtifactFixtures {
             }
             zip.finish();
             return out.toByteArray();
-        } catch (Exception ex) {
+        } catch (IOException ex) {
             throw new IllegalStateException(ex);
         }
     }
@@ -268,7 +274,7 @@ public final class SuiteArtifactFixtures {
     private static KeyPair generate() {
         try {
             return KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
-        } catch (Exception ex) {
+        } catch (NoSuchAlgorithmException ex) {
             throw new IllegalStateException(ex);
         }
     }

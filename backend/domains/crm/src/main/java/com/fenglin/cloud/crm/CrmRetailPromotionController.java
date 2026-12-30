@@ -1,11 +1,8 @@
 package com.fenglin.cloud.crm;
 
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.crm.CrmRetailDtos.PriceCalcRequest;
-import com.fenglin.cloud.crm.CrmRetailDtos.PriceCalcResult;
-import com.fenglin.cloud.crm.CrmRetailDtos.Promotion;
-import com.fenglin.cloud.crm.CrmRetailDtos.PromotionRequest;
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,11 +11,17 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.security.RequirePermission;
+import com.fenglin.cloud.crm.CrmRetailDtos.PriceCalcRequest;
+import com.fenglin.cloud.crm.CrmRetailDtos.PriceCalcResult;
+import com.fenglin.cloud.crm.CrmRetailDtos.Promotion;
+import com.fenglin.cloud.crm.CrmRetailDtos.PromotionRequest;
 
 /**
  * 促销、价格与优惠分摊接口。权限点：crm:promo:read/write。
  */
+@Tag(name = "客户关系 · CrmRetailPromotion")
 @RestController
 @RequestMapping("/api/crm")
 public class CrmRetailPromotionController {

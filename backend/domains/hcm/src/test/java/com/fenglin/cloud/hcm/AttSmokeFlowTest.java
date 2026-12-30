@@ -8,6 +8,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import static com.fenglin.cloud.hcm.AttTestSupport.as;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -87,7 +88,7 @@ class AttSmokeFlowTest {
         assertEquals(1, row.path("lateCount").asInt(), "已免除的申诉不应计入迟到次数");
     }
 
-    private JsonNode read(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
+    private JsonNode read(MockHttpServletRequestBuilder
                                   builder, String tenantId, String userId, String role,
                           String... permissions) throws Exception {
         String body = mockMvc.perform(as(builder, tenantId, userId, role, permissions))

@@ -1,5 +1,27 @@
 package com.fenglin.cloud.edu;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Date;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.edu.AcademicDtos.ApproveRequest;
 import com.fenglin.cloud.edu.AcademicDtos.ClassMemberRequest;
@@ -16,24 +38,6 @@ import com.fenglin.cloud.edu.AcademicDtos.ScheduleSubstituteRequest;
 import com.fenglin.cloud.edu.AcademicDtos.TeachingPlanRequest;
 import com.fenglin.cloud.eventbus.DomainEventPublisher;
 import com.fenglin.cloud.eventbus.SearchIndexEvents;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * 教务排课与考务（EDU-V01）：课程库、教学计划、行政班/教学班、排课与冲突检测、课表、考试编排。
@@ -431,7 +435,7 @@ public class AcademicService {
         if (updated == 0) {
             throw EduErrors.academicVersion();
         }
-        if (!java.util.Objects.equals(teacherId, EduRows.str(row, "teacher_id"))) {
+        if (!Objects.equals(teacherId, EduRows.str(row, "teacher_id"))) {
             scheduleLog(tenantId, "0", "TEACHER_CHANGE", EduRows.str(row, "teacher_id"), teacherId,
                     null, null, null, null, "更换任课教师");
         }
@@ -843,7 +847,7 @@ public class AcademicService {
         args.add(term);
         if (request.classIds() != null && !request.classIds().isEmpty()) {
             where.append(" AND class_id IN (")
-                    .append(String.join(",", java.util.Collections.nCopies(
+                    .append(String.join(",", Collections.nCopies(
                             request.classIds().size(), "?"))).append(")");
             args.addAll(request.classIds());
         }
@@ -917,7 +921,7 @@ public class AcademicService {
         args.add(term);
         if (request.classIds() != null && !request.classIds().isEmpty()) {
             where.append(" AND class_id IN (")
-                    .append(String.join(",", java.util.Collections.nCopies(
+                    .append(String.join(",", Collections.nCopies(
                             request.classIds().size(), "?"))).append(")");
             args.addAll(request.classIds());
         }
@@ -1130,7 +1134,7 @@ public class AcademicService {
             Map<String, Object> roomConflict = EduRows.one(jdbc, """
                     SELECT exam_no FROM edu_exam WHERE tenant_id = ? AND term = ? AND room_id = ?
                       AND exam_date = ? AND status <> 'CANCELLED' AND start_time = ?
-                    """, tenantId, term, roomId, java.sql.Date.valueOf(examDate), startTime);
+                    """, tenantId, term, roomId, Date.valueOf(examDate), startTime);
             if (roomConflict != null) {
                 throw EduErrors.examConflict("考场时段已被占用：" + EduRows.str(roomConflict, "exam_no"));
             }
@@ -1138,7 +1142,7 @@ public class AcademicService {
         Map<String, Object> classConflict = EduRows.one(jdbc, """
                 SELECT exam_no FROM edu_exam WHERE tenant_id = ? AND class_id = ? AND exam_date = ?
                   AND status <> 'CANCELLED' AND start_time < ? AND end_time > ?
-                """, tenantId, EduRows.str(classRow, "id"), java.sql.Date.valueOf(examDate),
+                """, tenantId, EduRows.str(classRow, "id"), Date.valueOf(examDate),
                 endTime, startTime);
         if (classConflict != null) {
             throw EduErrors.examConflict("班级该时段已有考试：" + EduRows.str(classConflict, "exam_no"));
@@ -1148,7 +1152,7 @@ public class AcademicService {
                     SELECT exam_no FROM edu_exam WHERE tenant_id = ? AND exam_date = ?
                       AND status <> 'CANCELLED' AND start_time < ? AND end_time > ?
                       AND invigilator_ids LIKE ?
-                    """, tenantId, java.sql.Date.valueOf(examDate), endTime, startTime,
+                    """, tenantId, Date.valueOf(examDate), endTime, startTime,
                     "%" + invigilator + "%");
             if (duty != null) {
                 throw EduErrors.examConflict("监考 " + invigilator + " 该时段已有监考："
@@ -1176,7 +1180,7 @@ public class AcademicService {
                     student_count, status, version, created_by, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PLANNED', 0, ?, ?, ?)
                 """, examId, tenantId, examNo, term, courseId, EduRows.str(classRow, "id"), examType,
-                java.sql.Date.valueOf(examDate), startTime, endTime, roomId, roomText,
+                Date.valueOf(examDate), startTime, endTime, roomId, roomText,
                 EduSupport.jsonList(invigilators), studentCount, EduSupport.operatorId(),
                 EduSupport.now(), EduSupport.now());
         return examView(requireExam(tenantId, examId));
@@ -1266,11 +1270,11 @@ public class AcademicService {
         LocalDate to = EduSupport.date(dateTo, "dateTo", null);
         if (from != null) {
             where.append(" AND exam_date >= ?");
-            args.add(java.sql.Date.valueOf(from));
+            args.add(Date.valueOf(from));
         }
         if (to != null) {
             where.append(" AND exam_date <= ?");
-            args.add(java.sql.Date.valueOf(to));
+            args.add(Date.valueOf(to));
         }
         appendCampusScope(where, args);
         Integer total = jdbc.queryForObject("SELECT COUNT(*) FROM edu_exam" + where, Integer.class,
@@ -1638,7 +1642,7 @@ public class AcademicService {
             return;
         }
         where.append(" AND campus_id IN (")
-                .append(String.join(",", java.util.Collections.nCopies(campuses.size(), "?")))
+                .append(String.join(",", Collections.nCopies(campuses.size(), "?")))
                 .append(")");
         args.addAll(campuses);
     }

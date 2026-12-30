@@ -1,12 +1,13 @@
 package com.fenglin.cloud.crm;
 
-import org.springframework.jdbc.core.RowMapper;
-
 import java.math.BigDecimal;
 import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.time.LocalDate;
+
+import org.springframework.jdbc.core.RowMapper;
 
 /**
  * 订单与履约持久化行模型与结果集映射：字段与 V4__order_member.sql 一一对应。
@@ -21,11 +22,11 @@ final class CrmOrderRepository {
                     String currency, BigDecimal subtotalAmount, BigDecimal discountAmount,
                     BigDecimal totalAmount, String status, String paymentStatus,
                     BigDecimal paidAmount, BigDecimal invoicedAmount, String invoiceStatus,
-                    java.sql.Timestamp confirmedAt, String confirmedBy,
-                    java.sql.Timestamp allocatedAt, java.sql.Timestamp shippedAt,
-                    java.sql.Timestamp receivedAt, java.sql.Timestamp closedAt, String cancelReason,
+                    Timestamp confirmedAt, String confirmedBy,
+                    Timestamp allocatedAt, Timestamp shippedAt,
+                    Timestamp receivedAt, Timestamp closedAt, String cancelReason,
                     String ownerId, String ownerName, String remark, int allocateRevision,
-                    String createdBy, java.sql.Timestamp createdAt, java.sql.Timestamp updatedAt) {
+                    String createdBy, Timestamp createdAt, Timestamp updatedAt) {
     }
 
     record OrderLineRow(String id, String orderId, int lineNo, String productCode,
@@ -38,8 +39,8 @@ final class CrmOrderRepository {
 
     record ShipmentRow(String id, String shipmentNo, String orderId, String status,
                        String warehouseId, String warehouseName, String carrier, String trackingNo,
-                       java.sql.Timestamp shippedAt, String shippedBy,
-                       java.sql.Timestamp receivedAt, String receivedBy, String receiverName,
+                       Timestamp shippedAt, String shippedBy,
+                       Timestamp receivedAt, String receivedBy, String receiverName,
                        String remark) {
     }
 
@@ -49,7 +50,7 @@ final class CrmOrderRepository {
 
     record ReturnRow(String id, String returnNo, String orderId, String shipmentId, String reason,
                      String status, BigDecimal quantity, BigDecimal amount,
-                     java.sql.Timestamp createdAt) {
+                     Timestamp createdAt) {
     }
 
     record ReturnLineRow(String id, String orderLineId, String productCode, String productName,
@@ -57,13 +58,13 @@ final class CrmOrderRepository {
     }
 
     record PaymentRow(String id, String paymentNo, BigDecimal amount,
-                      java.sql.Timestamp paidAt, String method, String remark,
-                      java.sql.Timestamp createdAt) {
+                      Timestamp paidAt, String method, String remark,
+                      Timestamp createdAt) {
     }
 
     record InvoiceRow(String id, String invoiceNo, LocalDate invoiceDate, BigDecimal amount,
                       String status, String sourceSystem, String remark,
-                      java.sql.Timestamp createdAt, String finInvoiceId) {
+                      Timestamp createdAt, String finInvoiceId) {
     }
 
     static final RowMapper<OrderRow> ORDER_MAPPER = (rs, i) -> new OrderRow(

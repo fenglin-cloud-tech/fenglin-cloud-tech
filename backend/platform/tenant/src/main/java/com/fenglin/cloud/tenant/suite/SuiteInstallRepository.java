@@ -1,22 +1,21 @@
 package com.fenglin.cloud.tenant.suite;
 
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
-import org.springframework.stereotype.Repository;
-
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Repository;
 
 /**
  * 套件安装实例、步骤、单元订阅与预置内容落地记录的读写。
@@ -386,10 +385,10 @@ public class SuiteInstallRepository {
             return Map.of();
         }
         try {
-            return SuiteJson.MAPPER.readValue(json, new com.fasterxml.jackson.core.type
-                    .TypeReference<LinkedHashMap<String, Object>>() {
+            return SuiteJson.MAPPER.readValue(json, new TypeReference<LinkedHashMap<String, Object>>() {
             });
-        } catch (Exception ex) {
+        } catch (JsonProcessingException ex) {
+            // 摘要字段仅用于展示，解析失败降级为空视图，不影响主流程
             return Map.of();
         }
     }

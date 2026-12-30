@@ -1,5 +1,17 @@
 package com.fenglin.cloud.oac;
 
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.oac.OacArchiveDtos.AccessLog;
@@ -16,21 +28,12 @@ import com.fenglin.cloud.oac.OacArchiveDtos.BorrowRejectRequest;
 import com.fenglin.cloud.oac.OacArchiveDtos.BorrowRequest;
 import com.fenglin.cloud.oac.OacArchiveDtos.RetentionReminder;
 import com.fenglin.cloud.oac.OacArchiveDtos.RetentionRenewRequest;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * 丰麟云协同·档案管理对外接口，契约见 ecosystem/contracts/openapi/oac.yaml 的 archive 部分。
  * 权限点：oac:archive:read / oac:archive:write / oac:archive:borrow。
  */
+@Tag(name = "协同办公 · OacArchive")
 @RestController
 @RequestMapping("/api/oac")
 public class OacArchiveController {

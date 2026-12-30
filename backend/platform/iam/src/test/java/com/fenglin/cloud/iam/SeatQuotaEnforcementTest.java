@@ -1,6 +1,10 @@
 package com.fenglin.cloud.iam;
 
-import com.fenglin.cloud.common.audit.AuditClient;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -10,11 +14,8 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import com.fenglin.cloud.common.audit.AuditClient;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -103,13 +104,13 @@ class SeatQuotaEnforcementTest {
 
     @Test
     void readOnlyPermissionRule() {
-        org.junit.jupiter.api.Assertions.assertTrue(
+        Assertions.assertTrue(
                 TenantSubscriptionGuard.isReadPermission("billing:read"));
-        org.junit.jupiter.api.Assertions.assertTrue(
+        Assertions.assertTrue(
                 TenantSubscriptionGuard.isReadPermission("workbench.access"));
-        org.junit.jupiter.api.Assertions.assertFalse(
+        Assertions.assertFalse(
                 TenantSubscriptionGuard.isReadPermission("tenant.user.write"));
-        org.junit.jupiter.api.Assertions.assertFalse(
+        Assertions.assertFalse(
                 TenantSubscriptionGuard.isReadPermission("admin.billing.write"));
     }
 

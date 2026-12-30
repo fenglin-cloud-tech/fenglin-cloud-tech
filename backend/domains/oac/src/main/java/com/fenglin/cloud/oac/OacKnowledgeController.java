@@ -1,5 +1,17 @@
 package com.fenglin.cloud.oac;
 
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.oac.OacKnowledgeDtos.ArticleDetail;
@@ -14,21 +26,12 @@ import com.fenglin.cloud.oac.OacKnowledgeDtos.KnowledgeMetaOptions;
 import com.fenglin.cloud.oac.OacKnowledgeDtos.KnowledgeSpace;
 import com.fenglin.cloud.oac.OacKnowledgeDtos.KnowledgeSpaceRequest;
 import com.fenglin.cloud.oac.OacKnowledgeDtos.RejectRequest;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * 丰麟云协同·知识库对外接口，契约见 ecosystem/contracts/openapi/oac.yaml 的 knowledge 部分。
  * 权限点：oac:knowledge:read / oac:knowledge:write / oac:knowledge:publish。
  */
+@Tag(name = "协同办公 · OacKnowledge")
 @RestController
 @RequestMapping("/api/oac")
 public class OacKnowledgeController {

@@ -1,15 +1,17 @@
 package com.fenglin.cloud.billing.repository;
 
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
-
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
 
 /**
  * 套餐目录仓储：product / plan / plan_version / plan_meter / plan_unit / plan_entitlement。
@@ -67,7 +69,8 @@ public class PlanRepository {
     public Optional<VersionRow> findVersion(String planCode, int version) {
         return jdbc.query("""
                         SELECT plan_code, version, billing_cycle, currency, base_price, min_seats, max_seats,
-                               quota_json, entitlement_json, effective_from, effective_to, status, checksum, published_at
+                               quota_json, entitlement_json, effective_from, effective_to,
+                               status, checksum, published_at
                         FROM plan_version WHERE plan_code = ? AND version = ?
                         """, (rs, i) -> mapVersion(rs), planCode, version).stream().findFirst();
     }
@@ -121,8 +124,8 @@ public class PlanRepository {
     }
 
     /** 套餐配额：apiQps / storageGb / exportRows / eventPushes，单位见 quota_unit。 */
-    public java.util.Map<String, Long> quotas(String planCode, int version) {
-        java.util.Map<String, Long> result = new java.util.LinkedHashMap<>();
+    public Map<String, Long> quotas(String planCode, int version) {
+        Map<String, Long> result = new LinkedHashMap<>();
         jdbc.query("""
                         SELECT quota_key, quota_value FROM plan_quota
                         WHERE plan_code = ? AND version = ? ORDER BY quota_key

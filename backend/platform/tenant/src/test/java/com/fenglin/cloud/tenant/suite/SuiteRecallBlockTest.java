@@ -1,5 +1,8 @@
 package com.fenglin.cloud.tenant.suite;
 
+import java.sql.Timestamp;
+import java.time.Instant;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,9 +17,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-
-import java.sql.Timestamp;
-import java.time.Instant;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -106,8 +107,8 @@ class SuiteRecallBlockTest {
         return MAPPER.readTree(result.getResponse().getContentAsByteArray()).path("data");
     }
 
-    private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder admin(
-            org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder builder) {
+    private static MockHttpServletRequestBuilder admin(
+            MockHttpServletRequestBuilder builder) {
         return builder.header("X-FL-User", "u_platform")
                 .header("X-FL-User-Name", "平台管理员")
                 .header("X-FL-Roles", "PLATFORM_ADMIN")

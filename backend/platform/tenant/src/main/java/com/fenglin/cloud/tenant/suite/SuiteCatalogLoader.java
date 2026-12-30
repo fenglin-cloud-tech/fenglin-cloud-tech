@@ -1,15 +1,5 @@
 package com.fenglin.cloud.tenant.suite;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.event.EventListener;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.stereotype.Component;
-import org.yaml.snakeyaml.LoaderOptions;
-import org.yaml.snakeyaml.Yaml;
-import org.yaml.snakeyaml.constructor.SafeConstructor;
-
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
@@ -26,6 +16,16 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Component;
+import org.yaml.snakeyaml.LoaderOptions;
+import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.constructor.SafeConstructor;
 
 /**
  * 行业套件目录加载器：启动时扫描 {@code industry-suites/*}{@code /suite.yaml} 及配套 YAML/CSV，
@@ -107,7 +107,7 @@ public class SuiteCatalogLoader {
             for (Path suiteDir : suiteDirs) {
                 try {
                     definitions.addAll(loadSuiteDirectory(suiteDir));
-                } catch (Exception ex) {
+                } catch (RuntimeException ex) {
                     log.error("加载行业套件失败：{}，原因={}", suiteDir, ex.getMessage(), ex);
                 }
             }
@@ -121,7 +121,7 @@ public class SuiteCatalogLoader {
         for (SuiteDefinition definition : definitions) {
             try {
                 registryRepository.save(definition);
-            } catch (Exception ex) {
+            } catch (RuntimeException ex) {
                 log.warn("套件定义落库失败（不影响内存目录）：{}-{}，原因={}",
                         definition.suiteCode(), definition.version(), ex.getMessage());
             }
@@ -137,7 +137,8 @@ public class SuiteCatalogLoader {
         return dir == null ? "" : dir.toString();
     }
 
-    public static Path resolveCatalogDir(String configured) {        String value = configured == null || configured.isBlank() ? "industry-suites" : configured;
+    public static Path resolveCatalogDir(String configured) {
+        String value = configured == null || configured.isBlank() ? "industry-suites" : configured;
         Path direct = Path.of(value);
         if (Files.isDirectory(direct)) {
             return direct.toAbsolutePath().normalize();
@@ -317,7 +318,8 @@ public class SuiteCatalogLoader {
         }
     }
 
-    private List<SuiteDefinition.Menu> parseMenus(Path companionDir, Path suiteDir, String suiteCode) {        Path file = firstExisting(companionDir.resolve("menus.yaml"), suiteDir.resolve("menus.yaml"));
+    private List<SuiteDefinition.Menu> parseMenus(Path companionDir, Path suiteDir, String suiteCode) {
+        Path file = firstExisting(companionDir.resolve("menus.yaml"), suiteDir.resolve("menus.yaml"));
         if (file == null) {
             return List.of();
         }

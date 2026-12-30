@@ -1,18 +1,6 @@
 package com.fenglin.cloud.integration.adapter;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fenglin.cloud.integration.adapter.AdapterException.FailureType;
-import com.fenglin.cloud.integration.adapter.AdapterModels.FetchPage;
-import com.fenglin.cloud.integration.adapter.AdapterModels.FetchRequest;
-import com.fenglin.cloud.integration.adapter.AdapterModels.ProbeRequest;
-import com.fenglin.cloud.integration.adapter.AdapterModels.ProbeResult;
-import com.fenglin.cloud.integration.adapter.AdapterModels.RemoteRecord;
-import com.fenglin.cloud.integration.adapter.AdapterModels.SendRequest;
-import com.fenglin.cloud.integration.instance.AuthType;
-import com.fenglin.cloud.integration.support.Json;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.stereotype.Component;
-
+import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -30,6 +18,20 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Component;
+
+import com.fenglin.cloud.integration.adapter.AdapterException.FailureType;
+import com.fenglin.cloud.integration.adapter.AdapterModels.FetchPage;
+import com.fenglin.cloud.integration.adapter.AdapterModels.FetchRequest;
+import com.fenglin.cloud.integration.adapter.AdapterModels.ProbeRequest;
+import com.fenglin.cloud.integration.adapter.AdapterModels.ProbeResult;
+import com.fenglin.cloud.integration.adapter.AdapterModels.RemoteRecord;
+import com.fenglin.cloud.integration.adapter.AdapterModels.SendRequest;
+import com.fenglin.cloud.integration.instance.AuthType;
+import com.fenglin.cloud.integration.support.Json;
 
 /**
  * REST 适配器（含 FHIR REST 形态）：增量水位 + 分页 + 认证头 + 9 种认证中的 HTTP 类。
@@ -179,7 +181,7 @@ public class RestConnectorAdapter implements ConnectorAdapter {
         try {
             return client(instanceId, authType, credential)
                     .send(request, HttpResponse.BodyHandlers.ofString());
-        } catch (java.io.IOException ex) {
+        } catch (IOException ex) {
             throw new AdapterException(FailureType.TRANSIENT,
                     "对端网络异常：" + ex.getClass().getSimpleName());
         } catch (InterruptedException ex) {

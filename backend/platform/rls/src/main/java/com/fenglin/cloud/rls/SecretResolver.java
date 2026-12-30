@@ -8,6 +8,8 @@ package com.fenglin.cloud.rls;
 public interface SecretResolver {
 
     /**
+     * 解析密文引用得到可直连的 JDBC DSN。
+     *
      * @return JDBC DSN（含账号信息时由驱动自行处理）；无法解析返回 null
      */
     String resolve(String secretRef);

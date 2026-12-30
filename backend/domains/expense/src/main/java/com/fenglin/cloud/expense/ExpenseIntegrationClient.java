@@ -1,20 +1,22 @@
 package com.fenglin.cloud.expense;
 
+import java.net.http.HttpClient;
+import java.time.Duration;
+import java.util.Map;
+
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.serviceauth.ServiceAuthInterceptor;
-import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
-import java.net.http.HttpClient;
-import java.time.Duration;
-import java.util.Map;
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.serviceauth.ServiceAuthInterceptor;
+import com.fenglin.cloud.common.serviceauth.ServiceTokenService;
 
 /**
  * 费用域跨域客户端：PM 项目校验（C8）与 FIN 预算占用/释放。
@@ -91,7 +93,7 @@ public class ExpenseIntegrationClient {
                     Map.of("businessType", "EXPENSE_REPORT", "businessId", reportId,
                             "reason", reason), "FIN 预算释放");
         } catch (RuntimeException ex) {
-            log.warn("[expense] 释放预算失败 reportId={} error={}", reportId, ex.toString());
+            log.warn("[expense] 释放预算失败 reportId={} error={}", reportId, ex);
         }
     }
 
@@ -99,7 +101,7 @@ public class ExpenseIntegrationClient {
                                      Map<String, Object> body, String label) {
         try {
             RestClient.RequestBodySpec spec = client.method(
-                            org.springframework.http.HttpMethod.valueOf(method))
+                            HttpMethod.valueOf(method))
                     .uri(uri)
                     .header("X-FL-User", "fl-biz-expense")
                     .header("X-FL-User-Name", "fl-biz-expense")
@@ -117,7 +119,7 @@ public class ExpenseIntegrationClient {
             return response.path("data");
         } catch (ApiException ex) {
             throw ex;
-        } catch (Exception ex) {
+        } catch (RuntimeException ex) {
             throw ApiException.conflict(label + "调用失败：" + rootMessage(ex));
         }
     }

@@ -1,19 +1,22 @@
 package com.fenglin.cloud.iam;
 
-import com.fenglin.cloud.common.api.ApiException;
-import com.fenglin.cloud.common.api.ApiResponse;
-import com.fenglin.cloud.common.tenant.TenantContext;
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
+import com.fenglin.cloud.common.api.ApiException;
+import com.fenglin.cloud.common.api.ApiResponse;
+import com.fenglin.cloud.common.tenant.TenantContext;
 
 /**
  * 内部审批人查询：费用域在“员工无直属上级 / 上级不可审批 / 金额超阈值”时回退到
  * 租户管理员或 HR 管理员。仅服务间调用，用户端网关不暴露 /api/internal/**。
  */
+@Tag(name = "身份与权限 · IamApprover")
 @RestController
 @RequestMapping("/api/internal/iam")
 public class IamApproverController {

@@ -153,7 +153,10 @@ export function createApi({
       throw error
     }
     if (payload === null && text) {
-      throw new Error('零售 POS 接口返回非 JSON 数据，请确认网关与 /api/crm 服务已就绪')
+      const error = new Error('零售 POS 接口返回非 JSON 数据，请确认网关与 /api/crm 服务已就绪')
+      error.status = response.status
+      error.code = 'FL_API_BAD_PAYLOAD'
+      throw error
     }
     return unwrap(payload)
   }

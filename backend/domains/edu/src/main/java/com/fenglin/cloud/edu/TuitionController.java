@@ -1,5 +1,18 @@
 package com.fenglin.cloud.edu;
 
+import java.util.Map;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
 import com.fenglin.cloud.edu.TuitionDtos.BatchDeductRequest;
@@ -15,21 +28,11 @@ import com.fenglin.cloud.edu.TuitionDtos.RefundApproveRequest;
 import com.fenglin.cloud.edu.TuitionDtos.RefundPaidRequest;
 import com.fenglin.cloud.edu.TuitionDtos.RefundQuoteRequest;
 import com.fenglin.cloud.edu.TuitionDtos.RefundRequest;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.Map;
 
 /**
  * 教育收费与退费接口（FIN-V02）：/api/fin/education/**。
  */
+@Tag(name = "教育 · Tuition")
 @RestController
 @RequestMapping("/api/fin/education")
 public class TuitionController {

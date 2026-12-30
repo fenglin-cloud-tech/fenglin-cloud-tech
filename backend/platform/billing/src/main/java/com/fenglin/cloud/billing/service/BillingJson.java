@@ -1,16 +1,17 @@
 package com.fenglin.cloud.billing.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.stereotype.Component;
-
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.stereotype.Component;
 
 /**
  * 计费 JSON 与摘要工具：金额不参与浮点运算，幂等哈希使用规范化请求 JSON。
@@ -42,13 +43,13 @@ public class BillingJson {
         return result;
     }
 
-    public java.util.List<Map<String, Object>> readList(String json) {
+    public List<Map<String, Object>> readList(String json) {
         if (json == null || json.isBlank()) {
-            return java.util.List.of();
+            return List.of();
         }
         try {
-            java.util.List<Map<String, Object>> result = objectMapper.readValue(json,
-                    new TypeReference<java.util.List<Map<String, Object>>>() {
+            List<Map<String, Object>> result = objectMapper.readValue(json,
+                    new TypeReference<List<Map<String, Object>>>() {
                     });
             return result;
         } catch (JsonProcessingException ex) {

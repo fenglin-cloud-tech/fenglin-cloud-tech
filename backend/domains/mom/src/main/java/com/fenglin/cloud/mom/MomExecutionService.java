@@ -1,5 +1,18 @@
 package com.fenglin.cloud.mom;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fenglin.cloud.common.api.ApiException;
 import com.fenglin.cloud.common.audit.AuditClient;
 import com.fenglin.cloud.common.audit.AuditEvent;
@@ -28,18 +41,6 @@ import com.fenglin.cloud.mom.MomRepository.ReportRow;
 import com.fenglin.cloud.mom.MomRepository.TeamRow;
 import com.fenglin.cloud.mom.MomRepository.WipRow;
 import com.fenglin.cloud.mom.MomRepository.WorkstationRow;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * MOM-02 工单与车间执行：派工到工位/班组、工序报工、条码、在制 WIP、安灯异常与生产看板。
@@ -813,10 +814,10 @@ public class MomExecutionService {
 
     private static BigDecimal rate(BigDecimal actual, BigDecimal planned) {
         if (planned == null || planned.signum() <= 0) {
-            return BigDecimal.ZERO.setScale(2, java.math.RoundingMode.HALF_UP);
+            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
         }
         return actual.multiply(new BigDecimal("100"))
-                .divide(planned, 2, java.math.RoundingMode.HALF_UP);
+                .divide(planned, 2, RoundingMode.HALF_UP);
     }
 
     private void audit(String tenantId, String action, String objectId, String detail) {
