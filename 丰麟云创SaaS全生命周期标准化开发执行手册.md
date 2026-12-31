@@ -10,14 +10,14 @@
 | --- | --- |
 | 文档编号 | FL-DOC-DEV-001 |
 | 文档名称 | 丰麟云创 SaaS 全生命周期标准化开发执行手册 |
-| 版本 | v1.1 |
+| 版本 | v1.2 |
 | 生效日期 | 2026-12-30 |
 | 最近修订 | 2026-12-31 |
 | 编制部门 | 平台架构组 |
 | 审定 | 技术委员会 |
 | 适用范围 | 公司全部自研 SaaS 产品（含丰麟云枢 Fenglin Cloud Hub 及全部业务域产品） |
-| 工程参照 | `fenglin-cloud-hub` 仓库（`https://github.com/fenglin-cloud-tech/fenglin-cloud-hub`） |
-| 配套文档 | 《丰麟云创 Java 开发手册》《丰麟云枢架构设计文档集》 |
+| 工程参照 | `fenglin-cloud-tech` 仓库（`https://github.com/fenglin-cloud-tech/fenglin-cloud-tech`） |
+| 配套文档 | 《丰麟云枢架构设计文档集》 |
 | 阅读对象 | 新入职研发（含零技术基础）、测试、运维、安全、交付、产品 |
 
 ### 修订记录
@@ -26,6 +26,7 @@
 | --- | --- | --- | --- |
 | v1.0 | 2026-12-30 | 首次发布：卷首使用说明 + 第 1~5 章 + 附录 A~D | 平台架构组 |
 | v1.1 | 2026-12-31 | 新增 4.25「Web / App / 小程序三端页面布局与样式规范」（设计语言令牌、Web 后台与官网、App 双平台、小程序微信标准、三端差异对照、跨端复用与令牌映射、量化验收清单）；1.5 目录树补充 `frontend/shared/design/{tokens,components,responsive}`；统一令牌唯一数据源为 `frontend/shared/design/tokens/tokens.json`，`packages/design-tokens` 只承载三端构建产物；H5 `theme-color` 对齐品牌色 `#0068B3`；1.5、1.10、3.10.2、4.7、4.16~4.19 增加交叉引用 | 平台架构组 |
+| v1.2 | 2026-12-31 | 并入《丰麟云创 Java 开发手册 V1.1》正文：第 3 章新增 3.1.11~3.1.19（包命名与目录结构、分层职责与跨层调用、命名细则、格式细则、注释、异常与日志、SQL 与接口约束、新手 10 条错误、提交前自检），新增 3.7.7、3.8.6、3.9.6 三处差异条款；Checkstyle 与 IDEA 配置并入附录 A.8、A.9，38 项自检清单与一票否决并入附录 D.2；层级白名单统一为 12 个值、响应对象按 dao→entity / service→dto / controller→vo 固定、缓存 Key 统一 `tenant:{tenantId}:` 前缀；文档信息「工程参照」改为 `fenglin-cloud-tech` 仓库，「配套文档」只保留《丰麟云枢架构设计文档集》；全文「对齐《丰麟云创 Java 开发手册》」改为本手册内部章节引用 | 平台架构组 |
 
 ### 产品口径（不得改写）
 
@@ -45,7 +46,7 @@
 
 1. 法律法规、等级保护要求、合同约定；
 2. 本手册第 1~5 章（目录、流程、规范、门禁、运维）；
-3. 《丰麟云创 Java 开发手册》的代码细则（命名、分层、格式、日志、SQL）；
+3. 本手册 3.1 的 Java 代码细则（命名、分层、格式、注释、异常、日志、SQL、接口约束，原《丰麟云创 Java 开发手册 V1.1》正文已并入）；
 4. 各模块 `README.md` 的局部约定（仅在该模块内有效，且不得违反 1~3）。
 
 发现冲突的处理动作：在 `docs/architecture/adr/` 新建 ADR 记录冲突与裁决结论，同时提 PR 修改本手册。禁止口头约定，禁止在代码里绕过。
@@ -382,7 +383,7 @@ backend/domains/pay/
 ├── README.md                       # 能力边界、对外接口、依赖、配置项、故障处置
 └── src/
     ├── main/
-    │   ├── java/com/fenglin/cloud/pay/payroll/{controller,service,dao,entity,dto,config,event}/
+    │   ├── java/com/fenglin/cloud/pay/payroll/{controller,service,service/impl,dao,entity,dto,vo,config,util,constant,enums,exception}/
     │   └── resources/
     │       ├── application.yml              # 默认（本地 H2）
     │       ├── db/migration/V*.sql          # H2 与 PG 通用迁移
@@ -709,7 +710,7 @@ config/
     └── feature-flags.yaml          # 功能开关（按环境 + 按租户）
 ```
 
-**环境名固定四个**：`dev`、`test`、`staging`、`prod`。禁止自创 `uat1`、`pre2`、`prod-test` 之类名字。
+**环境名固定四个**：`dev`、`test`、`staging`、`prod`。禁止自创 `uat1`、`pre2`、`prod-test` 之类名字。个人机器上的本地代号 `local` 只写 `config/spring/application-local.yml`，不作为第五套部署环境；配置优先级、禁止硬编码清单与生产禁用项见 **3.7.7**。
 
 **放什么**：环境变量模板、Spring profile 配置、功能开关。
 **不放什么**：真实密钥与生产口令（`prod.env` 里的值必须为空或占位）、与代码强相关的常量（放代码）。
@@ -2585,13 +2586,26 @@ deploy/private/rollback.sh --version {上一版本}
 ## 第 3 章 规范标准
 
 > 本章每条规范固定五段：**规则说明 → ✅正确示例 → ❌错误反例 → 错因 → 检查方法**。规范不是建议，未通过检查的代码不允许合并。
-> 代码细则与《丰麟云创 Java 开发手册》一致：包名 `com.fenglin.cloud.业务模块.子模块.层级`、分层 `controller → service → dao`、4 空格缩进、行宽 120、SLF4J 占位符、禁止 `SELECT *`、统一 `Result`、Checkstyle + CI 门禁。
+> 代码细则见 3.1（3.1.1~3.1.10 为规则主干，3.1.11~3.1.19 为并入的 Java 手册细则）：包名 `com.fenglin.cloud.业务模块.子模块.层级`、分层 `controller → service → dao`、4 空格缩进、行宽 120、SLF4J 占位符、禁止 `SELECT *`、统一 `ApiResponse`、Checkstyle + CI 门禁。
 
 ### 3.1 代码编写规范（Java）
 
+> **本节构成**：3.1.1~3.1.10 给出每条规则的「规则 + 正例 + 反例 + 错因 + 检查方法」；3.1.11~3.1.19 是并入的《丰麟云创 Java 开发手册 V1.1》正文，补足包命名细则、目录结构、分层职责、命名与格式细则、注释模板、异常与日志写法、SQL 与接口约束、新手 10 条错误、提交前自检。两段冲突时以 3.1.11~3.1.17 的细则为准，并在下表的「裁决结论」中写明。
+
+**并入时的冲突裁决（已按 Java 手册细则落地）**
+
+| 冲突点 | 本手册原写法 | 裁决结论（以 Java 手册细则为准） | 落地位置 |
+| --- | --- | --- | --- |
+| 层级白名单 | 7 个值，含 `event` | 统一为 12 个值：`controller`、`service`、`service.impl`、`dao`、`entity`、`dto`、`vo`、`config`、`util`、`constant`、`enums`、`exception`；不设 `event` 层级 | 3.1.11、1.6 目录树 |
+| 响应对象 | 示例用 `dto` 作响应体 | `dao` 只返回 `entity`，`service` 只返回 `dto`，`controller` 只返回 `vo` | 3.1.12、3.1.1 示例 |
+| 缓存 Key | `pay:batch:{tenantId}:{id}` | 固定 `tenant:{tenantId}:{业务}:{业务键}` | 3.8.6、3.8.3 示例 |
+| 权限点 | `{域}:{资源}:{动作}` | 保留三段写法，作为 Java 手册「资源 + 动作」的更细实现（资源标识按「域:资源」两段登记） | 3.9.6 |
+| 索引命名 | `idx_业务_含义` | `idx_{表名}_{字段名}`，表名省略域前缀 | 3.1.17、3.6.2 |
+| 分支命名 | `{类型}/{需求号}-{短描述}` | 保留本手册 3.3 的写法（Java 手册 7.1 的日期式命名无法关联需求单号，不再使用） | 3.3、3.1.19 |
+
 #### 3.1.1 包结构与分层
 
-**规则说明**：包名必须为 `com.fenglin.cloud.{业务模块}.{子模块}.{层级}`；层级取值 `controller`、`service`、`dao`、`entity`、`dto`、`config`、`event`；调用方向只允许 `controller → service → dao`；controller 不写业务，service 不写 SQL，dao 不写业务判断。
+**规则说明**：包名必须为 `com.fenglin.cloud.{业务模块}.{子模块}.{层级}`；层级只取 12 个白名单值 `controller`、`service`、`service.impl`、`dao`、`entity`、`dto`、`vo`、`config`、`util`、`constant`、`enums`、`exception`（细则见 3.1.11）；调用方向只允许 `controller → service → dao`；controller 不写业务，service 不写 SQL，dao 不写业务判断。
 
 **✅ 正确示例**
 
@@ -2600,8 +2614,8 @@ package com.fenglin.cloud.pay.payroll.controller;
 
 import com.fenglin.cloud.common.api.ApiResponse;
 import com.fenglin.cloud.common.security.RequirePermission;
-import com.fenglin.cloud.pay.payroll.dto.PayrollBatchPage;
 import com.fenglin.cloud.pay.payroll.service.PayrollService;
+import com.fenglin.cloud.pay.payroll.vo.PayrollBatchVo;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -2619,7 +2633,7 @@ public class PayrollBatchController {
 
     @GetMapping
     @RequirePermission({"pay:payroll:read"})
-    public ApiResponse<PayrollBatchPage> list(@RequestParam(defaultValue = "1") int page,
+    public ApiResponse<PayrollBatchVo> list(@RequestParam(defaultValue = "1") int page,
                                               @RequestParam(defaultValue = "20") int size) {
         return ApiResponse.ok(payrollService.listBatches(page, size));
     }
@@ -2962,6 +2976,465 @@ public BigDecimal calc() { ... }
 **检查方法**：`grep -rn "TODO" --include=*.java backend | grep -v "TODO(.*20[0-9][0-9]-"` 期望 0（TODO 必须带负责人与日期）。
 
 ---
+
+#### 3.1.11 包命名与目录结构（并入 Java 手册第 1 章、2.1 节）
+
+**规则说明**：包名固定四段 `com.fenglin.cloud.{业务模块}.{子模块}.{层级}`，缺一段即不合规；业务模块、子模块用完整小写英文单词（正则 `^[a-z][a-z0-9]*$`），禁止拼音、单字母、无意义缩写；层级只允许使用下表 12 个固定值，禁止自造 `ctrl`、`svc`、`mapper`、`impl` 之类的名字。
+
+| 包段 | 含义 | 约束 | 示例 |
+| --- | --- | --- | --- |
+| `com.fenglin.cloud` | 公司固定前缀 | 不可修改、不可追加 | `com.fenglin.cloud` |
+| `{业务模块}` | 核心业务域 | 完整小写英文单词，与 1.2 的业务域目录同名 | `pay`、`hcm`、`fin` |
+| `{子模块}` | 域内细分功能 | 完整小写英文单词，禁止 `a`、`common2` | `payroll`、`payslip` |
+| `{层级}` | 技术分层 | 只取下表 12 个值之一 | `controller`、`service.impl` |
+
+| 层级 | 全限定名后缀 | 职责一句话 |
+| --- | --- | --- |
+| `controller` | `.controller` | 接请求、做参数校验、调 service、返回响应 |
+| `service` | `.service` | 业务能力接口与事务入口 |
+| `service.impl` | `.service.impl` | service 接口的实现 |
+| `dao` | `.dao` | 数据访问，只做增删改查 |
+| `entity` | `.entity` | 与数据库表一一对应的持久化对象 |
+| `dto` | `.dto` | 接口入参与内部传输对象 |
+| `vo` | `.vo` | 返回给前端的展示对象 |
+| `config` | `.config` | Bean 注册与框架配置 |
+| `util` | `.util` | 无状态通用工具方法 |
+| `constant` | `.constant` | 固定不变的常量 |
+| `enums` | `.enums` | 固定枚举值 |
+| `exception` | `.exception` | 自定义异常类 |
+
+**目录树（一个业务域一个 Maven 模块，与 1.6 的 `backend/domains/` 对应）**
+
+```text
+backend/domains/pay/                      # 业务模块：薪酬域（对应包 com.fenglin.cloud.pay）
+├── pom.xml
+└── src/main/java/com/fenglin/cloud/pay/
+    ├── payroll/                          # 子模块：算薪
+    │   ├── controller/PayrollBatchController.java
+    │   ├── service/PayrollService.java
+    │   ├── service/impl/PayrollServiceImpl.java
+    │   ├── dao/PayrollBatchDao.java
+    │   ├── entity/PayrollBatchEntity.java
+    │   ├── dto/PayrollBatchCreateDto.java
+    │   ├── vo/PayrollBatchVo.java
+    │   ├── config/PayrollRuleConfig.java
+    │   ├── util/PayrollAmountUtil.java
+    │   ├── constant/PayrollConstants.java
+    │   ├── enums/PayrollStatusEnum.java
+    │   └── exception/PayrollException.java
+    └── payslip/                          # 子模块：工资条
+        └── ...（同样 12 个层级目录，用不到的层级不建空目录）
+```
+
+**命名正反例**
+
+| ✅ 正确 | ❌ 错误 | 错因 |
+| --- | --- | --- |
+| `com.fenglin.cloud.pay.payroll.controller` | `com.fenglin.cloud.pay.controller` | 跳过子模块，域内功能一多就无法定位 |
+| `com.fenglin.cloud.pay.payroll.service.impl` | `com.fenglin.cloud.pay.payroll.impl` | 层级不在白名单，且看不出是实现层 |
+| `com.fenglin.cloud.pay.payroll.vo` | `com.fenglin.cloud.pa.vo` | 业务模块缩写，半年后无人能还原 |
+| `com.fenglin.cloud.order.address.service` | `com.fenglin.cloud.dingdan.dizhi.service` | 拼音命名，与英文代码混用后检索失效 |
+| `com.fenglin.cloud.pay.payroll.dao` | `com.fenglin.cloud.pay.payroll.mapper` | `mapper` 不在白名单，与 12 个层级规则冲突 |
+
+**新手常见错误**
+
+1. 包段顺序颠倒，把层级写在业务模块前面 → 编译能过、评审必拒。
+2. 用拼音或 `temp`、`test2`、`a` 做包名 → 检索与交接成本高，无法判断归属。
+3. 只为放一个类新建第五层包（如 `controller.v2`） → 版本用 URL 或请求头表达，不用包名。
+4. 把工具类塞进 `service` → 事务与依赖被污染，单元测试无法隔离。
+
+**检查方法**
+
+```bash
+grep -rn "^package com.fenglin.cloud" backend --include=*.java | grep -vE "\.(controller|service|service\.impl|dao|entity|dto|vo|config|util|constant|enums|exception)\." | wc -l   # 期望 0
+mvn -B checkstyle:check     # PackageName 规则拦截前缀与段格式
+```
+
+---
+
+#### 3.1.12 分层职责与跨层调用（并入 Java 手册 2.2、2.3 节）
+
+**规则说明**：只允许单向链路 `controller → service → service.impl → dao`；每一层的「能放什么 / 不能放什么」按下表执行；返回对象按层固定，禁止混用。
+
+| 层级 | 允许存放 | 禁止存放 |
+| --- | --- | --- |
+| `controller` | 路由、参数接收、`@Valid` 校验、调用 service、组装响应 | 业务计算、直接调 dao、拼 SQL |
+| `service` | 业务接口、事务注解声明、跨子模块编排 | SQL、事务实现细节、前端响应格式 |
+| `service.impl` | 业务实现、事务边界、调用 dao 与外部服务 | 接口定义、静态工具方法、HTTP 对象 |
+| `dao` | 单表/多表查询、增删改、结果映射 | 业务判断、DTO/VO 转换、跨库 JOIN |
+| `entity` | 与表字段一一对应的属性 | 展示字段、计算字段、脱敏逻辑 |
+| `dto` | 接口入参、内部传输对象 | 数据库映射注解、直接返回前端的展示字段 |
+| `vo` | 返回前端的展示数据（含脱敏后字段） | 数据库字段全量映射、内部流转字段 |
+| `config` | `@Bean` 注册、框架参数绑定 | 业务逻辑、工具方法 |
+| `util` | 无状态静态方法（字符串、日期、金额） | 依赖业务对象的方法、数据库访问 |
+| `constant` | `public static final` 常量 | 可变变量、业务判断 |
+| `enums` | 固定枚举值与简单判定方法 | 动态生成值、复杂业务流程 |
+| `exception` | 自定义异常类与错误码绑定 | 异常处理逻辑、业务代码 |
+
+**返回对象固定规则**：`dao` 只返回 `entity`；`service` 只返回 `dto`；`controller` 只返回 `vo`（统一包在 `ApiResponse<T>` 内）。三类对象之间用显式转换方法转换，禁止把 `entity` 直接返回给前端。
+
+**✅ 正确示例**
+
+```java
+// controller：只做路由与封装
+@GetMapping
+@RequirePermission({"pay:payroll:read"})
+public ApiResponse<PayrollBatchVo> detail(@RequestParam String batchId) {
+    return ApiResponse.ok(payrollService.getBatchVo(batchId));
+}
+```
+
+```java
+// service.impl：事务边界在此层，调用 dao 拿 entity，转成 dto
+@Transactional(readOnly = true)
+public PayrollBatchDto getBatch(String batchId) {
+    PayrollBatchEntity entity = payrollBatchDao.selectById(batchId, TenantContext.requireTenantId());
+    return PayrollConverter.toDto(entity);
+}
+```
+
+**❌ 错误反例**
+
+```java
+@RestController
+public class PayrollBatchController {
+    @Autowired private PayrollBatchDao payrollBatchDao;        // controller 直连 dao
+
+    @GetMapping("/detail")
+    public PayrollBatchEntity detail(String id) {               // 直接返回 entity
+        return payrollBatchDao.selectById(id, null);           // 也没有租户条件
+    }
+}
+```
+
+**错因**：controller 直连 dao 绕过事务与权限校验，越权与脏数据同时出现；返回 entity 会把 `tenant_id`、内部备注等字段全部暴露给前端；`selectById(id, null)` 缺少租户条件，属串租户缺陷（见 3.8.6）。
+
+**检查方法**
+
+```bash
+grep -rn "Dao\|Repository" backend/domains/*/src/main/java/**/controller/ | wc -l    # 期望 0
+grep -rn "return .*Entity" backend/domains/*/src/main/java/**/controller/ | wc -l    # 期望 0
+mvn -B test -Dtest=ArchitectureTest          # ArchUnit 固化「禁止跨层调用」
+```
+
+---
+
+#### 3.1.13 命名细则：类、接口、方法、变量、常量、枚举（并入 Java 手册第 3 章）
+
+**规则说明**：所有命名必须是有明确含义的完整英文单词，禁止拼音、禁止无意义缩写、禁止单字母（循环下标 `i`、`j` 除外）；按下表执行驼峰规则。
+
+| 命名类型 | 规则 | ✅ 正确 | ❌ 错误 | 错因 |
+| --- | --- | --- | --- | --- |
+| 类名 | 大驼峰 + 角色后缀（`Controller`/`Service`/`ServiceImpl`/`Dao`/`Entity`/`Dto`/`Vo`/`Config`/`Util`/`Exception`） | `PayrollBatchController`、`PayrollStatusEnum` | `PayrollCtl`、`DemoClass` | 无角色后缀，看不出分层 |
+| 接口名 | 大驼峰，体现能力，不加 `I` 前缀 | `PayrollService`、`SmsGateway` | `IPayrollService`、`PayrollInterface` | 前缀无意义，与实现类混排时难读 |
+| 方法名 | 小驼峰，动词开头 | `getBatchById`、`calculateMonthlyTax` | `batch()`、`doSomething()` | 无动作语义 |
+| 布尔方法 | `is/has/can` 开头 | `isLocked`、`hasPermission` | `locked()` | 调用处读不出返回值含义 |
+| 变量名 | 小驼峰，名词 | `orderAmount`、`isValid` | `je`、`temp`、`a` | 拼音缩写与无意义命名 |
+| 常量名 | 全大写下划线 | `MAX_PAGE_SIZE`、`ORDER_STATUS_PAID` | `maxSize`、`constant1` | Checkstyle `ConstantName` 直接拦截 |
+| 枚举类 | 大驼峰 + `Enum` 后缀 | `PayrollStatusEnum` | `PayrollStatus` | 与实体/表名混淆 |
+| 枚举项 | 全大写下划线 | `ORDER_STATUS_UNPAID` | `unpaid`、`role1` | 与常量规范不一致 |
+| 测试方法 | `场景_条件_期望` | `approve_whenAmountExceedsLimit_throwsException` | `test1()` | 失败时无法从名字判断意图 |
+
+**正反例（同一功能的两段代码）**
+
+```java
+// ✅ 正确
+public class PayrollBatchServiceImpl implements PayrollService {
+    private static final int MAX_BATCH_SIZE = 5000;
+    public boolean isLocked(String batchId) { ... }
+}
+```
+
+```java
+// ❌ 错误
+public class PaySvc {                          // 缩写、无后缀
+    private static final int maxSize = 5000;   // 常量小写
+    public boolean locked() { ... }            // 布尔缺 is 前缀
+}
+```
+
+**检查方法**：`mvn -B checkstyle:check` 覆盖 `TypeName`、`MethodName`、`LocalVariableName`、`MemberName`、`ParameterName`、`ConstantName` 六项，期望 `BUILD SUCCESS`；拼音与缩写由评审按本表核对。
+
+---
+
+#### 3.1.14 格式细则：4 空格、120 列、空行、括号、import 顺序（并入 Java 手册第 4 章）
+
+**规则说明**：格式只认 IDEA 团队方案 + Checkstyle 两道关，人工不再争论。
+
+| 项 | 固定值 | 反面后果 |
+| --- | --- | --- |
+| 缩进 | 4 个空格，禁止 Tab，`Continuation indent` 8 | Tab 与空格混用导致整文件 diff |
+| 行宽 | ≤ 120 字符，超出必须换行 | 评审界面横向滚动，容易漏看条件 |
+| 空行 | 方法之间 1 个空行；方法内逻辑分段 1 个空行；类成员与构造器之间 1 个空行 | 长方法糊成一片，缺陷定位慢 |
+| 括号 | 左括号同行，右括号单独占行并与对应左括号对齐 | 括号错位造成阅读歧义 |
+| Import | 按 `java.*` → `javax.*` → 第三方 → `com.fenglin.*`（公司内部）→ 本项目 分组，组内字母序，禁止 `*`，禁止未使用 | 通配符导入导致类冲突与编译期歧义 |
+| 文件尾 | 文件末尾保留 1 个空行，编码 UTF-8，换行符 LF | Windows CRLF 混入后整文件变动 |
+
+**import 顺序示例**
+
+```java
+package com.fenglin.cloud.pay.payroll.controller;
+
+import java.math.BigDecimal;                                   // 1. java.*
+import java.util.List;
+
+import jakarta.validation.Valid;                                // 2. javax.* / jakarta.*
+
+import org.springframework.web.bind.annotation.GetMapping;      // 3. 第三方
+import org.springframework.web.bind.annotation.RestController;
+
+import com.fenglin.cloud.common.api.ApiResponse;                // 4. 公司内部
+import com.fenglin.cloud.common.security.RequirePermission;
+
+import com.fenglin.cloud.pay.payroll.dto.PayrollBatchCreateDto;  // 5. 本项目
+import com.fenglin.cloud.pay.payroll.vo.PayrollBatchVo;
+```
+
+**❌ 错误反例**
+
+```java
+import java.util.*;                       // 通配符导入
+import com.fenglin.cloud.common.api.ApiResponse;
+import org.springframework.web.bind.annotation.GetMapping;   // 第三方排在公司内部之后，顺序错
+import java.math.BigDecimal;              // java.* 未放在最前
+```
+
+**错因**：通配符导入在类名冲突时编译报错且难以定位；import 顺序错乱使每次合并都产生无意义冲突；未使用导入会让评审误以为有依赖。
+
+**检查方法**
+
+```bash
+mvn -B checkstyle:check                                                          # Indentation/LineLength/CustomImportOrder
+grep -rnP "\t" backend --include=*.java | wc -l                                  # 期望 0
+awk 'length > 120 {print FILENAME":"FNR}' $(git ls-files '*.java') | head         # 期望无输出
+```
+
+---
+
+#### 3.1.15 注释：Javadoc 与复杂逻辑（并入 Java 手册第 5 章）
+
+**规则说明**：注释解释「为什么」和「约束」，不复述代码。公共类、公共方法必须有 Javadoc；复杂判断、魔法值、临时标记必须有单行注释并写清原因。
+
+**类注释模板**
+
+```java
+/**
+ * 薪酬批次控制器
+ * 负责薪酬批次的列表、详情、审批接口请求处理，不做业务计算
+ *
+ * @author 张伟
+ * @since 2026-01-05
+ */
+@RestController
+@RequestMapping("/api/pay/payroll-batches")
+public class PayrollBatchController {
+}
+```
+
+**公共方法注释模板**
+
+```java
+/**
+ * 按用户查询工资条列表
+ *
+ * @param userId 用户唯一标识，不能为 null
+ * @param period 账期，格式 yyyy-MM，不能为空
+ * @return 工资条列表，无数据返回空集合，不返回 null
+ */
+public List<PayslipVo> listPayslip(Long userId, String period) {
+}
+```
+
+**必须加注释的 5 个位置**
+
+| 序号 | 位置 | 要求 |
+| --- | --- | --- |
+| 1 | 所有公共类、公共接口 | 类 Javadoc，说明「负责什么」 |
+| 2 | 所有 `public` 方法 | 方法 Javadoc，含 `@param`、`@return` |
+| 3 | 超过 3 层的嵌套判断 | 在判断上方用 1 行注释说明业务原因 |
+| 4 | 魔法值 | 先定义为 `constant` 常量并注释含义；确需内联时在行尾注释来源 |
+| 5 | `TODO` / `FIXME` | 格式 `// TODO(姓名, 2026-03-31): 原因`，缺任一项评审拒绝 |
+
+**正反例**
+
+| ✅ 正确 | ❌ 错误 | 错因 |
+| --- | --- | --- |
+| `// 金额为 0 时按免缴处理，避免生成 0 元工资条（见 pay 域需求 FL-231）` | `// 如果金额是 0` | 复述代码，未说明为什么这样处理 |
+| `// TODO(张伟, 2026-03-31): 等财务确认后再改为按天折算` | `// TODO 改一下` | 无负责人、无期限，永远无人处理 |
+| `/** @param batchId 批次 ID，不能为 null */` | `// 这个方法是查地址的` | 无参数与返回值说明，信息量为零 |
+
+**检查方法**：`mvn -B checkstyle:check` 的 `MissingJavadocType`、`MissingJavadocMethod`、`TodoComment` 三项；评审按上表 5 个位置逐项核对。
+
+---
+
+#### 3.1.16 异常与日志的强制写法（并入 Java 手册 6.1、6.2 节）
+
+**异常规则**
+
+1. 捕获粒度必须精确到具体异常类型，禁止 `catch (Exception e)`、`catch (Throwable t)`。
+2. 业务失败必须抛自定义业务异常（`BusinessException` / 域内 `exception` 包中的异常），并携带错误码。
+3. 禁止吞异常：`catch` 块内至少做一件事——记录 error 日志并抛出、或转换成业务异常抛出。
+4. `finally` 只用于资源释放，禁止写业务逻辑与 `return`。
+5. 异常信息禁止拼接敏感数据，禁止把原始 SQL 与堆栈直接返回前端。
+
+**✅ 正确示例**
+
+```java
+try {
+    payrollBatchDao.updateStatus(batchId, status, TenantContext.requireTenantId());
+} catch (DataAccessException e) {
+    log.error("更新薪酬批次状态失败, batchId:{}", batchId, e);
+    throw new BusinessException(PayrollErrorCode.UPDATE_FAIL);
+}
+```
+
+**❌ 错误反例**
+
+```java
+try {
+    payrollBatchDao.updateStatus(batchId, status, tenantId);
+} catch (Exception e) {
+    // 什么都不做
+}
+```
+
+**错因**：捕获通用异常后吞掉，失败在监控上表现为「成功」，数据错乱只能等客户投诉才发现；`Checkstyle IllegalCatch` 与 `EmptyCatchBlock` 会直接拦截。
+
+**日志规则**
+
+1. 统一 SLF4J：`private static final Logger log = LoggerFactory.getLogger(Xxx.class);`。
+2. 必须用 `{}` 占位符，异常对象放最后一个参数；禁止字符串拼接、禁止 `System.out`、`printStackTrace`。
+3. 级别固定：`debug` 调试细节、`info` 关键流程节点、`warn` 可恢复异常、`error` 需要人工介入的失败。
+4. 禁止打印密码、令牌、完整手机号、身份证号、银行卡号；必须打印时先脱敏（见 3.7.6）。
+5. 关键链路日志必须带 `requestId` 与 `tenantId`（由 MDC 注入），禁止手写拼接。
+
+**✅ 正确示例**
+
+```java
+log.info("创建薪酬批次成功, batchId:{}, tenantId:{}", batchId, TenantContext.requireTenantId());
+```
+
+**❌ 错误反例**
+
+```java
+log.info("创建薪酬批次成功, batchId:" + batchId + ", 密码:" + password);
+```
+
+**错因**：字符串拼接在日志级别未开启时也执行，浪费 CPU；把密码写进日志违反等保三级审计要求（见 3.7.6）。
+
+**检查方法**
+
+```bash
+grep -rn "System.out\|printStackTrace" --include=*.java backend | grep -v target | wc -l    # 期望 0
+grep -rnE "log\.(info|warn|error)\([^)]*\+" --include=*.java backend | wc -l               # 期望 0
+mvn -B checkstyle:check    # IllegalCatch / EmptyCatchBlock / 日志拼接正则
+```
+
+---
+
+#### 3.1.17 SQL 与接口约束（并入 Java 手册 6.3、6.4 节）
+
+**SQL 规则**
+
+1. 禁止 `SELECT *`，必须显式列出字段。
+2. 所有参数必须预编译绑定（`?` 或 `#{}`），禁止字符串拼接 SQL 与 `${}` 拼接用户输入。
+3. 事务边界固定在 `service` 的 `public` 方法，禁止在 `controller`、`dao` 上开事务，禁止事务内包裹远程调用。
+4. 索引命名 `idx_{表名}_{字段名}`，表名省略域前缀（`pay_payroll_batch` 写作 `pay_batch`），与 3.6.2 示例一致；索引见 3.6.2 的组合顺序要求。
+5. 批量写操作必须评估幂等，重复提交不得产生重复数据（唯一索引或业务去重键）。
+
+**✅ 正确示例**
+
+```sql
+SELECT id, tenant_id, user_id, amount, status
+FROM pay_payslip
+WHERE tenant_id = ? AND user_id = ?
+```
+
+**❌ 错误反例**
+
+```sql
+SELECT * FROM pay_payslip WHERE user_id = " + userId
+```
+
+**错因**：`SELECT *` 在加字段后把敏感列带到前端，且无法走覆盖索引；字符串拼接导致 SQL 注入，等保测评直接判不符合。
+
+**接口规则**
+
+1. URL 用小写单词 + 横杠：`/api/pay/payroll-batches/{id}`，禁止 `/getUserAddress` 这类驼峰动词路径。
+2. 版本通过 URL 前缀（`/api/v1/...`）或请求头 `X-FL-Api-Version` 表达，禁止用包名或类名表达版本。
+3. 所有接口返回统一结构 `ApiResponse<T>`（Java 手册称 `Result`，本手册统一用 `ApiResponse`），成功 `code=OK`，失败带错误码与 `requestId`。
+4. 所有入参必须校验：`@Valid` + `jakarta.validation` 注解，校验失败返回 400 与字段级错误。
+5. 写接口必须声明 `@RequirePermission` 权限点，详见 3.9。
+
+**✅ 正确示例**
+
+```java
+@PostMapping("/api/v1/pay/payroll-batches")
+@RequirePermission({"pay:payroll:create"})
+public ApiResponse<PayrollBatchVo> create(@Valid @RequestBody PayrollBatchCreateDto dto) {
+    return ApiResponse.ok(payrollService.createBatch(dto));
+}
+```
+
+**❌ 错误反例**
+
+```java
+@RequestMapping("/getPayrollBatch")
+public Map<String, Object> get(String id) { ... }     // 驼峰动词路径、无版本、自造响应体
+```
+
+**错因**：路径不规范导致网关鉴权规则与文档生成全部失配；`Map` 响应体没有错误码与类型约束，前端无法统一处理。
+
+**检查方法**
+
+```bash
+grep -rn "select \*\|SELECT \*" backend --include=*.java --include=*.xml | wc -l    # 期望 0
+grep -rn "@PostMapping\|@PutMapping\|@DeleteMapping" backend/domains | wc -l   # 写接口数量
+grep -rn "@RequirePermission" backend/domains | wc -l                          # 权限点数量，必须 ≥ 写接口数量
+```
+
+---
+
+#### 3.1.18 新手最容易犯的 10 条错误（并入 Java 手册 7.2 节）
+
+| # | 错误做法 | 直接后果 | 正确做法 | 对应条款 |
+| --- | --- | --- | --- | --- |
+| 1 | 包名用拼音（`yonghu`） | 半年后无人能还原含义，检索不到 | 用完整英文单词 `user` | 3.1.11 |
+| 2 | controller 直接调 dao | 绕过事务与权限，越权与脏数据 | 经 service 中转 | 3.1.12 |
+| 3 | 用无意义缩写命名（`Ord`、`je`、`temp`） | 评审无法判断意图，改动风险高 | 写完整英文单词 | 3.1.13 |
+| 4 | 吞异常（`catch` 内什么都不做） | 失败被当成功，问题延迟暴露 | 记录 error 并抛业务异常 | 3.1.16 |
+| 5 | 日志用字符串拼接 | 性能损耗，且易把敏感值写进日志 | `{}` 占位符 + 脱敏 | 3.1.16 |
+| 6 | 写 `SELECT *` | 多余字段泄露、索引失效 | 显式列字段 | 3.1.17 |
+| 7 | 缩进用 Tab | 整文件 diff，评审无法看真实改动 | 4 空格 | 3.1.14 |
+| 8 | 魔法值直接写死（`if (status == 3)`） | 业务含义丢失，改一处漏三处 | 定义常量或枚举 | 3.1.13 |
+| 9 | 提交时 Checkstyle 有报错 | CI 直接拒绝合并，返工 | 提交前 `mvn -B checkstyle:check` | 3.1.14 |
+| 10 | 跨层返回对象混用（controller 返回 entity） | 泄露 `tenant_id` 与内部字段 | controller 返回 `vo` | 3.1.12 |
+
+---
+
+#### 3.1.19 提交前自检（并入 Java 手册 7.3 节与附录 C）
+
+编码完成后，本地先跑两条命令，全部通过再勾选自检项：
+
+```bash
+mvn -B checkstyle:check        # 期望 BUILD SUCCESS，warning 也算失败
+mvn -B test                    # 期望 Tests run 全绿，无 @Disabled 遗留
+```
+
+**基础自检 10 项（每次提交必须全勾）**
+
+- [ ] 包名符合 `com.fenglin.cloud.{业务模块}.{子模块}.{层级}`，层级取自 12 个白名单值
+- [ ] 类、方法、变量命名均为完整英文，无拼音、无缩写、无单字母（循环下标除外）
+- [ ] 无 controller 直连 dao，返回对象按层固定（dao→entity、service→dto、controller→vo）
+- [ ] 代码已由 IDEA 自动格式化：4 空格、≤ 120 列、import 分组且无通配符
+- [ ] 公共类与公共方法都有 Javadoc，`TODO/FIXME` 带负责人与截止日期
+- [ ] 无吞异常，`catch` 粒度精确且抛出业务异常
+- [ ] 日志用占位符、带 `requestId`，无明文敏感信息
+- [ ] 无 `SELECT *`，SQL 全参数绑定，事务在 service 方法上
+- [ ] 本地启动自测通过，新增/修改链路有单测覆盖
+- [ ] `mvn -B checkstyle:check` 无任何报错
+
+**完整 38 项自检清单**（含 SaaS 专项、质量与安全、提交与协作、一票否决 8 项）见 **附录 D.2**；提交 PR 时把 B、C、D 三部分的勾选结果粘贴到 PR 描述，评审人按一票否决清单先做否决判断。
 
 ### 3.2 Git 提交信息规范（Conventional Commits）
 
@@ -3315,7 +3788,7 @@ grep -rniE "(float|double).*(amount|money|price|total)" backend | wc -l         
 
 #### 3.6.2 索引
 
-**规则说明**：唯一约束必须带 `tenant_id`；复合索引顺序为「租户 + 过滤 + 排序」；单表索引 ≤ 6；禁止低基数字段单独建索引。
+**规则说明**：唯一约束必须带 `tenant_id`；复合索引顺序为「租户 + 过滤 + 排序」；单表索引 ≤ 6；禁止低基数字段单独建索引；索引命名固定 `idx_{表名}_{字段名}`，表名省略域前缀（细则见 3.1.17）。
 
 **✅ 正确示例**
 
@@ -3554,6 +4027,80 @@ log.info("请求体: {}", objectMapper.writeValueAsString(request));
 
 ---
 
+#### 3.7.7 多环境配置与密钥的差异条款（并入 Java 手册第 9 章）
+
+> 3.7.1~3.7.6 已覆盖密钥注入、注入与 XSS、越权、上传下载、口令会话、日志脱敏；本节只保留 Java 手册第 9 章中**尚未覆盖**的条款。
+
+**环境代号口径**：1.13 的 `dev`、`test`、`staging`、`prod` 是**部署环境**，固定四个；`local` 只是个人机器上的本地代号，配置文件名为 `application-local.yml`，不进入 `config/env/`，因此不构成第五套部署环境。
+
+| 规则 | 固定要求 |
+| --- | --- |
+| 配置文件命名 | `application-{env}.yml`、`bootstrap-{env}.yml`，`env` 只取 `local`、`dev`、`test`、`staging`、`prod` 五个值 |
+| 入仓范围 | 只允许提交 `local`、`dev` 的非敏感模板；`test`、`staging`、`prod` 的连接信息放配置中心或环境变量 |
+| 激活方式 | 必须显式声明 `spring.profiles.active`，禁止依赖默认值推断环境 |
+| 启动日志 | 启动时必须打印当前激活环境（不含敏感信息），便于排查「配错环境」 |
+| 配置优先级 | 从高到低固定为：启动参数 → 环境变量 → 配置中心 → 本地配置文件，禁止在代码里写第二套覆盖逻辑 |
+| 配置缺省 | 业务配置必须有默认值与注释；密钥类配置缺失必须**启动即失败**，不允许带默认值启动 |
+
+**禁止硬编码清单（代码、测试、脚本、注释中出现均违规）**
+
+| # | 内容 | 检查手段 |
+| --- | --- | --- |
+| 1 | 数据库地址、账号、口令 | `check-hardcoded-secrets.sh` |
+| 2 | Redis、MQ、对象存储地址与凭证 | 同上 |
+| 3 | 第三方 AppKey、AppSecret、签名密钥、证书私钥 | 同上 + gitleaks |
+| 4 | 短信、邮件、支付的密钥与商户号 | 同上 |
+| 5 | 各环境域名、IP、端口 | `grep -rnE "([0-9]{1,3}\.){3}[0-9]{1,3}" backend` |
+| 6 | 租户 ID、客户名称等与客户绑定的常量 | 评审 |
+| 7 | 内部后台地址、白名单 IP | 评审 |
+
+**生产环境禁用项（默认关闭，开启需变更单）**
+
+1. Swagger / OpenAPI 在线文档端点。
+2. 全量 SQL 打印（`show-sql`、`p6spy`、MyBatis `StdOutImpl`）。
+3. Feign / Dubbo 调试日志、`logging.level.root=DEBUG`。
+4. Actuator 全端点暴露（只允许 `health`、`prometheus`）。
+
+**密钥差异条款**
+
+1. 代码里只允许出现占位符引用，如 `${FL_DB_PASSWORD}`、`${sms.access-key}`。
+2. 密钥禁止出现在日志、异常堆栈、接口返回值、前端页面、监控埋点中。
+3. 密钥轮换不得要求重新发版，轮换必须留痕（变更单号 + 时间 + 操作人）。
+4. 密钥一旦进入 Git 历史，必须立即吊销并重签，禁止只删文件继续使用。
+
+**✅ 正确示例**
+
+```yaml
+spring:
+  profiles:
+    active: ${FL_PROFILE}
+  datasource:
+    url: ${FL_DB_URL}
+    username: ${FL_DB_USERNAME}
+    password: ${FL_DB_PASSWORD}
+```
+
+**❌ 错误反例**
+
+```yaml
+spring:
+  datasource:
+    url: jdbc:mysql://10.20.30.40:3306/fenglin_prod
+    username: root
+    password: FenglinProd#2026
+```
+
+**错因**：环境地址与口令入仓后，任何有仓库读权限的人都能直连生产库；换环境必须改代码并重新发版；密钥一旦泄漏只能全量轮换，且无法判断是否已被使用。
+
+**检查方法**
+
+```bash
+./scripts/compliance/check-hardcoded-secrets.sh --strict    # 期望 0 命中
+git log -p --all | grep -inE "(password|secret|accesskey)\s*[:=]\s*\"[^\"]{4,}\"" | head   # 期望无输出
+grep -rn "spring.profiles.active" config/spring/ | wc -l    # 期望每个环境配置各 1 处
+```
+
+
 ### 3.8 多租户数据隔离规范
 
 #### 3.8.1 三种隔离方案与选型
@@ -3616,7 +4163,7 @@ public ApiResponse<List<Payslip>> list(@RequestParam String tenantId) { ... }
 **✅ 正确示例**
 
 ```java
-CacheKey key = CacheKey.of("pay:batch:" + tenantId + ":" + batchId);
+CacheKey key = CacheKey.of("tenant:" + tenantId + ":pay:batch:" + batchId);
 executor.execute(() -> {
     try (TenantContext.Scope ignored = TenantContext.restore(holder)) {
         service.recalculate(batchId);
@@ -3686,6 +4233,76 @@ void 查询工资条_正常() { assertNotNull(service.detail(id, "TENANT_A")); }
 **检查方法**：`tests/security/` 下越权用例数量 ≥ 对外查询接口数量；CI 中该目录用例失败即阻断发布。
 
 ---
+
+#### 3.8.6 多租户隔离的差异条款（并入 Java 手册第 8 章）
+
+> 3.8.1~3.8.5 已覆盖隔离方案选型、租户识别、异步与缓存透传、越权白名单、隔离测试；本节只保留**尚未覆盖**的强制条款。
+
+**表设计补充（3.8 未写明的部分）**
+
+1. 联合索引必须把 `tenant_id` 放最左列，例如 `idx_pay_slip_tenant_user (tenant_id, user_id)`。
+2. 公共基础数据（字典、枚举、系统参数）可不带 `tenant_id`，但表注释必须写「全局数据」，且不得写入任何租户私有内容。
+3. 新增表必须在建表脚本与 `entity` 类中同时体现 `tenant_id`，缺一即不合规。
+4. 禁止出现「全局唯一但跨租户共享」的业务主键；唯一约束必须带 `tenant_id`（与 3.6.2 一致）。
+
+**租户上下文补充**
+
+1. 写入点唯一：只允许 `TenantContextFilter` 写入上下文，业务代码禁止调用 `TenantContext.set()`。
+2. 清理必须写在 `finally`：漏掉清理会把 A 租户上下文带给复用线程上的 B 请求，属最高级别事故。
+3. 定时任务、MQ 消费者、异步线程没有 HTTP 请求，必须在入口显式设置上下文、结束清理。
+4. 业务代码只允许 `TenantContext.requireTenantId()` 读取，禁止把 `tenantId` 作为接口入参暴露（与 3.8.2 一致）。
+
+**数据访问强制条款**
+
+1. 所有 `SELECT`、`UPDATE`、`DELETE` 的 `WHERE` 必须包含 `tenant_id = ?`，参数取自上下文。
+2. MyBatis 拦截器只做「统一追加租户条件」，不得替代代码里的资源归属校验。
+3. 禁止用 `@Select` 注解拼接租户条件，禁止 `last("limit 1")` 之类动态拼接绕过检查。
+4. 跨租户统计与运营后台查询必须走独立数据源与独立权限体系，禁止在业务接口里传参切换租户。
+
+**缓存、消息、任务、导出的补充要求**
+
+| 场景 | 强制要求 | 违规后果 |
+| --- | --- | --- |
+| Redis | Key 固定 `tenant:{tenantId}:{业务}:{业务键}` | 不同租户互相命中缓存，工资数据串号 |
+| 本地缓存 | Key 必须含租户 ID，或整体按租户分区 | 串号且更难排查 |
+| 线程池 / `@Async` | 必须配置 `TaskDecorator` 透传上下文 | 异步任务查不到数据或写错租户 |
+| MQ | 消息体必须携带 `tenantId`，消费端先设上下文再处理 | 消息串租户、对账错误 |
+| 定时任务 | 按租户遍历，每租户独立事务 | 单租户失败拖垮全部租户 |
+| 导出 / 报表 | 任务必须绑定租户与操作人，文件路径含租户前缀 | 导出文件越权可见 |
+
+**❌ 错误反例**
+
+```java
+@Async
+public void syncPayslip(Long payslipId) {
+    PayslipEntity entity = payslipDao.selectById(payslipId, TenantContext.requireTenantId());  // 异步线程无上下文
+}
+```
+
+**错因**：`@Async` 线程的 ThreadLocal 为空，必然抛 `TENANT_MISSING`；若容器复用了上一个请求的线程，会读到或写进别的租户，线上表现为「偶发数据错乱」，排查成本极高。
+
+**禁止行为清单与后果**
+
+| # | 禁止行为 | 后果 |
+| --- | --- | --- |
+| 1 | 业务表不带 `tenant_id` 或缺相关索引 | 隔离失效，等保不符合 |
+| 2 | 从入参、自定义请求头取 `tenantId` 作查询条件 | 改一个参数即可读别家数据 |
+| 3 | 在过滤器之外调用 `TenantContext.set()` | 上下文被业务代码覆盖，越权不可控 |
+| 4 | 忘记在 `finally` 调 `clear()` | 线程复用导致随机串租户 |
+| 5 | 缓存 Key 不带租户前缀 | 错误数据扩散到多个租户 |
+| 6 | 异步、MQ、定时任务未设置上下文 | 任务失败或写错租户 |
+| 7 | 为「方便排查」留绕过租户过滤的开关 | 调试开关变成后门 |
+
+串租户读取属数据泄露事故：按等保三级要求须在 **2 小时内**上报并留痕，责任人承担相应管理责任。
+
+**检查方法**
+
+```bash
+grep -rn "TenantContext.set(" backend --include=*.java | grep -v "TenantContextFilter" | wc -l   # 期望 0
+grep -rn "tenant_id" backend/domains/*/src/main/resources/db/migration/*.sql | wc -l            # 与新增业务表数量对齐
+grep -rn "redis.*set(\"" backend --include=*.java | grep -v "tenant:" | wc -l                    # 期望 0
+```
+
 
 ### 3.9 权限控制规范（RBAC）
 
@@ -3802,6 +4419,81 @@ log.info("审批完成 {}", batchId);
 **检查方法**：随机抽取 10 个写接口，逐个在 `audit_event` 表确认有记录；`scripts/compliance/audit-verify.sh` 校验哈希链连续。
 
 ---
+
+#### 3.9.6 权限与审计的差异条款（并入 Java 手册第 10 章）
+
+> 3.9.1~3.9.5 已覆盖角色模型、两层鉴权、按钮级权限、数据权限、审计日志；本节只保留**尚未覆盖**的强制条款。
+
+**认证补充**
+
+1. 登录、校验、刷新令牌统一由认证中心负责，业务服务不自行实现登录逻辑。
+2. 令牌必须设置有效期与刷新机制，禁止永久令牌。
+3. 登录失败必须限制重试次数（同一账号 5 次失败锁定 10 分钟）。
+4. 密码错误提示不得区分「账号不存在」与「密码错误」，统一返回 `FL100401`。
+
+**权限点口径统一**
+
+Java 手册 10.2 要求「资源 + 动作」的权限点；本手册的资源标识按「域:资源」两段登记，因此权限点固定为 `{域}:{资源}:{动作}`（如 `pay:payroll:approve`），比两段写法更细，语义完全覆盖「资源 + 动作」的要求，不另设第二套格式。
+
+1. 动作取值固定：`read`（查看）、`create`（新增）、`update`（修改）、`delete`（删除）、`approve`（审批）、`export`（导出）、`import`（导入）、`run`（执行）。
+2. 权限点必须先在权限清单（`docs/delivery/{域}/02-功能与工作流设计.md`）登记，代码中禁止使用未登记权限点。
+3. 超级管理员必须显式声明权限点集合，禁止用「角色名为空即放行」「没有权限点就放行」的隐式逻辑。
+
+**数据权限补充**
+
+1. 先租户过滤，再数据范围过滤，两层必须同时生效。
+2. 列表、详情、导出、统计必须使用同一套数据权限逻辑，禁止只给列表加权限而详情接口不做校验。
+3. 数据权限变更必须即时生效，禁止依赖客户端缓存。
+
+**越权防护补充**
+
+1. 所有按主键操作的接口（详情、修改、删除、审批、下载）必须先校验「租户一致 + 数据范围允许」，再返回数据。
+2. 批量操作必须逐条校验归属，禁止只校验第一条或抽查。
+3. 文件下载与附件预览必须校验文件归属，禁止暴露可猜测的存储地址。
+
+**审计日志补充**
+
+| 项 | 固定要求 |
+| --- | --- |
+| 必记行为 | 登录/登出、授权与角色变更、数据导出、批量删除、关键配置变更、密钥操作、敏感数据查看 |
+| 必含字段 | 操作人、租户、操作时间、操作类型、目标对象、来源 IP、结果、失败原因 |
+| 存储 | 独立存储、只增不改、保留 ≥ 180 天，禁止与业务日志混存 |
+| 失败处理 | 审计写入失败不得中断主流程，但必须在 1 分钟内告警 |
+| 内容限制 | 审计本身禁止记录密码、密钥、完整身份证号 |
+
+**敏感数据保护（存储 / 展示 / 日志三档）**
+
+| 数据类型 | 存储 | 展示 | 日志 |
+| --- | --- | --- | --- |
+| 登录密码 | 加盐哈希（BCrypt / Argon2），禁止可逆加密 | 永不展示 | 永不打印 |
+| 手机号 | 加密存储或字段级加密 | 中间四位掩码 `138****5678` | 掩码或哈希 |
+| 身份证号 | 加密存储 | 只显示前 6 后 4 | 掩码 |
+| 银行卡号 | 加密存储 | 只显示后 4 位 | 掩码 |
+| 密钥与令牌 | 密钥管理系统托管 | 永不展示 | 永不打印 |
+
+**禁止行为清单与后果**
+
+| # | 禁止行为 | 后果 |
+| --- | --- | --- |
+| 1 | 只在前端隐藏按钮，后端不校验 | 直接调接口即可越权 |
+| 2 | 用角色名判断代替权限点 | 角色一变全线破防，无法做职责分离 |
+| 3 | 数据范围由前端传参 | 等同没有数据权限 |
+| 4 | 按主键操作不校验归属 | 横向越权，改 ID 即可操作他人数据 |
+| 5 | 导出、下载不做权限与归属校验 | 批量数据泄露 |
+| 6 | 密码明文或可逆加密存储 | 拖库即全量账号泄露 |
+| 7 | 审计日志可被业务代码修改或删除 | 等保三级硬性不符合 |
+| 8 | 超管写成「没有权限点就放行」 | 任意新接口默认对超管开放 |
+
+横向越权与纵向越权是 SaaS 产品最常见的安全投诉来源，直接触发客户流失与合规审计问题；缺少审计日志在等保三级测评中属硬性不符合项。
+
+**检查方法**
+
+```bash
+grep -rn "@PostMapping\|@PutMapping\|@DeleteMapping" backend/domains | wc -l   # 写接口数量
+grep -rn "@RequirePermission" backend/domains | wc -l                          # 权限点数量，必须 ≥ 写接口数量
+grep -rn "hasRole(\"ADMIN\")" backend | wc -l                                   # 期望 0
+grep -rn "getTenantId()\|dataScope" backend --include=*.java | grep -i request | wc -l   # 期望 0
+```
 
 ### 3.10 前端规范（三端通用）
 
@@ -6640,6 +7332,155 @@ npm config get registry          # 期望输出上述地址
 
 ---
 
+#### A.8 Checkstyle 规则映射与配置（并入 Java 手册附录 A）
+
+**规则映射（只列可自动检查的条款）**
+
+| 条款 | 规则要点 | Checkstyle 检查项 | 级别 |
+| --- | --- | --- | --- |
+| 3.1.11 | 包名前缀 `com.fenglin.cloud`，段为小写英文 | `PackageName`（正则） | error |
+| 3.1.11 | 层级只取 12 个白名单值 | 自定义规则 + 评审 | — |
+| 3.1.13 | 类名、接口名大驼峰 | `TypeName` | error |
+| 3.1.13 | 方法名小驼峰 | `MethodName` | error |
+| 3.1.13 | 变量名、参数名小驼峰 | `LocalVariableName`、`MemberName`、`ParameterName` | error |
+| 3.1.13 | 常量、枚举项全大写下划线 | `ConstantName` | error |
+| 3.1.14 | 4 空格缩进、禁止 Tab | `Indentation`、`FileTabCharacter` | error |
+| 3.1.14 | 单行 ≤ 120 字符 | `LineLength` | error |
+| 3.1.14 | 方法之间、逻辑块之间空行 | `EmptyLineSeparator` | warning |
+| 3.1.14 | 括号位置 | `LeftCurly`、`RightCurly`、`WhitespaceAround` | warning |
+| 3.1.14 | import 分组顺序、禁止通配符、禁止未使用 | `CustomImportOrder`、`AvoidStarImport`、`UnusedImports` | error |
+| 3.1.15 | 公共类、公共方法必须有 Javadoc | `MissingJavadocType`、`MissingJavadocMethod` | warning |
+| 3.1.15 | `TODO/FIXME` 带负责人与日期 | `TodoComment`（正则） | warning |
+| 3.1.16 | 禁止捕获通用异常、禁止吞异常 | `IllegalCatch`、`EmptyCatchBlock` | error |
+| 3.1.16 | 日志禁止字符串拼接 | `RegexpSinglelineJava` | error |
+| 3.1.17 | 禁止 `SELECT *` | `RegexpSingleline` | error |
+| 3.7.7 | 禁止硬编码口令与密钥 | `RegexpSingleline` | error |
+| 3.8.6 | 禁止静默豁免检查（`CHECKSTYLE:OFF`） | `RegexpSingleline` | warning |
+
+**起始配置文件**（仓库根 `checkstyle.xml`，`config/checkstyle/checkstyle.xml` 引用同一份）
+
+```xml
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC
+    "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+    "https://checkstyle.org/dtds/configuration_1_3.dtd">
+<module name="Checker">
+  <property name="charset" value="UTF-8"/>
+  <property name="severity" value="warning"/>
+
+  <module name="FileTabCharacter"/>
+  <module name="LineLength">
+    <property name="max" value="120"/>
+  </module>
+  <module name="RegexpSingleline">
+    <property name="format" value="(?i)select\s+\*"/>
+    <property name="message" value="禁止 SELECT *，须显式列出字段（见 3.1.17）"/>
+  </module>
+  <module name="RegexpSingleline">
+    <property name="format" value="CHECKSTYLE:OFF"/>
+    <property name="message" value="禁止静默豁免检查，须走豁免流程并注明豁免单号"/>
+  </module>
+
+  <module name="TreeWalker">
+    <module name="PackageName">
+      <property name="format" value="^com\.fenglin\.cloud\.[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$"/>
+    </module>
+    <module name="TypeName"/>
+    <module name="MethodName"/>
+    <module name="LocalVariableName"/>
+    <module name="MemberName"/>
+    <module name="ParameterName"/>
+    <module name="ConstantName"/>
+    <module name="AvoidStarImport"/>
+    <module name="UnusedImports"/>
+    <module name="CustomImportOrder">
+      <property name="customImportOrderRules"
+                value="STATIC###STANDARD_JAVA_PACKAGE###THIRD_PARTY_PACKAGE###SPECIAL_IMPORTS"/>
+      <property name="standardPackageRegExp" value="^(java|javax)\."/>
+      <property name="specialImportsRegExp" value="^com\.fenglin\."/>
+      <property name="sortImportsInGroupAlphabetically" value="true"/>
+    </module>
+    <module name="Indentation">
+      <property name="basicOffset" value="4"/>
+      <property name="tabWidth" value="4"/>
+    </module>
+    <module name="EmptyLineSeparator"/>
+    <module name="LeftCurly"/>
+    <module name="RightCurly"/>
+    <module name="MissingJavadocType"/>
+    <module name="MissingJavadocMethod">
+      <property name="scope" value="public"/>
+    </module>
+    <module name="TodoComment">
+      <property name="format" value="TODO|FIXME"/>
+      <property name="message" value="TODO/FIXME 须标注负责人与截止日期（见 3.1.15）"/>
+    </module>
+    <module name="IllegalCatch">
+      <property name="illegalClassNames"
+                value="java.lang.Exception, java.lang.Throwable, java.lang.RuntimeException"/>
+    </module>
+    <module name="EmptyCatchBlock"/>
+    <module name="RegexpSinglelineJava">
+      <property name="format" value="log\.(trace|debug|info|warn|error)\([^)]*\+"/>
+      <property name="message" value="日志必须使用占位符，禁止字符串拼接（见 3.1.16）"/>
+    </module>
+  </module>
+</module>
+```
+
+**在 Maven 中执行**（父工程 `pom.xml`）
+
+```xml
+<plugin>
+  <groupId>org.apache.maven.plugins</groupId>
+  <artifactId>maven-checkstyle-plugin</artifactId>
+  <version>3.3.1</version>
+  <configuration>
+    <configLocation>config/checkstyle/checkstyle.xml</configLocation>
+    <encoding>UTF-8</encoding>
+    <consoleOutput>true</consoleOutput>
+    <failOnViolation>true</failOnViolation>
+    <violationSeverity>warning</violationSeverity>
+  </configuration>
+  <executions>
+    <execution>
+      <phase>validate</phase>
+      <goals><goal>check</goal></goals>
+    </execution>
+  </executions>
+</plugin>
+```
+
+```bash
+mvn checkstyle:check        # warning 级问题同样导致构建失败
+```
+
+**使用建议**
+
+1. 规则文件随代码库版本管理，修改必须走评审，禁止本地私自放宽。
+2. 存量模块可先用 `warning` 观察一轮，清理完立即切换为拦截，不得长期带病运行。
+3. 无法自动检查的条款（分层、跨层调用、SQL 拼接、事务边界）由 Code Review 按 3.1.12、3.1.17 逐条核对。
+
+#### A.9 IntelliJ IDEA 配置六步（并入 Java 手册附录 B）
+
+| 步 | 动作 | 关键数值/路径 |
+| --- | --- | --- |
+| 1 | 统一编码与换行符 | `Settings → Editor → File Encodings` 三处设 `UTF-8`；`Code Style → Line separator` 设 `Unix (LF)` |
+| 2 | 导入团队代码风格 | `Code Style → Scheme` 齿轮 → `Import Scheme → IntelliJ IDEA code style XML`，选 `IntelliJ-CodeStyle.xml`，确认 Scheme 已切换 |
+| 3 | 核对缩进 | `Tabs and Indents`：`Tab size` 4、`Indent` 4、`Continuation indent` 8，取消 `Use tab character` |
+| 4 | 核对行宽与括号 | `Wrapping and Braces`：`Hard wrap at` 120，勾选 `Ensure right margin is not exceeded` |
+| 5 | 核对 import | `Imports`：`Class count to use import with '*'` 设为 999，`Import layout` 按 `java/javax → 第三方 → com.fenglin.*` 排列 |
+| 6 | 装插件并验证 | 安装 `Checkstyle-IDEA` 与 `Save Actions`，加载 `config/checkstyle/checkstyle.xml`；改一行乱格式代码保存，应自动格式化且 Checkstyle 面板 0 error |
+
+**常见问题排查**
+
+| 现象 | 原因 | 解决 |
+| --- | --- | --- |
+| 保存后仍出现 Tab | 未取消 `Use tab character` 或未装 Save Actions | 重做第 3、6 步 |
+| Checkstyle 面板报「规则版本不支持」 | 插件内置 Checkstyle 版本低于规则文件 | 在插件设置里把 Checkstyle 版本切到 10.x |
+| 团队 Scheme 每次被重置 | 停留在 `Project` 方案 | 在 `Code Style` 顶部把 Scheme 切为团队方案并设为默认 |
+| import 被自动合并成 `*` | `Class count to use import with '*'` 为 5 | 改为 999 |
+
 ### 附录 B 官方参考资源链接
 
 #### B.1 平台与语言
@@ -6753,6 +7594,8 @@ npm config get registry          # 期望输出上述地址
 
 ### 附录 D 手册使用检查总表（打印后贴在工位）
 
+#### D.1 全流程检查总表（15 项）
+
 | # | 检查项 | 何时 | 通过标准 | 已完成 |
 | --- | --- | --- | --- | --- |
 | 1 | 需求有验收标准与异常流程 | 开工前 | 每条可判定 | ☐ |
@@ -6770,6 +7613,91 @@ npm config get registry          # 期望输出上述地址
 | 13 | 灰度三档观察满 10 分钟 | 上线 | 5 项指标达标 | ☐ |
 | 14 | 上线后 2 小时观察 | 上线后 | 0 个 P0/P1 | ☐ |
 | 15 | CHANGELOG 与 tag 已更新 | 上线后 | 三处版本一致 | ☐ |
+
+#### D.2 Java 提交前自检 38 项（并入 Java 手册 V1.1 附录 C）
+
+**使用方式**
+
+1. 编码完成后先执行 `mvn -B checkstyle:check` 与 `mvn -B test`，两项通过再开始勾选。
+2. 提交 PR 时把 B、C、D 三部分的勾选结果粘贴到 PR 描述；A 部分由作者自查，评审人抽查。
+3. 评审人先按「一票否决清单」做否决判断，再逐条核对其余项。
+
+开发者：＿＿＿＿＿＿＿＿　分支：＿＿＿＿＿＿＿＿＿＿　需求号：＿＿＿＿＿＿＿＿　提交日期：＿＿＿＿＿＿＿＿
+
+**A 部分：基础规范（10 项）**
+
+| # | 自检项 | 对应条款 | 通过 |
+| --- | --- | --- | --- |
+| 1 | 包名严格符合 `com.fenglin.cloud.{业务模块}.{子模块}.{层级}`，层级取 12 个白名单值 | 3.1.11 | ☐ |
+| 2 | 类、方法、变量命名均为完整英文，无拼音无缩写 | 3.1.13 | ☐ |
+| 3 | 无 controller 直连 dao，返回对象按层固定 | 3.1.12 | ☐ |
+| 4 | 代码已由 IDEA 自动格式化（4 空格、≤ 120 列、import 分组） | 3.1.14 | ☐ |
+| 5 | 公共类与公共方法都有 Javadoc | 3.1.15 | ☐ |
+| 6 | 无吞异常，`catch` 粒度精确 | 3.1.16 | ☐ |
+| 7 | 日志用占位符，无明文敏感信息 | 3.1.16 | ☐ |
+| 8 | 无 `SELECT *`，SQL 全参数绑定 | 3.1.17 | ☐ |
+| 9 | 本地自测通过，功能正常 | 3.1.19 | ☐ |
+| 10 | `mvn -B checkstyle:check` 无任何报错 | 附录 A.8 | ☐ |
+
+**B 部分：SaaS 专项（13 项）**
+
+| # | 自检项 | 对应条款 | 通过 |
+| --- | --- | --- | --- |
+| 11 | 本次涉及的每张业务表都有 `tenant_id`，联合索引以 `tenant_id` 打头 | 3.8.6 | ☐ |
+| 12 | 新增/修改的查询、更新、删除语句都带 `tenant_id`，且取自上下文 | 3.8.6 | ☐ |
+| 13 | 租户上下文只在过滤器写入，`finally` 已调用 `clear()` | 3.8.6 | ☐ |
+| 14 | 异步任务、线程池、MQ 消费、定时任务已透传或显式设置上下文 | 3.8.6 | ☐ |
+| 15 | 新增缓存 Key 带 `tenant:{tenantId}:` 前缀 | 3.8.6 | ☐ |
+| 16 | 新增配置全部外置，代码中没有环境地址、账号、密钥 | 3.7.7 | ☐ |
+| 17 | 未提交 `application-test/staging/prod.yml`、`.env`、证书与私钥 | 3.7.7 | ☐ |
+| 18 | 写操作接口已声明 `@RequirePermission`，权限点已在权限清单登记 | 3.9.6 | ☐ |
+| 19 | 数据范围由服务端计算，未使用前端传入的 `dataScope`、`tenantId` | 3.9.6 | ☐ |
+| 20 | 按主键的详情/修改/删除/下载接口已校验租户与资源归属 | 3.9.6 | ☐ |
+| 21 | 导出、导入、批量操作已做权限与归属校验并记录审计日志 | 3.9.6 | ☐ |
+| 22 | 新增敏感字段已加密存储、VO 已脱敏、日志已掩码 | 3.9.6 | ☐ |
+| 23 | 生产禁用能力（Swagger、全量 SQL 日志、全端点 Actuator）未被默认开启 | 3.7.7 | ☐ |
+
+**C 部分：质量与安全（7 项）**
+
+| # | 自检项 | 对应条款 | 通过 |
+| --- | --- | --- | --- |
+| 24 | 新增逻辑有单测，整体行覆盖 ≥ 70%，核心域 ≥ 80% | 2.7 | ☐ |
+| 25 | 无 `@Disabled` 跳过且未注明原因的用例 | 2.7 | ☐ |
+| 26 | 无新增 CVSS ≥ 7 的依赖漏洞，无法升级的已登记例外 | 3.7 | ☐ |
+| 27 | 事务边界在 service 方法内，未包裹远程调用，写操作已评估幂等 | 3.1.17 | ☐ |
+| 28 | 关键链路日志带 `requestId`，无手机号、身份证、口令明文 | 3.1.16 | ☐ |
+| 29 | 新增接口已补接口文档、错误码，并说明是否涉及租户与权限 | 3.5 | ☐ |
+| 30 | 涉及数据变更的 DDL/DML 已提交评审，生产执行前已备份 | 3.6.4 | ☐ |
+
+**D 部分：提交与协作（8 项）**
+
+| # | 自检项 | 对应条款 | 通过 |
+| --- | --- | --- | --- |
+| 31 | 分支命名符合 `feature`/`bugfix`/`hotfix`/`release` 前缀 + 需求号 + 短描述 | 3.3 | ☐ |
+| 32 | 提交信息符合 `type(scope): 说明 #需求号`，且关联需求 | 3.2 | ☐ |
+| 33 | 未使用 `git commit --no-verify` 跳过本地钩子 | 3.2 | ☐ |
+| 34 | PR 描述含变更说明、影响范围（租户/权限/审计/配置）、自测记录 | 3.4.1 | ☐ |
+| 35 | 单次 PR 有效代码 ≤ 400 行，超出已拆分 | 3.4.1 | ☐ |
+| 36 | 涉及租户、权限、审计、密钥的变更已指定 2 名评审人 | 3.4.2 | ☐ |
+| 37 | `mvn -B checkstyle:check` 与全部单测本地通过 | 附录 A.8 | ☐ |
+| 38 | 无未登记的 `@SuppressWarnings`、`CHECKSTYLE:OFF`、`@SuppressFBWarnings` | 3.4.2 | ☐ |
+
+**一票否决清单（任一成立直接不通过，不接受「后续补」）**
+
+| # | 否决项 | 对应条款 |
+| --- | --- | --- |
+| 1 | 业务查询、更新、删除缺少租户条件 | 3.8.6 |
+| 2 | 写接口无权限校验，或按主键操作未校验资源归属 | 3.9.6 |
+| 3 | 密码、密钥、敏感数据以明文出现在代码、配置、日志或返回体 | 3.7.7 / 3.9.6 |
+| 4 | 吞异常，或捕获通用 `Exception` 后不做处理 | 3.1.16 |
+| 5 | 未经评审的 DDL/DML 直接在生产执行 | 3.6.4 |
+| 6 | 绕过门禁（`--no-verify`、临时关闭保护分支、删除检查项） | 3.3 / 3.4 |
+| 7 | 核心业务逻辑无单测，或测试未执行、被批量跳过 | 2.7 |
+| 8 | 环境配置、证书、私钥文件被提交进仓库 | 3.7.7 |
+
+**签署**
+
+自检人签字：＿＿＿＿＿＿　Reviewer 1：＿＿＿＿＿＿　Reviewer 2：＿＿＿＿＿＿　豁免单号（如有）：＿＿＿＿＿＿　日期：＿＿＿＿＿＿
 
 ---
 
