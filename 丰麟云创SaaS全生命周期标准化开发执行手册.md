@@ -26,7 +26,7 @@
 | --- | --- | --- | --- |
 | v1.0 | 2026-12-30 | 首次发布：卷首使用说明 + 第 1~5 章 + 附录 A~D | 平台架构组 |
 | v1.1 | 2026-12-31 | 新增 4.25「Web / App / 小程序三端页面布局与样式规范」（设计语言令牌、Web 后台与官网、App 双平台、小程序微信标准、三端差异对照、跨端复用与令牌映射、量化验收清单）；1.5 目录树补充 `frontend/shared/design/{tokens,components,responsive}`；统一令牌唯一数据源为 `frontend/shared/design/tokens/tokens.json`，`packages/design-tokens` 只承载三端构建产物；H5 `theme-color` 对齐品牌色 `#0068B3`；1.5、1.10、3.10.2、4.7、4.16~4.19 增加交叉引用 | 平台架构组 |
-| v1.2 | 2026-12-31 | 并入《丰麟云创 Java 开发手册 V1.1》正文：第 3 章新增 3.1.11~3.1.19（包命名与目录结构、分层职责与跨层调用、命名细则、格式细则、注释、异常与日志、SQL 与接口约束、新手 10 条错误、提交前自检），新增 3.7.7、3.8.6、3.9.6 三处差异条款；Checkstyle 与 IDEA 配置并入附录 A.8、A.9，38 项自检清单与一票否决并入附录 D.2；层级白名单统一为 12 个值、响应对象按 dao→entity / service→dto / controller→vo 固定、缓存 Key 统一 `tenant:{tenantId}:` 前缀；文档信息「工程参照」改为 `fenglin-cloud-tech` 仓库，「配套文档」只保留《丰麟云枢架构设计文档集》；全文「对齐《丰麟云创 Java 开发手册》」改为本手册内部章节引用 | 平台架构组 |
+| v1.2 | 2026-12-31 | 并入《丰麟云创 Java 开发手册 V1.1》正文：第 3 章新增 3.1.11~3.1.19（包命名与目录结构、分层职责与跨层调用、命名细则、格式细则、注释、异常与日志、SQL 与接口约束、新手 10 条错误、提交前自检），新增 3.7.7、3.8.6、3.9.6 三处差异条款；Checkstyle 与 IDEA 配置并入附录 A.8、A.9，38 项自检清单与一票否决并入附录 D.2；层级统一为 12 个基础层 + 公司扩展层 `event`、响应对象按 dao→entity / service→dto / controller→vo 固定、缓存 Key 统一 `tenant:{tenantId}:` 前缀；文档信息「工程参照」改为 `fenglin-cloud-tech` 仓库，「配套文档」只保留《丰麟云枢架构设计文档集》；全文「对齐《丰麟云创 Java 开发手册》」改为本手册内部章节引用 | 平台架构组 |
 
 ### 产品口径（不得改写）
 
@@ -383,7 +383,7 @@ backend/domains/pay/
 ├── README.md                       # 能力边界、对外接口、依赖、配置项、故障处置
 └── src/
     ├── main/
-    │   ├── java/com/fenglin/cloud/pay/payroll/{controller,service,service/impl,dao,entity,dto,vo,config,util,constant,enums,exception}/
+    │   ├── java/com/fenglin/cloud/pay/payroll/{controller,service,service/impl,dao,entity,dto,vo,config,util,constant,enums,exception,event}/
     │   └── resources/
     │       ├── application.yml              # 默认（本地 H2）
     │       ├── db/migration/V*.sql          # H2 与 PG 通用迁移
@@ -2596,7 +2596,7 @@ deploy/private/rollback.sh --version {上一版本}
 
 | 冲突点 | 本手册原写法 | 裁决结论（以 Java 手册细则为准） | 落地位置 |
 | --- | --- | --- | --- |
-| 层级白名单 | 7 个值，含 `event` | 统一为 12 个值：`controller`、`service`、`service.impl`、`dao`、`entity`、`dto`、`vo`、`config`、`util`、`constant`、`enums`、`exception`；不设 `event` 层级 | 3.1.11、1.6 目录树 |
+| 层级白名单 | 7 个值，含 `event` | 12 个基础层沿用 Java 手册：`controller`、`service`、`service.impl`、`dao`、`entity`、`dto`、`vo`、`config`、`util`、`constant`、`enums`、`exception`；`event` 作为**公司扩展层**保留（本次分层重构已把 pay、expense、bi 等模块的事件类移入 `event`） | 3.1.11、1.6 目录树 |
 | 响应对象 | 示例用 `dto` 作响应体 | `dao` 只返回 `entity`，`service` 只返回 `dto`，`controller` 只返回 `vo` | 3.1.12、3.1.1 示例 |
 | 缓存 Key | `pay:batch:{tenantId}:{id}` | 固定 `tenant:{tenantId}:{业务}:{业务键}` | 3.8.6、3.8.3 示例 |
 | 权限点 | `{域}:{资源}:{动作}` | 保留三段写法，作为 Java 手册「资源 + 动作」的更细实现（资源标识按「域:资源」两段登记） | 3.9.6 |
@@ -2605,7 +2605,7 @@ deploy/private/rollback.sh --version {上一版本}
 
 #### 3.1.1 包结构与分层
 
-**规则说明**：包名必须为 `com.fenglin.cloud.{业务模块}.{子模块}.{层级}`；层级只取 12 个白名单值 `controller`、`service`、`service.impl`、`dao`、`entity`、`dto`、`vo`、`config`、`util`、`constant`、`enums`、`exception`（细则见 3.1.11）；调用方向只允许 `controller → service → dao`；controller 不写业务，service 不写 SQL，dao 不写业务判断。
+**规则说明**：包名必须为 `com.fenglin.cloud.{业务模块}.{子模块}.{层级}`；层级只取 12 个基础层 `controller`、`service`、`service.impl`、`dao`、`entity`、`dto`、`vo`、`config`、`util`、`constant`、`enums`、`exception`，或公司扩展层 `event`（细则见 3.1.11）；调用方向只允许 `controller → service → dao`；controller 不写业务，service 不写 SQL，dao 不写业务判断。
 
 **✅ 正确示例**
 
@@ -2979,14 +2979,14 @@ public BigDecimal calc() { ... }
 
 #### 3.1.11 包命名与目录结构（并入 Java 手册第 1 章、2.1 节）
 
-**规则说明**：包名固定四段 `com.fenglin.cloud.{业务模块}.{子模块}.{层级}`，缺一段即不合规；业务模块、子模块用完整小写英文单词（正则 `^[a-z][a-z0-9]*$`），禁止拼音、单字母、无意义缩写；层级只允许使用下表 12 个固定值，禁止自造 `ctrl`、`svc`、`mapper`、`impl` 之类的名字。
+**规则说明**：包名固定四段 `com.fenglin.cloud.{业务模块}.{子模块}.{层级}`，缺一段即不合规；业务模块、子模块用完整小写英文单词（正则 `^[a-z][a-z0-9]*$`），禁止拼音、单字母、无意义缩写；层级只允许使用下表 12 个基础层或 1 个公司扩展层 `event`，禁止自造 `ctrl`、`svc`、`mapper`、`impl` 之类的名字。
 
 | 包段 | 含义 | 约束 | 示例 |
 | --- | --- | --- | --- |
 | `com.fenglin.cloud` | 公司固定前缀 | 不可修改、不可追加 | `com.fenglin.cloud` |
 | `{业务模块}` | 核心业务域 | 完整小写英文单词，与 1.2 的业务域目录同名 | `pay`、`hcm`、`fin` |
 | `{子模块}` | 域内细分功能 | 完整小写英文单词，禁止 `a`、`common2` | `payroll`、`payslip` |
-| `{层级}` | 技术分层 | 只取下表 12 个值之一 | `controller`、`service.impl` |
+| `{层级}` | 技术分层 | 取 12 个基础层或扩展层 `event` 之一 | `controller`、`service.impl`、`event` |
 
 | 层级 | 全限定名后缀 | 职责一句话 |
 | --- | --- | --- |
@@ -3002,6 +3002,9 @@ public BigDecimal calc() { ... }
 | `constant` | `.constant` | 固定不变的常量 |
 | `enums` | `.enums` | 固定枚举值 |
 | `exception` | `.exception` | 自定义异常类 |
+| `event`（公司扩展层） | `.event` | 领域事件发布/订阅、事件载荷与转换 |
+
+**扩展层规则**：`event` 是丰麟云创在 Java 手册 12 个基础层之外登记的**唯一**扩展层，用于承接领域事件（如 `fl.expense.claim.approved.v1`）。`event` 包内只允许放事件类、事件载荷（payload）与实体到载荷的转换方法；禁止写业务判断、事务编排、数据库访问与外部调用。新增第二个扩展层必须先改本节并过架构评审。
 
 **目录树（一个业务域一个 Maven 模块，与 1.6 的 `backend/domains/` 对应）**
 
@@ -3021,9 +3024,10 @@ backend/domains/pay/                      # 业务模块：薪酬域（对应包
     │   ├── util/PayrollAmountUtil.java
     │   ├── constant/PayrollConstants.java
     │   ├── enums/PayrollStatusEnum.java
-    │   └── exception/PayrollException.java
+    │   ├── exception/PayrollException.java
+    │   └── event/PayrollBatchApprovedEvent.java   # 领域事件与载荷转换
     └── payslip/                          # 子模块：工资条
-        └── ...（同样 12 个层级目录，用不到的层级不建空目录）
+        └── ...（同样 13 个层级目录：12 个基础层 + `event`，用不到的层级不建空目录）
 ```
 
 **命名正反例**
@@ -3034,7 +3038,7 @@ backend/domains/pay/                      # 业务模块：薪酬域（对应包
 | `com.fenglin.cloud.pay.payroll.service.impl` | `com.fenglin.cloud.pay.payroll.impl` | 层级不在白名单，且看不出是实现层 |
 | `com.fenglin.cloud.pay.payroll.vo` | `com.fenglin.cloud.pa.vo` | 业务模块缩写，半年后无人能还原 |
 | `com.fenglin.cloud.order.address.service` | `com.fenglin.cloud.dingdan.dizhi.service` | 拼音命名，与英文代码混用后检索失效 |
-| `com.fenglin.cloud.pay.payroll.dao` | `com.fenglin.cloud.pay.payroll.mapper` | `mapper` 不在白名单，与 12 个层级规则冲突 |
+| `com.fenglin.cloud.pay.payroll.dao` | `com.fenglin.cloud.pay.payroll.mapper` | `mapper` 不在层级白名单，与 13 个层级（12 基础层 + event）规则冲突 |
 
 **新手常见错误**
 
@@ -3046,7 +3050,7 @@ backend/domains/pay/                      # 业务模块：薪酬域（对应包
 **检查方法**
 
 ```bash
-grep -rn "^package com.fenglin.cloud" backend --include=*.java | grep -vE "\.(controller|service|service\.impl|dao|entity|dto|vo|config|util|constant|enums|exception)\." | wc -l   # 期望 0
+grep -rn "^package com.fenglin.cloud" backend --include=*.java | grep -vE "\.(controller|service|service\.impl|dao|entity|dto|vo|config|util|constant|enums|exception|event)\." | wc -l   # 期望 0
 mvn -B checkstyle:check     # PackageName 规则拦截前缀与段格式
 ```
 
@@ -3070,6 +3074,7 @@ mvn -B checkstyle:check     # PackageName 规则拦截前缀与段格式
 | `constant` | `public static final` 常量 | 可变变量、业务判断 |
 | `enums` | 固定枚举值与简单判定方法 | 动态生成值、复杂业务流程 |
 | `exception` | 自定义异常类与错误码绑定 | 异常处理逻辑、业务代码 |
+| `event`（扩展层） | 领域事件的发布与订阅、事件载荷定义、entity/dto 到载荷的转换 | 业务计算、事务编排、数据库访问、跨域直连调用 |
 
 **返回对象固定规则**：`dao` 只返回 `entity`；`service` 只返回 `dto`；`controller` 只返回 `vo`（统一包在 `ApiResponse<T>` 内）。三类对象之间用显式转换方法转换，禁止把 `entity` 直接返回给前端。
 
@@ -3423,7 +3428,7 @@ mvn -B test                    # 期望 Tests run 全绿，无 @Disabled 遗留
 
 **基础自检 10 项（每次提交必须全勾）**
 
-- [ ] 包名符合 `com.fenglin.cloud.{业务模块}.{子模块}.{层级}`，层级取自 12 个白名单值
+- [ ] 包名符合 `com.fenglin.cloud.{业务模块}.{子模块}.{层级}`，层级取自 12 个基础层或扩展层 `event`
 - [ ] 类、方法、变量命名均为完整英文，无拼音、无缩写、无单字母（循环下标除外）
 - [ ] 无 controller 直连 dao，返回对象按层固定（dao→entity、service→dto、controller→vo）
 - [ ] 代码已由 IDEA 自动格式化：4 空格、≤ 120 列、import 分组且无通配符
@@ -7339,7 +7344,7 @@ npm config get registry          # 期望输出上述地址
 | 条款 | 规则要点 | Checkstyle 检查项 | 级别 |
 | --- | --- | --- | --- |
 | 3.1.11 | 包名前缀 `com.fenglin.cloud`，段为小写英文 | `PackageName`（正则） | error |
-| 3.1.11 | 层级只取 12 个白名单值 | 自定义规则 + 评审 | — |
+| 3.1.11 | 层级取 12 个基础层 + 扩展层 `event` | 自定义规则 + 评审 | — |
 | 3.1.13 | 类名、接口名大驼峰 | `TypeName` | error |
 | 3.1.13 | 方法名小驼峰 | `MethodName` | error |
 | 3.1.13 | 变量名、参数名小驼峰 | `LocalVariableName`、`MemberName`、`ParameterName` | error |
@@ -7628,7 +7633,7 @@ mvn checkstyle:check        # warning 级问题同样导致构建失败
 
 | # | 自检项 | 对应条款 | 通过 |
 | --- | --- | --- | --- |
-| 1 | 包名严格符合 `com.fenglin.cloud.{业务模块}.{子模块}.{层级}`，层级取 12 个白名单值 | 3.1.11 | ☐ |
+| 1 | 包名严格符合 `com.fenglin.cloud.{业务模块}.{子模块}.{层级}`，层级取 12 个基础层或扩展层 `event` | 3.1.11 | ☐ |
 | 2 | 类、方法、变量命名均为完整英文，无拼音无缩写 | 3.1.13 | ☐ |
 | 3 | 无 controller 直连 dao，返回对象按层固定 | 3.1.12 | ☐ |
 | 4 | 代码已由 IDEA 自动格式化（4 空格、≤ 120 列、import 分组） | 3.1.14 | ☐ |
