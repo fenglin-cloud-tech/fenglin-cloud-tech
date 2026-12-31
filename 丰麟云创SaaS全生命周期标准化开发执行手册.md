@@ -10,14 +10,22 @@
 | --- | --- |
 | 文档编号 | FL-DOC-DEV-001 |
 | 文档名称 | 丰麟云创 SaaS 全生命周期标准化开发执行手册 |
-| 版本 | v1.0 |
+| 版本 | v1.1 |
 | 生效日期 | 2026-12-30 |
+| 最近修订 | 2026-12-31 |
 | 编制部门 | 平台架构组 |
 | 审定 | 技术委员会 |
 | 适用范围 | 公司全部自研 SaaS 产品（含丰麟云枢 Fenglin Cloud Hub 及全部业务域产品） |
 | 工程参照 | `fenglin-cloud-hub` 仓库（`https://github.com/fenglin-cloud-tech/fenglin-cloud-hub`） |
 | 配套文档 | 《丰麟云创 Java 开发手册》《丰麟云枢架构设计文档集》 |
 | 阅读对象 | 新入职研发（含零技术基础）、测试、运维、安全、交付、产品 |
+
+### 修订记录
+
+| 版本 | 日期 | 修订内容 | 修订人 |
+| --- | --- | --- | --- |
+| v1.0 | 2026-12-30 | 首次发布：卷首使用说明 + 第 1~5 章 + 附录 A~D | 平台架构组 |
+| v1.1 | 2026-12-31 | 新增 4.25「Web / App / 小程序三端页面布局与样式规范」（设计语言令牌、Web 后台与官网、App 双平台、小程序微信标准、三端差异对照、跨端复用与令牌映射、量化验收清单）；1.5 目录树补充 `frontend/shared/design/{tokens,components,responsive}`；统一令牌唯一数据源为 `frontend/shared/design/tokens/tokens.json`，`packages/design-tokens` 只承载三端构建产物；H5 `theme-color` 对齐品牌色 `#0068B3`；1.5、1.10、3.10.2、4.7、4.16~4.19 增加交叉引用 | 平台架构组 |
 
 ### 产品口径（不得改写）
 
@@ -275,7 +283,10 @@ ls docs/delivery/pay | wc -l                                          # 期望 1
 frontend/
 ├── package.json                    # 可选：前端子工作区（也可由根 package.json 统一管理）
 ├── shared/                         # 前端公共库（唯一，禁止各应用复制）
-│   ├── design-tokens/              # 设计令牌：色板、字号、间距、圆角、阴影（三端共用变量）
+│   ├── design/                     # 设计系统源码（页面布局与样式口径见 4.25）
+│   │   ├── tokens/tokens.json      # 令牌唯一数据源：色彩、字体阶梯、间距、圆角、阴影、动效
+│   │   ├── components/             # 跨端无样式基础组件（按钮、状态块、空态、加载）
+│   │   └── responsive/             # 断点与栅格：web.css、app.json、mp.wxss
 │   ├── request/                     # 请求封装：令牌、租户头、requestId、错误码文案
 │   ├── auth/                       # 登录态、租户切换、权限点判断
 │   ├── track/                      # 埋点 SDK
@@ -313,6 +324,8 @@ frontend/
 | 原生 App | 管理层、高频用户 | 审批、看板、消息推送、离线 | Apple HIG + Material Design 3 |
 | H5 | 外部供应商、一次性填单、分享访问 | 填报价单、签收确认、活动页 | 移动 Web 通用习惯 + 微信内置浏览器适配 |
 
+> 三端页面怎么排、元素多大、间距多少、什么不能做，统一按 **4.25 Web / App / 小程序三端页面布局与样式规范** 执行；本节只定目录归属，不重复数值。
+
 **放什么**：`src/` 源码、`package.json`、构建配置、`mock/`、`__tests__/`、平台工程文件（`project.config.json`、`Info.plist`、`build.gradle`）。
 **不放什么**：`dist/`、`node_modules/`、签名证书（`.p12`、`.jks`、`.keystore`）、打包后的 `apk/ipa`、真实接口地址。
 
@@ -326,8 +339,8 @@ frontend/
 
 **新手常见错误**
 
-1. 只做 H5，再用 CSS 硬套小程序与 App → 三端交互完全不同，必须分别实现（见 4.16~4.18）。
-2. 把颜色写死成 `#1677ff` → 换主题要改几百处，必须用 `shared/design-tokens` 变量。
+1. 只做 H5，再用 CSS 硬套小程序与 App → 三端交互完全不同，必须分别实现（见 4.16~4.18，布局数值见 4.25）。
+2. 把颜色写死成 `#1677ff` → 换主题要改几百处，必须用 `shared/design/tokens` 的令牌变量。
 3. 每个微应用各写一份请求封装 → 令牌与租户头漏传，出现"偶发 403"，必须统一用 `shared/request`。
 
 **完成后检查什么**
@@ -563,11 +576,13 @@ packages/
 ├── ui-kit/                         # 前端组件库（按钮、表格、状态标签、空状态、错误提示）
 │   ├── package.json                # name: @fl/ui-kit
 │   └── src/{components,styles,index.js}
-├── design-tokens/                  # 设计令牌（CSS 变量 + JS 常量 + 小程序 rpx 映射）
-│   ├── tokens.json                 # 唯一数据源
-│   └── build/{css,js,wxss}         # 由 tokens.json 生成的三种产物
+├── design-tokens/                  # 设计令牌发布包：只放构建脚本与三端产物，源码不在此
+│   ├── build.js                    # 读 frontend/shared/design/tokens/tokens.json 生成三种产物
+│   └── build/{css,js,wxss}         # 三端产物（禁止手改；改令牌先改源文件再重新构建）
 └── shared-types/                   # 前后端共享类型（接口出入参 TS 类型，由 OpenAPI 生成）
 ```
+
+**令牌归属**：令牌的唯一数据源是 `frontend/shared/design/tokens/tokens.json`；`packages/design-tokens` 只负责把它构建成 css / js / wxss 三种产物并对外发布。数据源与产物分离，是为了让三端引用同一份数值，同时不把设计源码暴露给业务应用。
 
 **放什么**：可复用的 UI 组件、设计令牌、类型定义、后端自动装配 starter。
 **不放什么**：任何具体业务逻辑（业务组件留在各域 `frontend/apps/*`）、具体页面、`node_modules`。
@@ -577,7 +592,7 @@ packages/
 | ✅ 正确 | ❌ 错误 | 错因 |
 | --- | --- | --- |
 | `packages/ui-kit/src/components/StatusPill.vue` | `packages/ui-kit/src/components/状态标签.vue` | 组件名即标签名，中文会导致 `<状态标签 />` 无法被模板解析 |
-| `packages/design-tokens/tokens.json` | `packages/design-tokens/colors-final2.json` | 令牌分散多文件，无法做唯一数据源 |
+| `frontend/shared/design/tokens/tokens.json` | `packages/design-tokens/colors-final2.json` | 令牌分散多文件，无法做唯一数据源；产物目录里出现第二份源文件更无法追溯 |
 
 **新手常见错误**
 
@@ -3826,7 +3841,7 @@ this.list = await res.json()
 
 #### 3.10.2 样式必须用设计令牌
 
-**规则说明**：颜色、字号、间距、圆角只能引用 `packages/design-tokens` 变量；禁止写死色值与像素值。
+**规则说明**：颜色、字号、间距、圆角、阴影、动效只能引用设计令牌变量（源码 `frontend/shared/design/tokens/tokens.json`，产物 `packages/design-tokens/build/{css,js,wxss}`）；禁止写死色值与像素值。三端具体档位见 4.25.1。
 
 **✅ 正确示例**
 
@@ -4364,7 +4379,7 @@ act -j backend            # 本地执行 backend job
    import { StatusPill } from '@fl/ui-kit'
    ```
 
-4. 设计令牌唯一数据源 `packages/design-tokens/tokens.json`，生成三端产物：
+4. 设计令牌唯一数据源是 `frontend/shared/design/tokens/tokens.json`；`packages/design-tokens` 只放构建脚本与产物，生成三端产物：
 
    ```bash
    npm run build -w @fl/design-tokens   # 生成 css / js / wxss
@@ -4391,7 +4406,7 @@ act -j backend            # 本地执行 backend job
 | 样式不生效 | 令牌未引入 | 看页面是否 import 了 css 产物 | 在入口引入 `design-tokens/build/css` |
 | 版本冲突 | 业务固定了旧版本 | `npm ls @fl/ui-kit` | 统一升级到最新 |
 
-**官方参考链接**：npm workspaces `https://docs.npmjs.com/cli/v10/using-npm/workspaces`；Vue 组件设计 `https://cn.vuejs.org/guide/components/`。
+**官方参考链接**：npm workspaces `https://docs.npmjs.com/cli/v10/using-npm/workspaces`；Vue 组件设计 `https://cn.vuejs.org/guide/essentials/component-basics.html`。
 
 ---
 
@@ -4728,6 +4743,8 @@ brew install kube-linter && kube-linter lint infra/k8s
 ---
 ### 4.16 小程序端落地（微信小程序）
 
+> 本节的工程步骤只管「怎么建、怎么跑」。尺寸单位、胶囊避让、tabBar 项数与图标规格、页面栈、滚动容器、适配与禁忌的强制数值见 **4.25.5**。
+
 **新手分步操作**
 
 1. 安装微信开发者工具（稳定版），登录后 `新建项目 → 小程序 → 目录选 frontend/miniprogram → AppID 填企业 AppID`。
@@ -4840,6 +4857,8 @@ brew install kube-linter && kube-linter lint infra/k8s
 
 ### 4.17 原生 App 端落地（iOS + Android）
 
+> 本节的工程步骤只管「怎么建、怎么打包」。系统栏与安全区、导航层级、列表与表单尺寸、触控热区、字体阶梯、适配范围与禁忌的强制数值见 **4.25.4**。
+
 **新手分步操作**
 
 1. 定技术路线（二选一，写入 ADR）：① 双端原生（Swift + Kotlin）；② 跨端框架（Flutter）。本项目默认 Flutter，原因是三端复用业务逻辑且团队已具备技能；若客户要求极致性能或深度系统集成，选①。
@@ -4944,6 +4963,8 @@ brew install kube-linter && kube-linter lint infra/k8s
 
 ### 4.18 H5 端落地（移动 Web）
 
+> 本节的工程步骤只管「怎么建、怎么适配浏览器」。设计令牌与字号、间距档位见 **4.25.1**，跨端令牌映射与换算见 **4.25.7**，验收判定见 **4.25.8**；H5 特有的基准宽 375px、`rem`/`vw` 适配按本节步骤执行，不改动。
+
 **新手分步操作**
 
 1. 建工程 `frontend/h5`（Vite），设计基准宽 375px，用 `rem` 或 `vw` 适配。
@@ -4966,7 +4987,7 @@ brew install kube-linter && kube-linter lint infra/k8s
 
    ```html
    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-   <meta name="theme-color" content="#0F62FE" />
+   <meta name="theme-color" content="#0068B3" />
    ```
 
 4. 顶部自绘 NavBar：高度 44px + 状态栏；微信内置浏览器用 `WeixinJSBridge` 或 UA 判断隐藏自带返回。
@@ -5048,11 +5069,13 @@ brew install kube-linter && kube-linter lint infra/k8s
 | 表单返回丢失 | 未拦截 `popstate` | 点返回复现 | 加确认弹窗 |
 | 安卓键盘遮挡输入框 | 未监听 `resize` | 安卓机复现 | 键盘弹起时滚动到可视区 |
 
-**官方参考链接**：MDN Viewport `https://developer.mozilla.org/zh-CN/docs/Web/HTML/Viewport_meta_tag`；微信内置浏览器适配 `https://developers.weixin.qq.com/doc/offiaccount/OA_Web_Apps/Wechat_webpage_development.html`；Core Web Vitals `https://web.dev/vitals/`。
+**官方参考链接**：MDN Viewport `https://developer.mozilla.org/zh-CN/docs/Web/HTML/Viewport_meta_tag`；微信内置浏览器适配（服务号开发指南）`https://developers.weixin.qq.com/doc/service/guide/`；Core Web Vitals `https://web.dev/vitals/`。
 
 ---
 
 ### 4.19 三端联调与统一验收
+
+> 本节管联调顺序与三端功能一致性；三端布局、字号、间距、断点、安全区、触控热区的逐项判定，按 **4.25.8 量化验收清单** 执行。
 
 **新手分步操作**
 
@@ -5076,7 +5099,7 @@ brew install kube-linter && kube-linter lint infra/k8s
 - [ ] 同一功能在三端的文案、金额格式、时间格式一致
 - [ ] 三端权限表现一致（无权限时都不显示入口，后端都返回 403）
 - [ ] 三端埋点事件名与参数一致
-- [ ] 三端设计走查按 4.16~4.18 清单全部通过
+- [ ] 三端设计走查按 4.16~4.18 清单与 4.25.8 量化验收清单全部通过
 
 **常见问题排查**
 
@@ -5298,7 +5321,863 @@ brew install kube-linter && kube-linter lint infra/k8s
 
 **官方参考链接**：语义化版本 `https://semver.org/lang/zh-CN/`；Keep a Changelog `https://keepachangelog.com/zh-CN/1.1.0/`；Conventional Commits `https://www.conventionalcommits.org/zh-hans/`。
 
+### 4.25 Web / App / 小程序三端页面布局与样式规范
+
+> 本节是**页面怎么排、元素多大、间距多少、什么不能做**的唯一数值标准。适用对象：工作台（`http://localhost:5173`）、管理端（`http://localhost:5174`）、全部 Vue 3 + Vite 微应用、`frontend/miniprogram`、`frontend/mobile`、`frontend/h5`。本节给出的数值，其他章节、口头约定、设计稿标注一律不得覆盖；确需偏离时按「权威性与冲突裁决」提 ADR，改本节后再改代码。
+
+**本节与既有章节的分工**
+
+| 章节 | 管什么 | 不管什么 |
+| --- | --- | --- |
+| 1.5 `frontend/` 目录 | 三端工程放哪里、目录怎么建 | 页面排布数值 |
+| 3.10 前端规范 | 请求封装、四态、性能预算 | 栅格、断点、安全区数值 |
+| 4.16 / 4.17 / 4.18 | 小程序 / App / H5 的工程落地步骤 | 跨端统一的尺寸口径 |
+| 4.19 三端联调 | 三端功能一致性与验收流程 | 视觉与布局数值 |
+| **4.25 本节** | 三端布局、栅格、断点、字号、间距、圆角、阴影、图标、动效、禁忌 | 工程脚手架与构建流程 |
+
+### 4.25.1 设计语言基础（Design Tokens）
+
+#### 4.25.1.1 令牌唯一数据源与三端产物
+
+| 项 | 固定路径 | 规则 |
+| --- | --- | --- |
+| 令牌源码（唯一数据源） | `frontend/shared/design/tokens/tokens.json` | 只允许此一处存放令牌定义；新增、修改令牌只改这个文件 |
+| 跨端基础组件 | `frontend/shared/design/components/` | 只放无业务语义的基础组件（按钮、状态块、空态、加载） |
+| 断点与栅格定义 | `frontend/shared/design/responsive/` | 放 `web.css`（断点变量）、`app.json`（设备档位）、`mp.wxss`（rpx 变量） |
+| 构建产物 | `packages/design-tokens/build/{css,js,wxss}` | 由 `npm run build -w @fl/design-tokens` 生成，禁止手改 |
+| App 端产物 | `frontend/mobile/lib/theme/fl_tokens.dart` | 由构建脚本从 `tokens.json` 生成，禁止手改 |
+
+**一步一步怎么做（新增一个令牌）**
+
+1. 在 `frontend/shared/design/tokens/tokens.json` 增加键，命名用「类别-序号」：`color.brand.500`、`space.4`、`radius.lg`、`shadow.2`、`motion.base`。
+2. 三类值必须同时给：Web（`px`）、App（`pt`/`dp`）、小程序（`rpx`），缺失任何一类即构建失败。
+3. 执行 `npm run build -w @fl/design-tokens`，检查 `packages/design-tokens/build/css`、`build/js`、`build/wxss` 三个目录下都出现同名变量。
+4. 在页面里只用 `var(--fl-*)`（Web）、`FlTokens.*`（App）、`var(--fl-*)`（小程序 wxss）；禁止在业务样式里写十六进制色值与裸像素。
+5. 提 PR 时附三端截图各 1 张，评审人对照本节数值逐项核对。
+
+**正例**
+
+```css
+/* frontend/apps/pay-app/src/views/PayrollBatchView.vue 的样式段 */
+.pay-batch-title {
+  font-size: var(--fl-font-16);
+  line-height: var(--fl-line-24);
+  color: var(--fl-color-text-primary);
+  padding: var(--fl-space-4);
+  border-radius: var(--fl-radius-lg);
+}
+```
+
+**反例**
+
+```css
+.pay-batch-title { font-size: 16px; color: #0068B3; padding: 15px; border-radius: 6px; }
+```
+
+**错因**：`15px` 不在间距刻度上，三端无法映射成整数 rpx；`#0068B3` 写死后暗色主题与私有化客户换肤全部失效；`6px` 绕过令牌，改品牌圆角时要全仓库搜索替换。**检查方法**：`grep -rnE "#[0-9a-fA-F]{6}|[0-9]+px" frontend/*/src --include=*.vue | grep -v tokens` 期望 0 行。
+
+#### 4.25.1.2 色彩
+
+**品牌色阶（主色 `#0068B3`，固定 10 档，禁止自行加档）**
+
+| 令牌 | 色值 | 用途 |
+| --- | --- | --- |
+| `color.brand.50` | `#E6F1F9` | 选中行背景、浅色标签底 |
+| `color.brand.100` | `#C2DCEF` | 悬浮态浅底、图表辅助 |
+| `color.brand.200` | `#8FBEDF` | 禁用态主按钮底 |
+| `color.brand.300` | `#5C9FCF` | 次级图表、进度条轨道高亮 |
+| `color.brand.400` | `#2A81BF` | 主按钮悬浮态 |
+| `color.brand.500` | `#0068B3` | **主色**：主按钮、链接、选中态、进度条 |
+| `color.brand.600` | `#005A9A` | 主按钮按下态 |
+| `color.brand.700` | `#004A80` | 深色背景下主按钮 |
+| `color.brand.800` | `#003A66` | 深色背景悬浮态 |
+| `color.brand.900` | `#002A4D` | 深色背景单元格、Logo 底 |
+
+**中性色阶（文字、背景、边框全部从这里取）**
+
+| 令牌 | 色值 | 语义映射 |
+| --- | --- | --- |
+| `color.neutral.0` | `#FFFFFF` | 卡片、弹窗、表格背景 |
+| `color.neutral.50` | `#F7F8FA` | 页面底色、表头底色 |
+| `color.neutral.100` | `#F2F3F5` | 悬浮行底色、只读输入框底色 |
+| `color.neutral.200` | `#E5E6EB` | 普通边框、分隔线 |
+| `color.neutral.300` | `#C9CDD4` | 输入框边框、禁用边框 |
+| `color.neutral.400` | `#A9AEB8` | 占位文字、禁用图标 |
+| `color.neutral.500` | `#86909C` | 次要文字、辅助说明 |
+| `color.neutral.600` | `#6B7785` | 三级文字、表头文字 |
+| `color.neutral.700` | `#4E5969` | 正文文字（默认 `text-primary`） |
+| `color.neutral.800` | `#272E3B` | 标题文字、强调文字 |
+| `color.neutral.900` | `#1D2129` | 大标题、数据看板主数字 |
+
+**状态色（独立色板，不参与品牌色阶，禁止用品牌色表示成功/失败）**
+
+| 状态 | 文字色 | 背景色 | 边框色 | 使用场景 |
+| --- | --- | --- | --- | --- |
+| 成功 success | `#007A52` | `#E8F8F2` | `#7FD8BE` | 审批通过、支付成功、校验通过 |
+| 警告 warning | `#A85400` | `#FFF3E8` | `#FFCF8B` | 待处理、额度不足提示、即将到期 |
+| 危险 danger | `#CB2634` | `#FFECE8` | `#FBACA3` | 删除、审批驳回、接口失败 |
+| 信息 info | `#4E5969` | `#F2F3F5` | `#C9CDD4` | 普通提示、草稿状态 |
+
+**图表色（按顺序取用，第 7 个系列回到第 1 个并加 20% 透明底）**：`#0068B3`、`#00A870`、`#FF7D00`、`#722ED1`、`#14C9C9`、`#F53F3F`。
+
+**色彩硬规则**
+
+1. 同一屏内品牌色覆盖面积 ≤ 15%（官网 Hero 区除外，Hero 允许 100% 品牌色背景）。
+2. 正文文字与背景对比度 ≥ 4.5:1；字号 ≥ 24px 或 ≥ 19px 且字重 ≥ 700 的大字 ≥ 3:1；低于 3:1 的文字视为缺陷。
+3. 状态色只能出现在状态标识、图标、进度、提示条；禁止作为页面主色块或主按钮底色（删除按钮用 `danger` 描边，不用实心红底）。
+4. 深色模式必须单独给值，禁止用 `filter: invert()` 或透明度反转生成深色模式。
+
+#### 4.25.1.3 字体阶梯
+
+**字族（三端统一，禁止引入第二套中文字体）**
+
+```css
+font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei",
+             "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+```
+
+数字与金额列必须加 `font-variant-numeric: tabular-nums`，保证纵向小数点对齐。
+
+**Web 后台管理系统字号阶梯**
+
+| 令牌 | 字号 | 行高 | 字重 | 用途 |
+| --- | --- | --- | --- | --- |
+| `font.12` | 12px | 20px | 400 | 辅助说明、表格次要信息、面包屑 |
+| `font.13` | 13px | 22px | 400 | 紧凑密度表格正文 |
+| `font.14` | 14px | 22px | 400 | **正文默认**、表格默认、表单控件 |
+| `font.16` | 16px | 24px | 500 | 卡片标题、弹窗标题 |
+| `font.18` | 18px | 26px | 600 | 区块标题 |
+| `font.20` | 20px | 28px | 600 | 页面标题 |
+| `font.24` | 24px | 32px | 600 | 看板单指标数字 |
+| `font.30` | 30px | 38px | 600 | 概览大数字 |
+| `font.38` | 38px | 46px | 700 | 登录页、空态页主标题 |
+
+**Web 官网 / 营销页字号阶梯**
+
+| 层级 | ≥1200px | 768–1199px | <768px | 字重 |
+| --- | --- | --- | --- | --- |
+| H1 | 48px / 56px | 36px / 44px | 28px / 36px | 700 |
+| H2 | 36px / 44px | 28px / 36px | 24px / 32px | 700 |
+| H3 | 24px / 32px | 22px / 30px | 20px / 28px | 600 |
+| 正文 | 16px / 28px | 15px / 26px | 15px / 26px | 400 |
+| 按钮 | 16px / 24px | 16px / 24px | 15px / 22px | 500 |
+| 脚注 | 13px / 20px | 13px / 20px | 12px / 18px | 400 |
+
+**App 字号阶梯（左 iOS `pt`，右 Android `sp`）**
+
+| 层级 | iOS | Android | 用途 |
+| --- | --- | --- | --- |
+| 大标题 | 34 / 41 / 700 | 36 / 44 / 400 | 首页大标题（iOS 大标题样式） |
+| 一级标题 | 28 / 34 / 700 | 24 / 32 / 500 | 模块标题 |
+| 二级标题 | 22 / 28 / 600 | 22 / 28 / 500 | 卡片标题 |
+| 三级标题 | 20 / 25 / 600 | 16 / 24 / 500 | 列表分组标题 |
+| 正文强调 | 17 / 22 / 600 | 16 / 24 / 500 | 列表主文字、按钮文字 |
+| 正文 | 17 / 22 / 400 | 16 / 24 / 400 | 段落、表单值 |
+| 次要 | 15 / 20 / 400 | 14 / 20 / 400 | 辅助说明、时间 |
+| 注解 | 13 / 18 / 400 | 12 / 16 / 400 | 表单错误、字段说明 |
+| 角标 | 11 / 13 / 400 | 11 / 16 / 400 | 红点数字、标签 |
+
+**小程序字号阶梯（750rpx 设计稿，括号内为 375pt 设备实际值）**
+
+| 令牌 | rpx | 实际 | 行高 | 用途 |
+| --- | --- | --- | --- | --- |
+| `font.20` | 20rpx | 10px | 28rpx | 角标、极小辅助 |
+| `font.24` | 24rpx | 12px | 36rpx | 说明文字 |
+| `font.26` | 26rpx | 13px | 38rpx | 次要信息 |
+| `font.28` | 28rpx | 14px | 40rpx | **正文默认** |
+| `font.32` | 32rpx | 16px | 46rpx | 小标题、按钮文字 |
+| `font.36` | 36rpx | 18px | 50rpx | 卡片标题 |
+| `font.40` | 40rpx | 20px | 56rpx | 页面标题 |
+| `font.48` | 48rpx | 24px | 64rpx | 金额、大数字 |
+
+**字体硬规则**
+
+1. 正文字号下限：Web 12px（只用于辅助信息）、iOS 13pt、Android 12sp、小程序 24rpx；低于下限即判定不合格。
+2. 行高倍数固定在 1.4–1.6；单行文本超长用 `text-overflow: ellipsis`，最多 2 行后省略。
+3. 正文禁止使用 700 字重；700 只用于 24px 以上的标题与关键数字。
+4. 禁止使用 `px` 与 `rpx` 混排的同一页面（小程序例外见 4.25.5.1）。
+
+#### 4.25.1.4 间距刻度（4px 基准，三端同刻度）
+
+| 令牌 | Web | App（pt/dp） | 小程序（rpx） | 用途 |
+| --- | --- | --- | --- | --- |
+| `space.1` | 4px | 4 | 8rpx | 图标与文字、标签内边距 |
+| `space.2` | 8px | 8 | 16rpx | 同组元素间距、按钮组 |
+| `space.3` | 12px | 12 | 24rpx | 列表内上下间距、表格单元格纵向 |
+| `space.4` | 16px | 16 | 32rpx | **页面左右边距、卡片内边距** |
+| `space.5` | 20px | 20 | 40rpx | 表单字段纵向间距 |
+| `space.6` | 24px | 24 | 48rpx | 卡片间距、区块内边距 |
+| `space.8` | 32px | 32 | 64rpx | 区块之间 |
+| `space.10` | 40px | 40 | 80rpx | 大区块之间 |
+| `space.12` | 48px | 48 | 96rpx | 官网区块上下内边距（<768px） |
+| `space.16` | 64px | 64 | 128rpx | 官网区块上下内边距（768–1199px） |
+| `space.24` | 96px | 96 | 192rpx | 官网区块上下内边距（≥1200px） |
+
+**间距硬规则**
+
+1. 只允许上表 11 个值；出现 5、7、9、13、15、18px 等非刻度值即判定不合格（`grep -rnE "padding[^;]*: *[0-9]+px"` 抽查）。
+2. 布局禁止用负 `margin`；唯一例外是 `-1px` 用于边框重叠（表格、按钮组）。
+3. 页面左右边距：Web 后台 24px、Web 官网 24px（<768px 为 16px）、App 16pt/16dp、小程序 32rpx。
+
+#### 4.25.1.5 圆角
+
+| 令牌 | Web / 小程序 | App | 适用组件 |
+| --- | --- | --- | --- |
+| `radius.none` | 0 | 0 | 表格、分割区域、紧贴容器的图片 |
+| `radius.sm` | 2px / 4rpx | 2pt/2dp | 标签、角标 |
+| `radius.md` | 4px / 8rpx | 4pt/4dp | 输入框、小按钮 |
+| `radius.lg` | 6px / 12rpx | 6pt/6dp | 按钮、下拉菜单 |
+| `radius.xl` | 8px / 16rpx | 8pt/8dp | 卡片、弹窗内区块 |
+| `radius.2xl` | 12px / 24rpx | 12pt/12dp | 大卡片、小程序底部弹层 |
+| `radius.3xl` | 16px / 32rpx | 16pt/16dp | 模态框、App 卡片（M3 Card 12dp 与其冲突时以 App 平台为准） |
+| `radius.full` | 999px / 999rpx | 999 | 胶囊按钮、头像、圆形图标底 |
+
+**圆角硬规则**：同一页面圆角档位 ≤ 3 种；卡片圆角与内部图片圆角差值固定为 4px（卡片 8px → 图片 4px），禁止图片直角嵌在圆角卡片里。
+
+#### 4.25.1.6 阴影
+
+| 令牌 | 值 | 用途 |
+| --- | --- | --- |
+| `shadow.1` | `0 1px 2px rgba(29,33,41,0.06)` | 卡片默认、表格容器 |
+| `shadow.2` | `0 4px 10px rgba(29,33,41,0.08)` | 悬浮卡片、下拉面板、吸顶栏 |
+| `shadow.3` | `0 8px 24px rgba(29,33,41,0.10)` | 弹窗、抽屉、日期选择器 |
+| `shadow.4` | `0 16px 40px rgba(29,33,41,0.14)` | 全局浮层、Toast、引导蒙层 |
+
+App 映射：iOS `shadowRadius` 取 3pt / 10pt / 24pt，`shadowOffset` 取 `(0,1)` / `(0,4)` / `(0,8)`，`shadowOpacity` 取 0.08 / 0.10 / 0.14；Android 取 `elevation` 1dp / 3dp / 8dp。小程序沿用 Web 四个值，`box-shadow` 用 `px` 书写，禁止转 rpx（阴影不随屏宽缩放）。
+
+**阴影硬规则**：同一屏阴影层级 ≤ 3 层；卡片禁止同时用边框与 `shadow.3` 以上阴影；禁止用 `text-shadow`。
+
+#### 4.25.1.7 图标
+
+| 项 | 数值 | 规则 |
+| --- | --- | --- |
+| 尺寸档位 | 12 / 16 / 20 / 24 / 32px | 只允许 5 档；App 对应 12 / 16 / 20 / 24 / 32pt 与 dp；小程序对应 24 / 32 / 40 / 48 / 64rpx |
+| 设计网格 | 24×24，描边 1.5px，端点圆角 1px | 线性图标统一网格；填充图标填充区域不得超网格 20px |
+| 图标与文字间距 | 4px（12/16 图标）、8px（20/24/32 图标） | 用 `space.1` / `space.2` 令牌 |
+| 图标按钮热区 | Web ≥ 32×32px；iOS ≥ 44×44pt；Android ≥ 48×48dp；小程序 ≥ 88×88rpx | 视觉图标可小于热区，热区用 `padding` 扩展 |
+| 垂直对齐 | 图标与文字基线居中，偏差 ≤ 1px | 用 flex `align-items: center` |
+
+**图标硬规则**：同一页面禁止混用线性与填充两套图标（选中态切换除外）；禁止对图标做非等比缩放（`transform: scaleX`）；禁止用 emoji 代替功能图标。
+
+#### 4.25.1.8 动效令牌
+
+| 令牌 | 时长 | 曲线 | 用途 |
+| --- | --- | --- | --- |
+| `motion.fast` | 100ms | `cubic-bezier(0.2, 0, 0, 1)` | 悬浮、按下、颜色变化 |
+| `motion.base` | 150ms | `cubic-bezier(0.2, 0, 0, 1)` | 展开收起、页签切换 |
+| `motion.moderate` | 200ms | `cubic-bezier(0, 0, 0.2, 1)` | 弹窗出现、下拉面板 |
+| `motion.slow` | 300ms | `cubic-bezier(0.05, 0.7, 0.1, 1)` | 抽屉、页面转场 |
+| `motion.page` | 350ms | `cubic-bezier(0.05, 0.7, 0.1, 1)` | 路由切换、大范围位移 |
+
+```css
+:root {
+  --fl-motion-fast: 100ms;
+  --fl-motion-base: 150ms;
+  --fl-motion-moderate: 200ms;
+  --fl-motion-slow: 300ms;
+  --fl-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --fl-ease-enter: cubic-bezier(0, 0, 0.2, 1);
+  --fl-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --fl-ease-emphasized: cubic-bezier(0.05, 0.7, 0.1, 1);
+}
+```
+
+**动效硬规则**
+
+1. 单次动画时长上限 500ms；超过 500ms 即判定不合格（加载骨架的循环动画除外）。
+2. 只允许对 `transform` 与 `opacity` 做动画；对 `width`、`height`、`top`、`left`、`margin` 做动画视为性能缺陷，列表超过 50 行时直接卡顿。
+3. 列表进入动画逐项延迟 30ms，一次性动画项 ≤ 10 个；超过 10 个只对首屏 10 项做动画。
+4. 必须响应 `@media (prefers-reduced-motion: reduce)`，命中时把时长置 0ms。
+5. 小程序用 `wx.createAnimation` 或 `css transition`，时长取同表；禁止用 `setInterval` 逐帧改 `top`。
+
+### 4.25.2 Web 端 · 后台管理系统（工作台 5173 / 管理端 5174 / 微应用）
+
+#### 4.25.2.1 栅格与断点
+
+- 栅格：24 列，列间距（gutter）16px 或 24px，列宽 = (内容区宽度 − 23 × gutter) ÷ 24。
+- 设计基准：1440 × 900；最小支持视口 1280 × 720。
+- 不使用流式百分比拉伸文字，只让容器与列宽变化。
+
+| 断点 | 视口宽度 | 侧栏 | gutter | 内容区行为 |
+| --- | --- | --- | --- | --- |
+| XL | ≥ 1920px | 240px | 24px | 内容最大宽 1600px 居中，两侧留白均分 |
+| L（基准） | 1440–1919px | 240px | 24px | 内容自适应，宽度 = 视口 − 240 − 48 |
+| M | 1280–1439px | 208px | 16px | 表格允许横向滚动，最小列宽 96px |
+| S | 1024–1279px | 64px（仅图标） | 16px | 侧栏悬浮展开覆盖内容，不挤压内容区 |
+| XS | < 1024px | — | — | 不支持：整页显示「请将浏览器宽度调整到 1024px 以上」提示层，禁止继续操作 |
+
+#### 4.25.2.2 页面骨架与尺寸
+
+| 区域 | 尺寸 | 规则 |
+| --- | --- | --- |
+| 顶栏 | 高 56px | 固定 `position: sticky; top: 0`，`z-index: 100`，白底 + 底部 1px `neutral.200` |
+| 侧栏 | 宽 240 / 208 / 64px | 固定，白底，右侧 1px 边框；高度 = 视口高 − 56px |
+| 页头（标题 + 面包屑） | 高 56px | 标题 20px/28px 600；面包屑 12px/20px，两者间距 4px |
+| 内容区 | `padding: 24px` | 内容区宽度 < 1200px 时 padding 降为 16px |
+| 卡片 | 圆角 8px，内边距 24px，间距 16px | 卡片之间不允许再套卡片（最多两层） |
+| 表格工具栏 | 高 32px，距表格 16px | 左筛选、右操作，按钮间距 8px |
+| 底部操作栏 | 高 64px | `position: sticky; bottom: 0`，上边框 1px，内边距 0 24px |
+
+**1440 × 900 视口必须一屏可见 ≥ 12 行表格数据**（表头 44 + 12 × 48 = 620px，加工具栏与分页 = 748px ≤ 可滚动区 844px）。
+
+**页面骨架反例**：整页一个滚动容器把顶栏一起滚走 → 用户滚到第 200 行找不到筛选入口。正确做法是只有内容区滚动。
+
+#### 4.25.2.3 导航
+
+| 层级 | 形态 | 数值 | 规则 |
+| --- | --- | --- | --- |
+| 一级 | 左侧菜单 | 项高 40px，图标 16px，左内边距 16px，项间距 4px | 最多 9 项；第 10 项起必须收进二级菜单 |
+| 二级 | 页面顶部页签 | 高 40px，字号 14px/22px，下划线 2px 品牌色，页签间距 24px | 二级最多 7 个页签 |
+| 三级 | 页面内分段控件 / 筛选器 | 高 32px | 禁止再出现第三层侧栏嵌套 |
+| 面包屑 | 顶部 | 12px/20px，分隔符 `/`，最多 3 级 | 最后一级不可点击；超过 3 级说明信息架构有问题，必须重新归并 |
+
+**导航禁忌**：侧栏出现「一级 → 二级 → 三级」全部展开的树（超过 3 层）→ 用户点击路径变长、误点率上升，必须改为「一级侧栏 + 二级页签」。
+
+#### 4.25.2.4 表格
+
+| 项 | 数值 | 规则 |
+| --- | --- | --- |
+| 表头高度 | 44px | 底色 `neutral.50`，文字 14px/22px 500，`neutral.600` |
+| 数据行高度 | 48px（默认）/ 40px（紧凑） | 紧凑密度只在视口 ≥ 1440px 时可切换 |
+| 单元格内边距 | 上下 12px，左右 16px | 首列左对齐；金额列右对齐 + `tabular-nums` |
+| 状态列宽 | 96px 固定 | 状态用「圆点 + 文字」，圆点 6px |
+| 操作列 | 宽 120px（≤ 3 个操作）/ 160px（4–5 个） | 超过 5 个操作收进「更多」下拉，下拉项高 36px |
+| 分页 | 每页 20 / 50 / 100 条，默认 20 条 | 总数据量 > 500 条必须服务端分页；分页器高 32px，右对齐，距表格 16px |
+| 列数 | ≤ 12 列 | 超过 12 列必须提供「列设置」；单列最小宽 96px，文本列最大 320px |
+| 空态 | 高 240px | 含 1 句原因 + 1 个主操作按钮（高 32px） |
+| 加载态 | 骨架 5 行 × 48px | 禁止只放一个居中 loading 图标遮住表格 |
+| 错误态 | 表格区域居中 | 文案 + 「重试」按钮（高 32px），错误码一并显示 |
+
+**表格反例**：给表格设 `white-space: nowrap` 又不给横向滚动容器 → 1280px 屏下列被裁掉且无法看到，用户以为数据缺失。正确做法：外层 `.table-wrap { overflow-x: auto }`，操作列 `position: sticky; right: 0`。
+
+#### 4.25.2.5 表单
+
+| 项 | 数值 | 规则 |
+| --- | --- | --- |
+| 标签对齐 | 右对齐 | 标签宽 96px（≤ 4 字）/ 120px（5–8 字）；标签与控件间距 16px |
+| 控件宽度 | 320px，上限 480px | 内容区 < 1200px 时控件宽 100% |
+| 双列布局 | 列间距 24px | 只在视口 ≥ 1440px 且字段为短文本时使用 |
+| 字段纵向间距 | 24px | 同一分组内固定 24px |
+| 分组标题 | 16px/24px 600，下方 16px | 分组之间间距 32px |
+| 必填标记 | `*` 红色 `danger`，位于标签前，间距 4px | 同时给 `aria-required="true"` |
+| 控件高度 | 32px（默认）/ 40px（大） | 输入框内边距 0 12px，字号 14px |
+| 校验文案 | 12px/20px，`danger` | 距控件 4px；同一字段只显示 1 条 |
+| 操作按钮区 | 右对齐，主按钮在左，按钮间距 8px | 默认按钮高 32px；页底固定栏按钮高 40px |
+| 单屏字段数 | ≤ 12 个 | 超过 12 个必须分组或分步 |
+
+**表单反例**：校验失败只把边框标红、不写文案 → 色弱用户无法判断哪一项错了。正确做法：红边 + 图标 + 12px 文案三件套齐全。
+
+#### 4.25.2.6 间距与密度速查
+
+| 位置 | 数值 |
+| --- | --- |
+| 页面内边距 | 24px |
+| 卡片内边距 / 卡片间距 | 24px / 16px |
+| 表格与工具栏 | 16px |
+| 按钮组内间距 | 8px |
+| 页头与首个卡片 | 16px |
+| 段落间距 | 12px |
+| 标题与正文 | 8px |
+| 表单项之间 | 24px |
+
+#### 4.25.2.7 适配规则
+
+1. 字号固定 `px`，禁止用 `vw`、`rem` 随窗口缩放；禁止对 `body` 使用 `zoom` 或 `transform: scale()` 整体缩放。
+2. 图片 `max-width: 100%; height: auto`；图表容器固定高 320px，用 `ResizeObserver` 重绘，禁止用 `window.resize` 节流不当导致抖动。
+3. 浏览器支持范围：Chrome / Edge ≥ 100、Safari ≥ 15、Firefox ≥ 100；不支持 IE。
+4. 打印：管理端页面必须写 `@media print` 隐藏侧栏、顶栏、分页器，正文黑白可读。
+5. 高倍屏：边框统一 `1px`，禁止写 `0.5px`（Safari 与 Chrome 渲染不一致）。
+
+#### 4.25.2.8 Web 后台禁忌表
+
+| 禁忌 | 错误后果 | 正确做法 |
+| --- | --- | --- |
+| 用视口单位设置字号（`font-size: 1.2vw`） | 1920 屏标题过大、1280 屏正文过小，两端都不达标 | 字号取 4.25.1.3 固定档位 |
+| 表格加 `height: 100%` 撑满 | 数据少时表格拉长出现大片空白，数据多时压扁行高 | 行高固定 48px，容器 `min-height` 由内容决定 |
+| 弹窗宽度用百分比 | 大屏弹窗宽 1400px，输入框跨度 1200px 无法阅读 | 弹窗宽度固定 480 / 640 / 800px 三档，最大不超高 80vh |
+| 用 `!important` 覆盖组件库样式 | 主题切换与升级全部失效，后续无法定位 | 通过令牌与 CSS 变量覆盖，必要时提组件库 PR |
+| 表格内放超过 2 行的长文本 | 行高被撑到 120px，一屏可见行数不足 6 行 | 文本截断 2 行 + `title` 悬浮显示全文 |
+| 侧栏折叠后文字换行 | 64px 侧栏里出现两行文字，布局错位 | 折叠态只显示 16px 图标，文字隐藏并用 `title` 提示 |
+| 表单标签左对齐且宽度不固定 | 控件左边缘参差，视觉噪声大 | 标签右对齐、宽度按字数取 96 / 120px |
+| 主色大面积铺底（列表选中行整行深蓝） | 数据可读性下降，对比度不足 3:1 | 选中行用 `brand.50` 底色 + 左侧 3px 品牌色竖条 |
+
+### 4.25.3 Web 端 · 官网 / 营销页
+
+#### 4.25.3.1 栅格与断点
+
+- 12 列栅格，gutter 24px，页面左右边距 24px（< 768px 为 16px）。
+- 容器最大宽按下表取值并居中，禁止内容贴视口边缘。
+
+| 断点 | 视口宽度 | 容器宽 | 区块上下内边距 | 标题档位 |
+| --- | --- | --- | --- | --- |
+| XL | ≥ 1440px | 1200px | 96px | H1 48px / H2 36px |
+| L | 1200–1439px | 1140px | 96px | H1 48px / H2 36px |
+| M | 992–1199px | 960px | 64px | H1 36px / H2 28px |
+| S | 768–991px | 720px | 64px | H1 36px / H2 28px |
+| XS | 320–767px | 100% − 32px | 48px | H1 28px / H2 24px |
+
+#### 4.25.3.2 页面骨架
+
+| 区域 | 数值 | 规则 |
+| --- | --- | --- |
+| Header | 高 72px（滚动 > 120px 后 64px） | `position: sticky; top: 0`，`z-index: 50`，白底 + 1px 下边框 |
+| Logo | 高 32px | 距左侧容器边距 0，与导航间距 32px |
+| Hero | 最小高 560px（≥1200px）/ 480px（768–1199px）/ 自适应且上下内边距 48px（<768px） | 首屏内必须出现 1 个主 CTA |
+| 内容区块 | 见 4.25.3.1 的上下内边距 | 区块之间用背景色区分，不用分割线 |
+| 正文行宽 | 最大 720px | 中文 40 字/行；禁止整行铺满 1200px |
+| Footer | 4 列（≥1200px）/ 2 列（768–1199px）/ 1 列（<768px） | 内边距 64 / 48 / 32px |
+
+#### 4.25.3.3 导航与 CTA
+
+- 顶级导航 ≤ 7 项，每项 ≤ 5 个汉字，项间距 32px，项高 40px。
+- 当前项：品牌色 2px 下划线 + 字重 600；禁止只改颜色。
+- < 992px 收为汉堡菜单：抽屉宽 320px，项高 48px，右上角关闭按钮热区 44×44px。
+- 锚点跳转必须设 `scroll-margin-top: 80px`，否则标题被吸顶 Header 遮住。
+- 主 CTA：高 48px，左右内边距 28px，圆角 6px，字号 16px/24px 500；次 CTA：高 48px，1px 品牌色描边，文字品牌色。
+- 同一屏 CTA ≤ 2 个；Hero 主 CTA 距页面顶部 ≤ 560px（保证 1280×720 首屏可见）。
+
+#### 4.25.3.4 表单与对比表格
+
+**留资表单（官网唯一的表单类型）**
+
+| 项 | 数值 | 规则 |
+| --- | --- | --- |
+| 字段数量 | 3–6 个 | 首屏表单 3 个字段；超过 6 个改为分步 |
+| 输入框高度 | 44px | 内边距 0 14px，字号 16px/24px |
+| 标签位置 | 顶部对齐 | 标签 14px/22px，距输入框 8px |
+| 字段间距 | 16px | 同一表单固定 16px |
+| 提交按钮 | 高 48px | < 768px 时整宽，≥ 768px 时宽 160px |
+| 校验文案 | 12px/20px，`danger` 色 | 位于字段下方 4px；提交后 300ms 内必须出现结果提示 |
+| 提交结果 | 成功 / 失败两种 | 成功显示「已收到，1 个工作日内联系您」；失败给出重试按钮 |
+
+**对比表格（价格、参数、套餐对比）**
+
+| 项 | 数值 | 规则 |
+| --- | --- | --- |
+| 表头高度 | 48px | 字号 15px/24px 600 |
+| 行高 | 56px | 字号 15px/24px |
+| 列数 | ≤ 4 列 | 超过 4 列在 < 768px 时改为卡片列表 |
+| 最小列宽 | 120px | 首列左对齐且 600 字重，其余列居中对齐 |
+| 窄屏处理 | 表格外层 `overflow-x: auto` | 禁止压缩列宽到 120px 以下；< 768px 优先转卡片：每张卡片 3 行（名称、价格、3 条特性） |
+
+#### 4.25.3.5 媒体与性能
+
+| 项 | 数值 | 规则 |
+| --- | --- | --- |
+| Hero 主图 | 1920 × 720px，WebP，≤ 200KB | `fetchpriority="high"`，禁止加 `loading="lazy"` |
+| 内容配图 | 最大宽 1600px，WebP，≤ 150KB | `loading="lazy"`，必须写 `width` 与 `height` 防布局抖动 |
+| 图标 | SVG，单个 ≤ 10KB | 内联关键图标，其余合并为 sprite |
+| 字体 | 只加载 1 个中文字重（400）与 1 个英文可变字重 | 用 `font-display: swap`；禁止加载 3 个以上字重 |
+| 性能指标 | LCP ≤ 2.5s、CLS ≤ 0.1、INP ≤ 200ms | 用 Lighthouse 移动端模式测，低于 90 分不得上线 |
+
+#### 4.25.3.6 可访问性与 SEO
+
+1. 正文对比度 ≥ 4.5:1，大字 ≥ 3:1；禁用纯浅灰文字（`neutral.400` 及更浅）放在白底上做正文。
+2. 键盘可达：焦点环 2px 品牌色 + 2px 偏移；禁止 `outline: none` 而不给替代焦点样式。
+3. 每个页面只有 1 个 `h1`；标题层级不跳级（h1 → h2 → h3）。
+4. 所有图片写 `alt`，装饰图写 `alt=""`；表单控件必须有关联 `label`。
+5. `title` ≤ 30 个汉字，`meta description` ≤ 80 个汉字。
+
+#### 4.25.3.7 官网禁忌表
+
+| 禁忌 | 错误后果 | 正确做法 |
+| --- | --- | --- |
+| 首屏放自动轮播且 3s 一切 | 用户读不完文案，LCP 图频繁切换，CLS 超 0.1 | 轮播间隔 ≥ 5s，默认暂停，提供切换按钮 |
+| 整站用一张大图做背景 | 移动端下载 3MB 图片，首屏 LCP 超 6s | 按断点提供 3 套尺寸，移动端 ≤ 120KB |
+| 文字压在花哨图片上 | 对比度低于 3:1，正文不可读 | 加 40% 黑色蒙层后再放白字 |
+| 用 `position: absolute` 拼整页版式 | 任一断点错位，出现横向滚动条 | 用 flex / grid 栅格 |
+| 表单留资 8 个以上字段 | 转化率下降，移动端要滚动 2 屏 | 首屏表单 ≤ 3 个字段，其余分步 |
+| 全站禁止缩放（`user-scalable=no`） | 违反无障碍要求，老年用户看不清 | 允许缩放至 200% |
+
+### 4.25.4 App 端（iOS / Android）
+
+#### 4.25.4.1 iOS 系统栏与安全区
+
+| 项 | 数值 | 规则 |
+| --- | --- | --- |
+| 状态栏 | 44pt（刘海机型）/ 54pt（灵动岛机型）/ 20pt（非刘海机型） | 页面顶部按 `safeAreaInsets.top` 让位，对应 44 / 59 / 20pt，禁止写死 |
+| 导航栏 | 高 44pt | 标题 17pt/22pt 600 居中；返回按钮热区 44×44pt |
+| 大标题导航 | 展开 96pt，收起 44pt | 滚动 44pt 后收起，动画 200ms |
+| 底部指示条 | 34pt | 所有吸底元素必须让出 34pt |
+| TabBar | 高 49pt + 底部 34pt | 图标 25×25pt，文字 10pt |
+
+真机安全区实测值（必须按下表核对，不得按机型名猜）：
+
+| 机型 | 逻辑分辨率 | 顶部安全区 | 底部安全区 |
+| --- | --- | --- | --- |
+| iPhone SE（第 3 代） | 375 × 667pt | 20pt | 0pt |
+| iPhone 15 | 393 × 852pt | 59pt | 34pt |
+| iPhone 15 Pro Max | 430 × 932pt | 59pt | 34pt |
+| iPad（第 10 代） | 820 × 1180pt | 24pt | 20pt |
+
+#### 4.25.4.2 Android 系统栏与安全区
+
+| 项 | 数值 | 规则 |
+| --- | --- | --- |
+| 状态栏 | 24dp | edge-to-edge 后内容顶部 padding 用 `WindowInsets.statusBars` |
+| 顶部 App Bar | 64dp（大标题）/ 56dp（小标题） | 标题 22sp/28sp 500，左内边距 16dp |
+| 手势导航条 | 24dp | 用 `WindowInsets.navigationBars` 让位 |
+| 三键导航栏 | 48dp | 同上，禁止固定留 48dp（手势导航机型会多出 24dp 空白） |
+| 底部导航栏 | 80dp | 图标 24dp，标签 12sp；选中项用 `secondaryContainer` 底色胶囊 |
+
+实测安全区：Android 14 手势导航机型底部返回 24dp；三键导航机型底部返回 48dp；两者都必须在真机确认。
+
+#### 4.25.4.3 导航与层级
+
+1. 底部 Tab 3–5 个（本项目固定 4 个：工作台、待办、消息、我的）。
+2. 二级页面用系统 push（iOS `UINavigationController`，Android `NavHost`），标题 ≤ 8 个汉字。
+3. 页面层级 ≤ 4 级；每级都必须能从深链直达。
+4. iOS 必须支持右滑返回；Android 必须支持系统返回键逐级返回。
+5. 首页连按返回才允许退出，间隔判定 2000ms，且必须提示「再按一次退出」。
+
+#### 4.25.4.4 列表与表单
+
+| 项 | iOS | Android | 规则 |
+| --- | --- | --- | --- |
+| 单行列表 | 44pt | 72dp | 左内边距 16pt/16dp，右内边距 16pt/16dp |
+| 双行列表 | 60pt | 72dp | 主文字 17pt/16sp，次文字 15pt/14sp |
+| 三行 + 头像 | 88pt | 88dp | 头像 40pt/40dp，圆角 50% |
+| 分割线 | 0.5pt | 1dp | 左侧缩进 16pt/16dp，与文字左边缘对齐 |
+| 输入框 | 高 48pt | 高 56dp | 标签顶部对齐，字号 17pt/16sp |
+| 字段间距 | 16pt | 16dp | 错误文案距字段 4 |
+| 吸底按钮 | 高 48pt | 高 56dp | 底部 padding = 16 + 安全区 |
+| 键盘 | 指定 `keyboardType` | 指定 `inputType` | 数字字段禁止弹全键盘；键盘弹起时按钮跟随上移 |
+
+**移动端表单反例**：沿用 Web 的「标签右对齐 + 96px 固定宽」→ 375pt 屏上标签占掉 1/4 宽度，输入框只剩 180pt，金额 8 位数显示不全。正确做法：标签顶部对齐，输入框整宽。
+
+#### 4.25.4.5 触控与手势
+
+1. 最小可点热区：iOS 44×44pt、Android 48×48dp；相邻可点区之间间距 ≥ 8pt/8dp。
+2. 列表操作：iOS 左滑出现「同意 / 驳回」，Android 长按进入多选；两端都必须同时提供「进入详情再操作」的第三条路径。
+3. 删除类操作必须二次确认（Action Sheet / Dialog），确认按钮文案写动作名（「删除」），禁止只写「确定」。
+4. 触觉反馈：iOS 用 `UIImpactFeedbackGenerator(.light)`，Android 用 `HapticFeedbackConstants.KEYBOARD_TAP`；一次操作最多 1 次反馈。
+5. 手势冲突：距屏幕左边缘 20pt/20dp 内禁止放置可横向拖拽的控件（与系统返回手势冲突）。
+
+#### 4.25.4.6 字体、适配与深色模式
+
+1. 字体：iOS 用 SF Pro，Android 用 Roboto；中文回退 `PingFang SC` / `Noto Sans SC`；禁止打包第三方中文字体进 App（包体增加 ≥ 8MB）。
+2. 动态字体：支持系统字号放大到 1.3 倍；超过 1.3 倍时行高自适应，按钮文字最多 1 行并省略，禁止文字被裁切。
+3. 屏幕适配：宽度 320–430pt/dp 单列；≥ 600dp（平板 / 折叠屏展开）双栏，内容最大宽 720dp 居中。
+4. 深色模式：提供 light / dark 两套令牌，正文对比度 ≥ 4.5:1；禁止用纯黑 `#000000` 做背景（用 `neutral.900` 对应的深色值）。
+5. 安全区：所有页面根容器四边应用安全区，滚动列表内容可延伸到安全区下方，但可点元素不得进入。
+
+#### 4.25.4.7 App 禁忌表
+
+| 禁忌 | 错误后果 | 正确做法 |
+| --- | --- | --- |
+| 用固定 `padding-top: 44` 适配状态栏 | iPhone 15 顶部少 15pt，标题被灵动岛压住 | 取 `safeAreaInsets.top` |
+| 底部按钮不加安全区 | 全面屏机型按钮被指示条遮挡，点不到 | `padding-bottom = 16 + 底部安全区` |
+| iOS 禁用右滑返回 | 违反平台习惯，用户强烈不适，差评率上升 | 保留系统手势，冲突页面用 `interactivePopGestureRecognizer` 兼容 |
+| Android 拦截返回键直接退出 | 用户在三级页面误退，丢失已填内容 | 逐级返回，首页才允许双击退出 |
+| 点击热区只有图标大小（24×24） | 误触率显著上升，老年用户点不中 | 热区扩到 44×44pt / 48×48dp |
+| 全站 WebView 套壳 | 应用商店按「仅网页内容」拒审，手势与推送失效 | 主流程原生实现，仅协议页用 WebView |
+| 用 `px` 代替 `pt/dp` | 不同像素密度设备上尺寸不一致 | 用 `pt`（iOS）/ `dp`（Android） |
+| 深色模式用反色滤镜 | 图片与品牌色失真，对比度不达标 | 提供两套令牌值 |
+
+### 4.25.5 小程序端（微信标准）
+
+#### 4.25.5.1 单位与设计基准
+
+- 设计稿尺寸 750 × 1334rpx；`750rpx` 恒等于屏幕宽度。
+- 换算：`1rpx = 屏幕宽度 ÷ 750`（px）；375pt 设备上 `1rpx = 0.5px`。
+- 字号、间距、宽高、圆角一律用 `rpx`；1 物理像素边框用 `1rpx`。
+- 禁止同一页面混用 `px` 与 `rpx`；唯一例外是 `100vh` 参与的高度计算，必须用 `calc()` 并写清换算。
+
+| px（设计稿常见值） | rpx |
+| --- | --- |
+| 10 | 20 |
+| 12 | 24 |
+| 13 | 26 |
+| 14 | 28 |
+| 16 | 32 |
+| 18 | 36 |
+| 20 | 40 |
+| 24 | 48 |
+| 32 | 64 |
+| 44 | 88 |
+
+#### 4.25.5.2 状态栏、导航栏与胶囊避让
+
+| 项 | 数值 / 取值方式 | 规则 |
+| --- | --- | --- |
+| 状态栏高度 | `wx.getWindowInfo().statusBarHeight`（iPhone 刘海机型返回 44px，Android 12 及以上返回 24px 或 28px，以运行时值为准） | 必须运行时取，禁止写死 |
+| 导航内容区 | 44px | 标题 17px / 600 居中 |
+| 自定义导航总高 | `statusBarHeight + 44` px | 页面内容 `padding-top` 取该值 |
+| 胶囊尺寸 | `wx.getMenuButtonBoundingClientRect()` 返回 `{ top, right, width, height }`，参考值 `width = 87px`、`height = 32px`、右边距 `7px`，一律以接口返回为准 | 每台机型不同，必须运行时取 |
+| 胶囊上下留白 | `(44 − 32) ÷ 2 = 6px` | 胶囊垂直居中于 44px 导航区 |
+| 标题可用宽度 | `屏宽 − 胶囊宽 − 右边距 − 2 × 8px` | 375pt 设备下为 `375 − 87 − 7 − 16 = 265px`；标题必须写在此宽度内 |
+| 返回按钮 | 图标 24px，热区 88rpx × 88rpx | 距左边缘 16px |
+
+**正例（自定义导航栏高度计算）**
+
+```javascript
+// app.js
+const info = wx.getWindowInfo()
+const capsule = wx.getMenuButtonBoundingClientRect()
+const navHeight = info.statusBarHeight + 44
+const capsuleSpace = info.windowWidth - capsule.left + 8   // 右侧必须让出的宽度
+
+// 页面 onLoad 里写入 CSS 变量
+this.setData({ navHeight, capsuleSpace })
+```
+
+```css
+/* 页面 wxss */
+.fl-nav { height: calc(var(--nav-height) * 1px); padding-top: env(safe-area-inset-top); }
+.fl-nav__title { max-width: calc(100% - var(--capsule-space) * 2px); margin: 0 auto; }
+```
+
+**反例**
+
+```css
+.fl-nav { height: 64px; }          /* 写死高度，iPhone 15 顶部被压 15px */
+.fl-nav__title { width: 100%; }    /* 标题居中后与胶囊重叠，字被盖住 */
+```
+
+**错因**：状态栏高度随机型从 20px 到 59px 变化，写死必错；标题占满整宽时右侧 87px 被胶囊覆盖，用户看不到完整标题。**检查方法**：在 iPhone SE、iPhone 15、Android 360×800 三台真机各截 1 张图，标题右侧与胶囊间距必须 ≥ 8px。
+
+#### 4.25.5.3 导航栏与 tabBar
+
+1. 默认使用原生导航栏（`navigationStyle: "default"`）；仅「沉浸式头图」「自定义搜索框」两类页面用 `custom`，且必须自行处理状态栏与胶囊。
+2. 导航标题 ≤ 10 个汉字；`navigationBarBackgroundColor: "#FFFFFF"`，`navigationBarTextStyle: "black"`。
+3. tabBar 项数 2–5 个，本项目固定 4 个（工作台、待办、消息、我的）；高度 48px + 底部安全区。
+4. tabBar 图标 81×81px PNG，单个 ≤ 40KB；文字 10px；选中色 `#0068B3`，未选中 `#86909C`。
+5. 跳转规则：tab 页之间必须用 `wx.switchTab`；进入普通页用 `wx.navigateTo`；替换当前页用 `wx.redirectTo`；登录后回首页用 `wx.reLaunch`。
+6. 页面栈上限 10 层；当前栈深 > 5 层时必须改用 `redirectTo`，禁止无限 `navigateTo` 累积。
+
+**反例**：用 `navigateTo` 打开 tab 页 → 报错 `can not navigateTo a tabbar page`，页面不跳转；用 `switchTab` 打开普通页 → 报错且无法传参。
+
+#### 4.25.5.4 页面骨架与滚动
+
+| 项 | 数值 | 规则 |
+| --- | --- | --- |
+| 页面左右边距 | 32rpx | 与 Web 16px 对齐 |
+| 卡片内边距 | 32rpx | 卡片圆角 16rpx，卡片间距 24rpx |
+| 分组标题 | 28rpx / 40rpx 600 | 上间距 32rpx，下间距 16rpx |
+| 列表项高度 | ≥ 112rpx | 主文字 32rpx，次文字 24rpx，右箭头 24rpx |
+| 头像 | 80rpx，圆角 50% | 列表缩略图 160rpx，`mode="aspectFill"` |
+| 触底加载 | `onReachBottomDistance: 50` | 距底部 50px 触发加载下一页 |
+| 下拉刷新 | `enablePullDownRefresh: true`，`backgroundTextStyle: "dark"` | 必须在 `app.json` 或页面 json 中显式开启 |
+| 长列表 | `scroll-view` 必须写死高度 `calc(100vh - {navHeight}px - 96rpx)` | 不写高度则不滚动 |
+| 吸底按钮 | `padding-bottom: calc(16rpx + env(safe-area-inset-bottom))` | 按钮高 88rpx，左右 32rpx |
+| 底部弹层 | 最大高 80vh，顶部圆角 24rpx | 底部内边距含安全区 |
+
+**滚动反例**：用 `scroll-view` 包裹整个页面又不给高度 → 页面不滚动，用户看到半截内容且无法下滑。正确做法：页面级滚动用默认 `page` 滚动，只有「固定表头 + 局部滚动」才用 `scroll-view` 并写死高度。
+
+#### 4.25.5.5 适配与兼容
+
+1. 支持 iOS 12 及以上、Android 5 及以上、微信 8.0 及以上。
+2. 主包 ≤ 2MB，总包 ≤ 20MB，分包 ≤ 10 个；低频业务必须放 `packageA`。
+3. 刘海屏与全面屏：底部一律用 `env(safe-area-inset-bottom)`，顶部用运行时状态栏高度。
+4. 图片：列表图 `mode="aspectFill"` + `lazy-load`；单图 ≤ 500KB，超出必须压缩后再上传。
+5. 禁止用 `web-view` 承载主流程；确需内嵌（复杂报表）时，页面必须有原生导航与返回。
+6. 键盘弹起：表单页用 `adjust-position` 或监听 `bindkeyboardheightchange`，保证输入框与提交按钮不被遮挡。
+
+#### 4.25.5.6 小程序禁忌表
+
+| 禁忌 | 错误后果 | 正确做法 |
+| --- | --- | --- |
+| 顶部写死 `padding-top: 64px` | 不同机型标题被压或留白过大 | 用 `statusBarHeight + 44px` |
+| 标题占满整宽 | 与右上角胶囊重叠，标题被裁 | 标题宽度扣除胶囊宽与右边距 |
+| `tabBar` 放 1 项或 6 项 | 微信直接编译报错，无法预览 | 保持 2–5 项 |
+| 页面栈超过 10 层 | 跳转失败且无提示，用户卡在中间页 | 控制栈深 ≤ 5，超出用 `redirectTo` |
+| 用 `px` 写页面尺寸 | 小屏机型内容溢出、大屏机型留白过多 | 统一 `rpx` |
+| 无 `scroll-view` 高度 | 长列表不滚动，内容看不全 | 写死高度 `calc(100vh - ...)` |
+| 底部按钮不加安全区 | iPhone 全面屏按钮被小白条遮挡 | 加 `env(safe-area-inset-bottom)` |
+| 用 `web-view` 套 H5 做主流程 | 审核拒绝（仅网页内容），且无法用原生能力 | 主流程原生实现 |
+| 用 `position: fixed` 覆盖胶囊区域 | 胶囊点不到，用户无法分享与关闭 | 顶部固定区高度扣除胶囊区 |
+| 主包塞满图片 | 超过 2MB 无法上传，提审失败 | 图片走 CDN，主包只留图标 |
+
+### 4.25.6 三端差异对照表
+
+| 维度 | Web 后台 | Web 官网 | iOS | Android | 小程序 |
+| --- | --- | --- | --- | --- | --- |
+| 设计基准 | 1440 × 900 | 1200 容器 | 393 × 852pt | 360 × 800dp | 750 × 1334rpx |
+| 单位 | px | px | pt | dp / sp | rpx |
+| 最小支持宽 | 1280px | 320px | 320pt | 320dp | 320pt（≈640rpx） |
+| 栅格 | 24 列 | 12 列 | 8pt 网格 | 8dp 网格 | 8rpx 网格（16rpx 常用） |
+| 页面左右边距 | 24px | 24px / 16px | 16pt | 16dp | 32rpx |
+| 顶部区域 | 顶栏 56px | Header 72/64px | 状态栏 44/20pt + 导航 44pt | 状态栏 24dp + AppBar 64dp | 状态栏 + 44px（含胶囊区） |
+| 底部区域 | 操作栏 64px | Footer 64/48/32px | TabBar 49pt + 34pt | 导航栏 80dp + 24/48dp | tabBar 48px + 安全区 |
+| 返回方式 | 面包屑 + 浏览器 | 浏览器 | 导航按钮 + 右滑 | 系统返回键 / 手势 | 系统返回按钮 + 右滑（微信提供） |
+| 最小点击热区 | 32 × 32px | 44 × 44px | 44 × 44pt | 48 × 48dp | 88 × 88rpx |
+| 正文默认字号 | 14px / 22px | 16px / 28px | 17pt / 22pt | 16sp / 24sp | 28rpx / 40rpx |
+| 标题最大字号 | 38px | 48px | 34pt | 36sp | 48rpx |
+| 圆角常用值 | 8px | 6px | 10pt | 12dp | 16rpx |
+| 阴影 | `shadow.1–4` | `shadow.1–2` | radius 3/10/24pt | elevation 1/3/8dp | `shadow.1–2` |
+| 滚动容器 | 内容区 | 整页 | 系统滚动 | 系统滚动 | 页面 / `scroll-view` |
+| 弹窗形态 | 居中弹窗 480/640/800px | 无 | Action Sheet / Alert | Dialog / BottomSheet | 底部弹层 80vh |
+| 列表操作 | 行内按钮 | 无 | 左滑 | 长按多选 | 左滑 + 行内按钮 |
+| 表单标签 | 右对齐 96/120px | 顶部 | 顶部 | 顶部 | 顶部 |
+| 加载态 | 骨架 5 行 | 骨架 / 占位图 | 系统菊花 | 系统进度 | 骨架 / 系统 loading |
+| 空态 | 高 240px | 文案 + CTA | 图标 + 文案 | 图标 + 文案 | 图标 + 文案 + 按钮 |
+| 图标体系 | 线性 24px | 线性 24px | SF Symbols | Material Symbols | 线性 48rpx |
+| 深色模式 | 支持 | 支持 | 跟随系统 | 跟随系统 | `darkmode` 可选 |
+| 动效上限 | 300ms | 350ms | 350ms | 300ms | 300ms |
+
+**H5（移动 Web）口径**（与 4.18 一致，不另立一套）：设计基准宽 375px，用 `rem` 或 `vw` 适配；页面左右边距 16px；正文 15px/26px（不小于 14px）；自绘顶栏高 44px + 状态栏；底部固定按钮加 `env(safe-area-inset-bottom)`；输入框 `font-size` ≥ 16px；触控热区 ≥ 44×44px；弹层最大高 80vh。
+
+### 4.25.7 跨端复用原则与令牌映射
+
+#### 4.25.7.1 必须复用 / 禁止复用
+
+| 类别 | 是否复用 | 说明 |
+| --- | --- | --- |
+| 接口调用与错误码文案 | 必须复用 | 走 `frontend/shared/request`，三端同一套错误码文案 |
+| 业务校验（金额、税率、日期区间） | 必须复用 | 抽到 `frontend/shared/utils`，三端引用同一实现 |
+| 设计令牌数值 | 必须复用 | 同一 `tokens.json` 生成三端产物 |
+| 埋点事件名与参数 | 必须复用 | 以 `analytics/tracking-plan.yaml` 为准 |
+| 文案（按钮名、状态名） | 必须复用 | 统一从文案表取，禁止各端手写 |
+| 页面布局结构 | 禁止复用 | 各端按本文栅格与骨架分别实现 |
+| 导航组件 | 禁止复用 | 系统导航、tabBar、面包屑形态不同 |
+| 列表交互 | 禁止复用 | iOS 左滑、Android 长按、小程序左滑 + 按钮 |
+| 弹窗形态 | 禁止复用 | Action Sheet、Dialog、BottomSheet 各自实现 |
+| 单位换算 | 禁止复用 | px / pt / dp / rpx 不通用，按 4.25.7.2 映射 |
+
+#### 4.25.7.2 换算规则
+
+| 从 | 到 | 换算 | 示例 |
+| --- | --- | --- | --- |
+| Web px | App pt/dp | 1:1（375pt 与 375px 同基准） | 16px → 16pt / 16dp |
+| Web px | 小程序 rpx | ×2 | 16px → 32rpx |
+| pt / dp | 小程序 rpx | ×2 | 44pt → 88rpx |
+| 字号 | 按下表取档，禁止直接相乘 | 14px → 14pt/14sp → 28rpx |
+
+**禁止自动换算的 4 类值**
+
+1. 1px 边框：App 用 0.5pt / 1dp，小程序用 1rpx；不得写 2rpx。
+2. 触控热区：App 固定 44×44pt / 48×48dp，不随屏宽缩放。
+3. 安全区：只取系统值，不按比例换算。
+4. 图标尺寸：按各平台网格取档（24px / 24pt / 48rpx），不做乘 2 后取非整数值。
+
+#### 4.25.7.3 令牌映射表（节选，完整表由构建脚本生成）
+
+| 语义 | Web（CSS 变量） | App（Dart 常量） | 小程序（wxss 变量） |
+| --- | --- | --- | --- |
+| 主色 | `--fl-color-brand` = `#0068B3` | `FlTokens.colorBrand` = `#0068B3` | `--fl-color-brand: #0068B3` |
+| 正文色 | `--fl-color-text-primary` = `#4E5969` | `FlTokens.colorTextPrimary` | `--fl-color-text-primary` |
+| 页面底色 | `--fl-color-bg-page` = `#F7F8FA` | `FlTokens.colorBgPage` | `--fl-color-bg-page` |
+| 正文字号 | `--fl-font-14` = `14px` | `FlTokens.fontBody` = `16sp/17pt` | `--fl-font-28` = `28rpx` |
+| 页面边距 | `--fl-space-6` = `24px` | `FlTokens.spacePage` = `16` | `--fl-space-4` = `32rpx` |
+| 卡片圆角 | `--fl-radius-xl` = `8px` | `FlTokens.radiusCard` = `10pt/12dp` | `--fl-radius-xl` = `16rpx` |
+| 卡片阴影 | `--fl-shadow-1` | `FlTokens.shadowCard` | `--fl-shadow-1` |
+| 基础动效 | `--fl-motion-base` = `150ms` | `FlTokens.motionBase` = `150` | `150ms`（wxss 直接写 ms） |
+
+**正例（三端同时改一个间距）**：改 `tokens.json` 里的 `space.4` → 构建 → Web 得到 `--fl-space-4: 16px`、App 得到 `16`、小程序得到 `32rpx`，三端一次生效。
+
+**反例（跨端套壳）**：把 H5 页面用 `<web-view>` 塞进小程序、或用 WebView 套壳冒充 App。
+
+**错因**：小程序审核按「仅网页内容」拒审；App 丢失手势返回、推送、离线缓存与安全区适配，全面屏机型底部按钮被遮挡。
+
+#### 4.25.7.4 跨端复用的三条判定规则
+
+1. 只含数据与逻辑、不含布局的代码 → 必须复用（例：`formatAmount`、`validateTaxNo`）。
+2. 含布局或平台 API 的代码 → 禁止复用，按端重写（例：`<fl-table>`、左滑组件、导航栏）。
+3. 判不准时 → 先在 `frontend/shared/design/components/` 做无样式基础组件，各端只包一层平台样式，禁止直接把 Vue 组件编译到小程序。
+
+### 4.25.8 量化验收清单
+
+**A. 令牌与色彩（8 项）**
+
+- [ ] `frontend/shared/design/tokens/tokens.json` 是唯一令牌源，仓库内无第二份 `*tokens*.json`
+- [ ] `npm run build -w @fl/design-tokens` 一次生成 css / js / wxss 三份产物，且变量名一一对应
+- [ ] 页面样式 0 处硬编码十六进制色值（`grep -rnE "#[0-9a-fA-F]{6}" frontend/*/src --include=*.vue | grep -v tokens` 为 0）
+- [ ] 品牌色只用 `#0068B3` 及其 10 档色阶，无自造品牌色
+- [ ] 成功 / 警告 / 危险 / 信息四类状态色取自状态色表，未借用品牌色
+- [ ] 正文对比度 ≥ 4.5:1（用 Chrome DevTools 取色器逐页抽查 5 处）
+- [ ] 同一屏品牌色面积 ≤ 15%（官网 Hero 除外）
+- [ ] 深色模式下无纯黑背景、无对比度低于 4.5:1 的正文
+
+**B. Web 后台（8 项）**
+
+- [ ] 1280 / 1440 / 1920 三个宽度下无横向滚动条、无内容被裁
+- [ ] 侧栏宽 240 / 208 / 64px 三档切换正常，折叠后不出现换行文字
+- [ ] 1440 × 900 一屏可见表格数据 ≥ 12 行
+- [ ] 表格操作列固定右侧，宽 120 / 160px，超过 5 个操作收进「更多」
+- [ ] 分页默认 20 条，总数据 > 500 条时为服务端分页
+- [ ] 表单标签右对齐，标签宽 96 / 120px，字段间距 24px
+- [ ] 四态齐备：空态高 240px、加载骨架 5 行、错误态含重试按钮
+- [ ] 打印样式隐藏顶栏、侧栏、分页器，正文黑白可读
+
+**C. Web 官网（6 项）**
+
+- [ ] 5 个断点（1440 / 1280 / 1024 / 800 / 375）下容器宽分别为 1200 / 1140 / 960 / 720 / 100%−32px
+- [ ] Header 72px，滚动 120px 后变 64px，无跳动
+- [ ] Hero 图 ≤ 200KB、WebP、未加 `loading="lazy"`
+- [ ] Lighthouse 移动端 Performance ≥ 90，LCP ≤ 2.5s，CLS ≤ 0.1
+- [ ] 每页 1 个 `h1`，标题层级不跳级，图片全部有 `alt`
+- [ ] 键盘 Tab 可走完全部可交互元素，焦点环 2px 可见
+
+**D. iOS / Android（8 项）**
+
+- [ ] iPhone SE / iPhone 15 / Android 360×800 三台真机截图各 1 套，标题与按钮未被状态栏、灵动岛、指示条遮挡
+- [ ] iOS 顶部安全区取 `safeAreaInsets.top`（iPhone 15 为 59pt），底部 34pt 已让出
+- [ ] Android edge-to-edge 后内容未被状态栏与导航条覆盖
+- [ ] 所有可点元素 ≥ 44×44pt / 48×48dp，相邻热区间距 ≥ 8
+- [ ] iOS 右滑返回可用；Android 返回键逐级返回，首页双击 2000ms 内退出
+- [ ] 系统字号放大 1.3 倍后无文字裁切、无按钮文字换行
+- [ ] 平板 / 折叠屏 ≥ 600dp 时双栏布局，内容最大宽 720dp 居中
+- [ ] 深色模式下正文对比度 ≥ 4.5:1，图片与品牌色无失真
+
+**E. 小程序（8 项）**
+
+- [ ] 页面尺寸全部用 `rpx`，仅 `100vh` 计算处用 `calc()`
+- [ ] 自定义导航栏高度 = `statusBarHeight + 44px`，标题右侧与胶囊间距 ≥ 8px（3 台真机各截图 1 张）
+- [ ] 原生导航栏优先，`custom` 仅用于沉浸式头图与自定义搜索两类页面
+- [ ] tabBar 4 项，图标 81×81px、单个 ≤ 40KB、文字 10px，选中色 `#0068B3`
+- [ ] 页面栈深 ≤ 5，tab 页跳转全部用 `switchTab`
+- [ ] 长列表 `scroll-view` 有显式高度，触底加载距离 50px，下拉刷新可用
+- [ ] 底部按钮含 `env(safe-area-inset-bottom)`，弹层最大高 80vh
+- [ ] 主包 ≤ 2MB、总包 ≤ 20MB、分包 ≤ 10 个，无 `web-view` 承载主流程
+
+**F. 跨端一致性（6 项）**
+
+- [ ] 同一功能三端文案、金额格式、时间格式一致
+- [ ] 同一语义的令牌在三端取到同一数值（按 4.25.7.3 抽样 8 项）
+- [ ] 三端埋点事件名与参数完全一致
+- [ ] 三端权限表现一致：无权限时入口不显示，后端返回 403
+- [ ] 三端四态（空 / 加载 / 失败 / 无权限）齐备且样式符合本节
+- [ ] 三端各 1 台真机走查主流程并录屏，记录写入 `docs/delivery/{域}/05-UIUX设计.md`
+
+**验收执行方式**：由前端负责人组织，设计、测试、产品各 1 人参加；每项当场勾选并留下截图或命令输出；F 组任一项不通过，整个模块不得进入 UAT。
+
+### 4.25.9 常见违规与排查
+
+| 现象 | 原因 | 排查步骤 | 解决 |
+| --- | --- | --- | --- |
+| 换品牌色后页面还是旧蓝 | 业务样式写死了十六进制色值 | `grep -rnE "#[0-9a-fA-F]{6}" frontend/*/src` | 改为 `var(--fl-color-*)` |
+| 三端间距不一致 | 各端手写数值，未走令牌 | 对比 `tokens.json` 与三端产物 | 重新构建令牌，删除手写值 |
+| 小程序标题被胶囊挡住 | 标题占满整宽 | 真机截图看右侧重叠 | 标题宽度扣除胶囊宽与右边距 |
+| App 底部按钮被遮挡 | 未加底部安全区 | 全面屏机型复现 | `padding-bottom = 16 + 安全区` |
+| 管理端表格看不到最后一列 | 未加横向滚动容器 | 1280px 宽度下复现 | 外层 `overflow-x: auto`，操作列 sticky |
+| 官网首屏加载 5 秒以上 | Hero 图未压缩、未用 WebP | Network 面板看图片体积 | 压缩到 ≤ 200KB，按断点出 3 套图 |
+| 列表滚动卡顿 | 对 `height` / `top` 做动画 | Performance 面板看 layout 次数 | 只动 `transform` / `opacity` |
+| 深色模式文字看不清 | 硬编码颜色 | 切深色模式逐页看 | 改用语义色令牌并补深色值 |
+
+### 4.25.10 参考来源
+
+以下资料用于制定本节数值，**只参考方法与档位，不照搬任何一套体系的全部规则**；与本节冲突时以本节为准。
+
+| 体系 | 参考内容 | 链接 |
+| --- | --- | --- |
+| Ant Design | 栅格（24 列、gutter）、布局（Header/Sider/Content） | `https://ant.design/components/grid-cn`、`https://ant.design/components/layout-cn` |
+| Ant Design 设计规范 | 间距与排版节奏 | `https://ant.design/docs/spec/layout-cn` |
+| TDesign | Layout 组件与页面骨架划分 | `https://tdesign.tencent.com/vue-next/components/layout` |
+| TDesign 设计指南 | 色彩、字体、间距档位 | `https://tdesign.tencent.com/design/` |
+| 飞书开放平台 | 中后台响应式布局与信息密度 | `https://open.feishu.cn/document/home/index` |
+| Apple HIG | 布局、安全区、TabBar、触控热区 | `https://developer.apple.com/design/human-interface-guidelines/layout`、`https://developer.apple.com/design/human-interface-guidelines/tab-bars` |
+| Material Design 3 | 自适应布局、间距与高度层级 | `https://m3.material.io/foundations/adaptive-design/overview` |
+| Android 开发者 | edge-to-edge 与系统栏 insets | `https://developer.android.com/develop/ui/views/layout/edge-to-edge` |
+| Android 设计指南 | 系统栏、导航、列表与详情页结构 | `https://developer.android.com/design` |
+| 微信小程序设计指南 | 导航、tabBar、适配、可用性 | `https://developers.weixin.qq.com/miniprogram/design/` |
+| 微信小程序 WXSS | rpx 换算规则 | `https://developers.weixin.qq.com/miniprogram/dev/framework/view/wxss.html` |
+| 微信小程序路由 | 页面栈与跳转方式 | `https://developers.weixin.qq.com/miniprogram/dev/framework/app-service/route.html` |
+| 微信小程序 app.json | tabBar、window、分包配置 | `https://developers.weixin.qq.com/miniprogram/dev/reference/configuration/app.html` |
+| 微信胶囊接口 | `wx.getMenuButtonBoundingClientRect` | `https://developers.weixin.qq.com/miniprogram/dev/api/ui/menu/wx.getMenuButtonBoundingClientRect.html` |
+| uni-app | `pages.json` 与多端配置差异 | `https://uniapp.dcloud.net.cn/collocation/pages.html` |
+
 ---
+
 ## 第 5 章 质量与运维
 
 > 上线不是结束，是开始。本章给出上线后必须常驻运行的六套机制，每套都写明"具体做什么 → 一步一步怎么做 → 完成后检查什么 → 合格判定标准"。
